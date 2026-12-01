@@ -10,6 +10,8 @@ const nextConfig: NextConfig = {
         serverActions: {
             bodySizeLimit: '50mb',
         },
+        // Netlify's restored build cache can reuse an outdated PostCSS output.
+        turbopackFileSystemCacheForBuild: false,
         webpackMemoryOptimizations: true,
     },
     images: {
