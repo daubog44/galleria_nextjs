@@ -1,12 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { useInView } from 'react-intersection-observer';
 import PaintingCard from './PaintingCard';
 import { getPaintings } from '@/app/actions';
-import type { paintings as paintingsTable } from '@/db/schema';
-
-type Painting = Omit<typeof paintingsTable.$inferSelect, 'sold'> & { sold: boolean };
+type Painting = Awaited<ReturnType<typeof getPaintings>>['data'][number];
 
 interface GalleryProps {
     initialPaintings: Painting[];
@@ -47,12 +44,6 @@ export default function Gallery({ initialPaintings, initialHasMore, pageSize }: 
         }
     };
 
-    const { ref } = useInView({
-        onChange: inView => {
-            if (inView && !loadError) void loadMorePaintings();
-        },
-    });
-
     return (
         <>
             <div className="gallery-hang">
@@ -62,10 +53,10 @@ export default function Gallery({ initialPaintings, initialHasMore, pageSize }: 
             </div>
 
             {hasMore && (
-                <div ref={ref} className="flex flex-col items-center gap-3 pt-10 text-sm">
+                <div className="flex flex-col items-center gap-3 pt-10">
                     {isLoading && <p role="status">Caricamento delle opere…</p>}
                     {loadError && <p role="status">Caricamento interrotto.</p>}
-                    <button className="gallery-text-link" type="button" onClick={loadMorePaintings} disabled={isLoading}>
+                    <button className="gallery-primary-link" type="button" onClick={loadMorePaintings} disabled={isLoading}>
                         {loadError ? 'Riprova' : 'Carica altre opere'}
                     </button>
                 </div>

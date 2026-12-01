@@ -14,6 +14,7 @@ interface Painting {
     seoAltText: string | null;
     seoTitle: string | null;
     slug: string | null;
+    imageSize: { width: number; height: number } | null;
 }
 
 export default function PaintingCard({ painting }: { painting: Painting }) {
@@ -23,13 +24,15 @@ export default function PaintingCard({ painting }: { painting: Painting }) {
 
     return (
         <Link href={paintingPath(painting)} scroll={false} className="gallery-card">
-            <div className="gallery-card-image">
+            <div className="gallery-card-image" style={{ aspectRatio: painting.imageSize
+                ? painting.imageSize.width / painting.imageSize.height
+                : undefined }}>
                 <Image
                     src={painting.imageUrl}
                     alt={painting.seoAltText || title}
                     fill
                     className="object-contain"
-                    sizes="auto, (max-width: 639px) 92vw, (max-width: 1023px) 45vw, (max-width: 1280px) 55vw, 680px"
+                    sizes="auto, (max-width: 639px) 94vw, (max-width: 1023px) 46vw, (max-width: 1280px) 55vw, 720px"
                 />
             </div>
             <div className="gallery-card-caption">

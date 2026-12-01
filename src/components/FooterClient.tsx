@@ -26,7 +26,7 @@ export default function FooterClient({ settings, links }: { settings: any, links
 
     return (
         <footer className="gallery-footer py-9 md:py-12">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-8">
+            <div className="gallery-shell flex flex-col md:flex-row justify-between items-center gap-8">
                 <div className="text-center md:text-left">
                     <p className="text-sm">
                         &copy; {currentYear} {settings.navbarTitle || 'Galleria Ermetica'}. Tutti i diritti riservati.
@@ -71,7 +71,7 @@ export default function FooterClient({ settings, links }: { settings: any, links
                 </div>
             </div>
 
-            <div className="gallery-rule mx-auto mt-8 max-w-7xl border-t px-4 pt-5 text-center text-xs sm:px-6 md:text-left lg:px-8">
+            <div className="gallery-shell gallery-rule mt-8 border-t pt-5 text-center text-sm md:text-left">
                 <p className="leading-relaxed">
                     Questo sito utilizza <a href="https://umami.is" target="_blank" rel="noopener noreferrer" className="gallery-accent underline">Umami Analytics</a> per statistiche anonime nel pieno rispetto della privacy (nessuna raccolta di IP, nessuna condivisione dati con terze parti).
                     <br />

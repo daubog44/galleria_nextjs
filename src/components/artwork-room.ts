@@ -158,12 +158,14 @@ export function createArtworkRoom(
     scene.add(art);
 
     let angle = initialAngle;
+    let zoom = 1;
     function render() {
         const stage = canvas.parentElement;
         if (!stage || !stage.clientWidth || !stage.clientHeight) return;
         const { clientWidth, clientHeight } = stage;
         renderer.setSize(clientWidth, clientHeight, false);
         camera.aspect = clientWidth / clientHeight;
+        camera.zoom = zoom;
         camera.updateProjectionMatrix();
         const frameWidth = Math.max(3, width + .9);
         const frameHeight = Math.max(2.5, centreY + height * .65);
@@ -171,7 +173,8 @@ export function createArtworkRoom(
         const distance = Math.max(frameHeight, frameWidth / camera.aspect) / span;
         const yaw = angle * Math.PI / 180;
         camera.position.set(distance * Math.sin(yaw) - .05, 1.46, distance * Math.cos(yaw));
-        camera.lookAt(-.05, Math.max(1.13, centreY - .51), 0);
+        const framingY = Math.max(1.13, centreY - .51);
+        camera.lookAt(-.05, framingY + (centreY - framingY) * Math.min(1, zoom - 1), 0);
         renderer.render(scene, camera);
     }
 
@@ -182,6 +185,10 @@ export function createArtworkRoom(
     return {
         setAngle(value: number) {
             angle = value;
+            render();
+        },
+        setZoom(value: number) {
+            zoom = value;
             render();
         },
         dispose() {

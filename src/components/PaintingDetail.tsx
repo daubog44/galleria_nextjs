@@ -24,7 +24,7 @@ export default function PaintingDetail({ painting, isModal = false }: PaintingDe
         ? { width: painting.width, height: painting.height }
         : null;
     const imageAlt = painting.seoAltText || title;
-    const { props: texture } = getImageProps({ src: painting.imageUrl, alt: imageAlt, width: 640, height: 640 });
+    const { props: texture } = getImageProps({ src: painting.imageUrl, alt: imageAlt, width: 960, height: 960 });
 
     return (
         <div className={`artwork-view ${isModal ? 'artwork-view--modal' : 'gallery-page artwork-view--page'}`}>
@@ -45,7 +45,6 @@ export default function PaintingDetail({ painting, isModal = false }: PaintingDe
                     </Link>
                 )}
                 <Heading className="artwork-title">{title}</Heading>
-                {description && <p className="artwork-description">{description}</p>}
                 {dimensions && (
                     <p className="artwork-dimensions">{dimensions.width} × {dimensions.height} cm</p>
                 )}
@@ -71,6 +70,7 @@ export default function PaintingDetail({ painting, isModal = false }: PaintingDe
                         <Maximize aria-hidden="true" size={16} /> Apri immagine originale
                     </a>
                 </div>
+                {description && <p className="artwork-description">{description}</p>}
             </div>
         </div>
     );

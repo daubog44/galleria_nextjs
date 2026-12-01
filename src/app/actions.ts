@@ -3,6 +3,8 @@
 import { db } from "@/db";
 import { paintings } from "@/db/schema";
 import { desc, eq } from "drizzle-orm";
+import { getArtworkImageSizes } from '@/lib/painting-images';
+import { siteFileKey } from '@/lib/site-files';
 
 import { unstable_cache } from 'next/cache';
 
@@ -15,13 +17,19 @@ const getPaintingsPage = unstable_cache(
             .limit(limit + 1)
             .offset(offset);
 
+        const pagePaintings = paintingsPage.slice(0, limit);
+        const sizes = await getArtworkImageSizes(pagePaintings.map(painting => painting.imageUrl));
         return {
-            data: paintingsPage.slice(0, limit).map(painting => ({ ...painting, sold: painting.sold ?? false })),
+            data: pagePaintings.map(painting => ({
+                ...painting,
+                sold: painting.sold ?? false,
+                imageSize: sizes.get(siteFileKey(painting.imageUrl) || '') ?? null,
+            })),
             hasMore: paintingsPage.length > limit,
             error: false,
         };
     },
-    ['paintings-list'],
+    ['paintings-list-with-image-sizes'],
     { tags: ['paintings'] }
 );
 

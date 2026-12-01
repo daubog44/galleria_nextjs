@@ -72,6 +72,7 @@ export default async function Biography() {
             '@id': absoluteUrl('/biografia#artista'),
             name: ARTIST_NAME,
             alternateName: 'Gianmi',
+            birthPlace: { '@type': 'Place', name: 'Borghetto Lodigiano, Lodi, Italia' },
             description: seo?.description || 'Biografia dell\'artista',
             image: absoluteUrl(imageUrl),
             url: absoluteUrl('/biografia'),
@@ -82,7 +83,7 @@ export default async function Biography() {
         <div className="gallery-page min-h-screen">
             <JsonLd data={jsonLd} />
 
-            <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+            <div className="gallery-shell pb-20">
                 <PublicPageHeading title={seo?.h1 || "Biografia"} subtitle={seo?.subtitle} />
                 <div className="flex flex-col md:flex-row gap-12 lg:gap-20 items-start">
                     {/* Image Column */}
@@ -105,11 +106,12 @@ export default async function Biography() {
                             <ReactMarkdown>{content}</ReactMarkdown>
                         </div>
 
-                        <div className="gallery-rule mt-12 border-t pt-6">
+                        <div className="gallery-rule mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 border-t pt-6">
                             <Link href="/contatti" className="gallery-primary-link">
                                 Contattami
                                 <ArrowRight aria-hidden="true" size={17} />
                             </Link>
+                            <Link href="/#lodigiano" className="gallery-text-link">Gianmi e il Lodigiano</Link>
                         </div>
                     </div>
                 </div>

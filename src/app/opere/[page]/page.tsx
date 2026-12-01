@@ -32,7 +32,7 @@ export default async function ArchivePage({ params }: { params: Promise<{ page: 
     const { page, data, hasMore } = await getArchivePage((await params).page);
     return (
         <div className="gallery-page min-h-screen">
-            <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+            <div className="gallery-shell pb-20">
                 <PublicPageHeading title="Le opere" subtitle={'Pagina ' + page} />
                 <div className="gallery-hang">
                     {data.map(painting => <PaintingCard key={painting.id} painting={painting} />)}

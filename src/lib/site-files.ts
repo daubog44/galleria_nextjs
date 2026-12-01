@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import { eq, sql } from 'drizzle-orm';
+import { eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { siteFiles } from '@/db/schema';
 
@@ -42,6 +42,27 @@ export async function readSiteFile(key: string, database: StoreDb = db) {
         if (['ENOENT', 'ENOTDIR', 'EISDIR'].includes((error as NodeJS.ErrnoException).code || '')) return undefined;
         throw error;
     }
+}
+
+export async function readSiteFileImageHeaders(keys: string[]) {
+    const bytes = 8192;
+    const headers = new Map<string, Buffer>();
+    if (!keys.length) return headers;
+
+    if (databaseSiteFiles) {
+        const files = await db.select({
+            key: siteFiles.key,
+            header: sql<Buffer>`substring(${siteFiles.content} from 1 for ${bytes})`,
+        }).from(siteFiles).where(inArray(siteFiles.key, keys));
+        for (const { key, header } of files) headers.set(key, header);
+    } else {
+        await Promise.all(keys.map(async key => {
+            const file = await readSiteFile(key);
+            if (file) headers.set(key, file.subarray(0, bytes));
+        }));
+    }
+
+    return headers;
 }
 
 export async function siteFileExists(key: string) {

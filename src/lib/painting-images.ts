@@ -1,6 +1,20 @@
 import sharp from 'sharp';
 
-import { siteFileExists, siteFileKey } from '@/lib/site-files';
+import { readSiteFileImageHeaders, siteFileExists, siteFileKey } from '@/lib/site-files';
+
+export async function getArtworkImageSizes(urls: string[]) {
+    const keys = [...new Set(urls.map(siteFileKey).filter(key => key !== undefined))];
+    const sizes = new Map<string, { width: number; height: number }>();
+    const headers = await readSiteFileImageHeaders(keys).catch(() => undefined);
+    if (!headers) return sizes;
+
+    await Promise.all(Array.from(headers, async ([key, header]) => {
+        const info = await sharp(header).metadata().catch(() => undefined);
+        const size = info?.autoOrient;
+        if (size?.width && size.height) sizes.set(key, size);
+    }));
+    return sizes;
+}
 
 export async function readArtworkImage(file: File) {
     if (file.size === 0 || file.size > 48 * 1024 * 1024) {

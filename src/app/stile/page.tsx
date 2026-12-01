@@ -62,7 +62,7 @@ export default async function StylePage() {
         <div className="gallery-page min-h-screen">
             <JsonLd data={jsonLd} />
 
-            <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+            <div className="gallery-shell pb-20">
                 <PublicPageHeading title={seo?.h1 || "Dicono di me"} subtitle={seo?.subtitle || seo?.description || "Recensioni, articoli e pensieri sulla mia arte raccolti nel tempo."} />
                 <ReviewsGrid reviews={allReviews} />
             </div>

@@ -84,7 +84,7 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
         <div className="gallery-page min-h-screen">
             <JsonLd data={jsonLd} />
 
-            <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+            <div className="gallery-shell pb-20">
                 <PublicPageHeading
                     title={artwork ? 'Chiedi disponibilità' : seo?.h1 || 'Contatti'}
                     subtitle={artwork ? 'Scrivi all’artista per conoscere prezzo e modalità di consegna.' : seo?.subtitle || seo?.description || 'Per informazioni, collaborazioni o appuntamenti in galleria, non esitare a contattarmi.'}

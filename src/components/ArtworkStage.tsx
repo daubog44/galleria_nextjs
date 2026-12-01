@@ -1,12 +1,73 @@
 'use client';
 
-import { Box, Image as ImageIcon } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Box, Image as ImageIcon, Minus, Plus } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { createArtworkRoom } from './artwork-room';
 
 type ArtworkRoom = ReturnType<typeof createArtworkRoom>;
 type Dimensions = { width: number; height: number };
 const initialAngle = 12;
+const maxZoom = 3;
+const zoomStep = .5;
+
+function ZoomControls({ value, onChange, disabled = false }: {
+    value: number;
+    onChange: (value: number) => void;
+    disabled?: boolean;
+}) {
+    return (
+        <div className="artwork-zoom-controls" role="group" aria-label="Zoom">
+            <button type="button" aria-label="Riduci zoom" disabled={disabled || value === 1} onClick={() => onChange(value - zoomStep)}>
+                <Minus aria-hidden="true" size={18} />
+            </button>
+            <button type="button" aria-label={`Ripristina zoom da ${value * 100}% a 100%`} disabled={disabled} onClick={() => onChange(1)}>
+                {value * 100}%
+            </button>
+            <button type="button" aria-label="Aumenta zoom" disabled={disabled || value === maxZoom} onClick={() => onChange(value + zoomStep)}>
+                <Plus aria-hidden="true" size={18} />
+            </button>
+            <output className="sr-only" aria-live="polite">Zoom {value * 100}%</output>
+        </div>
+    );
+}
+
+function PhotoPreview({ children }: { children: ReactNode }) {
+    const [zoom, setZoom] = useState(1);
+    const viewport = useRef<HTMLDivElement>(null);
+    const centre = useRef({ x: .5, y: .5 });
+
+    useLayoutEffect(() => {
+        const element = viewport.current;
+        if (!element) return;
+        element.scrollLeft = centre.current.x * element.scrollWidth - element.clientWidth / 2;
+        element.scrollTop = centre.current.y * element.scrollHeight - element.clientHeight / 2;
+    }, [zoom]);
+
+    function changeZoom(value: number) {
+        const element = viewport.current;
+        if (element && element.scrollWidth && element.scrollHeight) {
+            centre.current = {
+                x: (element.scrollLeft + element.clientWidth / 2) / element.scrollWidth,
+                y: (element.scrollTop + element.clientHeight / 2) / element.scrollHeight,
+            };
+        }
+        setZoom(value);
+    }
+
+    return (
+        <div className="artwork-room-preview">
+            <div className="artwork-photo-viewport" ref={viewport} tabIndex={zoom > 1 ? 0 : undefined}
+                aria-label={zoom > 1 ? 'Foto ingrandita. Scorri per esplorare i dettagli.' : undefined}>
+                <div className="artwork-photo-media" style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
+                    {children}
+                </div>
+            </div>
+            <div className="artwork-room-controls artwork-photo-controls">
+                <ZoomControls value={zoom} onChange={changeZoom} />
+            </div>
+        </div>
+    );
+}
 
 function RoomPreview({
     textureUrl, dimensions, title, onUnavailable,
@@ -19,6 +80,7 @@ function RoomPreview({
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const roomRef = useRef<ArtworkRoom | null>(null);
     const [ready, setReady] = useState(false);
+    const [zoom, setZoom] = useState(1);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -73,7 +135,13 @@ function RoomPreview({
                         onChange={event => roomRef.current?.setAngle(event.currentTarget.valueAsNumber)}
                     />
                 </label>
-                <p>{dimensions ? 'Misure di catalogo' : 'Dimensioni indicative'}</p>
+                <ZoomControls value={zoom} disabled={!ready} onChange={value => {
+                    roomRef.current?.setZoom(value);
+                    setZoom(value);
+                }} />
+                <p className="artwork-room-scale">{dimensions
+                    ? `Misure di catalogo · ${dimensions.width} × ${dimensions.height} cm`
+                    : 'Dimensioni indicative'}</p>
             </div>
         </div>
     );
@@ -125,7 +193,7 @@ export default function ArtworkStage({
             <div className="artwork-visual">
                 {roomActive ? (
                     <RoomPreview textureUrl={textureUrl} dimensions={dimensions} title={title} onUnavailable={showFallback} />
-                ) : children}
+                ) : <PhotoPreview>{children}</PhotoPreview>}
             </div>
             {unavailable && <p className="artwork-room-message" role="status">Anteprima 3D non disponibile. Puoi continuare a vedere la foto dell’opera.</p>}
         </div>
