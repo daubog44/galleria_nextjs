@@ -4,7 +4,7 @@ import { unstable_cache } from 'next/cache';
 import { getAvailablePaintings, getPaintings } from '@/app/actions';
 import { artworkMeasurements, artworkStatus, artworkStatusLabels, contactEmailHref, formatArtworkMeasurements } from '@/lib/painting-commerce';
 import { paintingDisplayTitle } from '@/lib/painting-title';
-import { pressSources } from '@/lib/press-sources';
+import { getPublishedPress } from '@/lib/press-sources';
 import { paintingPath } from '@/lib/public-paths';
 import { absoluteUrl, ARTIST_NAME, SITE_NAME } from '@/lib/seo';
 import { readSiteFile, siteFileKey } from '@/lib/site-files';
@@ -19,7 +19,7 @@ const muted = '#625447';
 const accent = '#8a382f';
 
 const buildCatalogue = unstable_cache(async () => {
-    const [available, contact] = await Promise.all([getAvailablePaintings(6), getStudioContact()]);
+    const [available, contact, press] = await Promise.all([getAvailablePaintings(6), getStudioContact(), getPublishedPress()]);
     const recent = available.length ? [] : (await getPaintings(1, 12)).data;
     const measured = recent.filter(work => artworkMeasurements(work.width, work.height));
     const selection = available.length ? available : (measured.length ? measured : recent).slice(0, 3);
@@ -62,10 +62,10 @@ const buildCatalogue = unstable_cache(async () => {
         link: absoluteUrl(studioVisitHref(contact)), underline: true,
     });
     doc.text('galleriagianmi.it/acquista-quadri', margin, 526, { link: absoluteUrl('/acquista-quadri'), underline: true });
-    doc.font('Times-Roman').fontSize(23).fillColor(ink).text('Da leggere', margin, 583);
-    for (const [index, source] of pressSources.slice(0, 3).entries()) {
+    if (press.length > 0) doc.font('Times-Roman').fontSize(23).fillColor(ink).text('Da leggere', margin, 583);
+    for (const [index, source] of press.slice(0, 3).entries()) {
         doc.font('Helvetica').fontSize(10).fillColor(accent).text(`${source.title} · ${source.publication}`, margin, 619 + index * 23, {
-            width, link: source.url, underline: true,
+            width, height: 22, ellipsis: true, link: source.url, underline: true,
         });
     }
 
@@ -86,7 +86,7 @@ const buildCatalogue = unstable_cache(async () => {
 
     doc.end();
     return result;
-}, ['gianmi-catalogue-pdf'], { tags: ['paintings', 'settings', 'external-links'], revalidate: 3600 });
+}, ['gianmi-catalogue-pdf-with-press'], { tags: ['paintings', 'settings', 'external-links', 'press'], revalidate: 3600 });
 
 async function catalogueImage(original: Buffer) {
     try {

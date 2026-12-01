@@ -1,17 +1,17 @@
 import PublicPageHeading from '@/components/PublicPageHeading';
-import React from 'react';
 import { db } from "@/db";
 import { reviews } from "@/db/schema";
 import { desc } from "drizzle-orm";
 import { Metadata } from "next";
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
 
 import { absoluteUrl, getPageSeo, pageMetadata } from '@/lib/seo';
-import { pressSources } from '@/lib/press-sources';
+import { getPublishedPress } from '@/lib/press-sources';
 import { reviewPath } from '@/lib/public-paths';
 import { JsonLd } from '@/components/JsonLd';
 import { unstable_cache } from 'next/cache';
 import ReviewsGrid from '@/components/ReviewsGrid';
+import PressCollection from '@/components/PressCollection';
 
 const pressTitle = 'Gianmario Ferrari (Gianmi) | Mostre, critica e rassegna stampa';
 const pressDescription = 'Leggi articoli e critiche su Gianmario Ferrari. Scopri le mostre di Gianmi nel Lodigiano, da Casalpusterlengo a Fombio.';
@@ -44,11 +44,10 @@ const getReviews = unstable_cache(
 
 export default async function StylePage() {
 
-    const allReviews = await getReviews();
-    const seo = await getPageSeo('reviews');
+    const [allReviews, seo, press] = await Promise.all([getReviews(), getPageSeo('reviews'), getPublishedPress()]);
     const articles = [
+        ...press.map(({ title, url }) => ({ name: title, url })),
         ...allReviews.flatMap(item => item.slug ? [{ name: item.title, url: absoluteUrl(reviewPath(item.slug)) }] : []),
-        ...pressSources.map(({ title, url }) => ({ name: title, url })),
     ];
 
     const jsonLd = {
@@ -73,26 +72,25 @@ export default async function StylePage() {
         <div className="gallery-page min-h-screen">
             <JsonLd data={jsonLd} />
 
-            <div className="gallery-shell pb-20">
-                <PublicPageHeading title={seo?.h1 || "Dicono di me"} subtitle={seo?.subtitle || seo?.description || "Recensioni, articoli e pensieri sulla mia arte raccolti nel tempo."} />
-                <ReviewsGrid reviews={allReviews} />
-                <section id="rassegna-stampa" aria-labelledby="press-title" className="gallery-rule mt-14 scroll-mt-24 border-t pt-8">
-                    <h2 id="press-title" className="gallery-section-title">Rassegna stampa</h2>
-                    <ul className="mt-6 max-w-3xl">
-                        {pressSources.map(source => (
-                            <li key={source.url} className="gallery-rule border-b">
-                                <a href={source.url} className="group flex items-start justify-between gap-4 py-4">
-                                    <div className="min-w-0">
-                                        <p className="gallery-muted text-sm">{source.publication} · {source.year}</p>
-                                        <h3 className="gallery-contact-label mt-1 group-hover:underline">{source.title}</h3>
-                                        <p className="gallery-muted mt-2 max-w-prose">{source.description}</p>
-                                    </div>
-                                    <ArrowUpRight aria-hidden="true" size={18} className="gallery-accent mt-1 shrink-0" />
-                                </a>
-                            </li>
-                        ))}
-                    </ul>
-                </section>
+            <div className="gallery-shell press-page pb-20">
+                <PublicPageHeading title={seo?.h1 || 'Dicono di me'}
+                    subtitle={seo?.subtitle || 'Articoli, mostre e letture critiche sulla pittura di Gianmario Ferrari nel Lodigiano.'} />
+                {press.length > 0 && allReviews.length > 0 && (
+                    <nav className="press-index" aria-label="In questa pagina">
+                        <a href="#rassegna-stampa" className="gallery-text-link">Rassegna stampa <ArrowDown aria-hidden="true" size={15} /></a>
+                        <a href="#testi-critici" className="gallery-text-link">Testi critici <ArrowDown aria-hidden="true" size={15} /></a>
+                    </nav>
+                )}
+                <div id={press.length === 0 ? 'rassegna-stampa' : undefined}>
+                    <PressCollection entries={press} />
+                </div>
+                {allReviews.length > 0 && (
+                    <section id="testi-critici" className="press-section" aria-labelledby="critical-title">
+                        <h2 id="critical-title" className="press-section-title">Testi critici</h2>
+                        <ReviewsGrid reviews={allReviews} />
+                    </section>
+                )}
+                {press.length === 0 && allReviews.length === 0 && <p className="gallery-muted">Gli articoli saranno pubblicati qui.</p>}
             </div>
         </div>
     );

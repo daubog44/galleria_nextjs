@@ -26,13 +26,14 @@ export default function AdminSidebar() {
     const toggleSidebar = () => setIsOpen(!isOpen);
     const closeSidebar = () => setIsOpen(false);
 
-    const isActive = (path: string) => pathname === path;
+    const isActive = (path: string) => pathname === path || (path !== '/admin' && pathname.startsWith(path + '/'));
 
     const navLinks = [
         { href: '/admin', label: 'Dashboard' },
         { href: '/admin/paintings', label: 'Quadri' },
         { href: '/admin/biography', label: 'Biografia' },
         { href: '/admin/reviews', label: 'Recensioni' },
+        { href: '/admin/press', label: 'Rassegna stampa' },
         { href: '/admin/settings', label: 'Impostazioni' },
     ];
 
@@ -83,6 +84,7 @@ export default function AdminSidebar() {
                             key={link.href}
                             href={link.href}
                             onClick={closeSidebar}
+                            aria-current={isActive(link.href) ? 'page' : undefined}
                             className={`
                                 block px-4 py-2 rounded-md transition-colors
                                 ${isActive(link.href)

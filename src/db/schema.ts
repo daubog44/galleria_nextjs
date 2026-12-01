@@ -1,4 +1,5 @@
-import { pgTable, serial, text, real, boolean, timestamp, customType, integer, primaryKey, uuid } from 'drizzle-orm/pg-core';
+import { pgTable, serial, text, real, boolean, timestamp, customType, integer, primaryKey, uuid, uniqueIndex } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
 
@@ -62,6 +63,19 @@ export const users = pgTable('users', {
     username: text('username').notNull().unique(),
     password: text('password').notNull(),
 });
+
+export const pressEntries = pgTable('press_entries', {
+    id: uuid('id').defaultRandom().primaryKey(),
+    title: text('title').notNull(),
+    publication: text('publication').notNull(),
+    year: integer('year'),
+    url: text('url').notNull().unique(),
+    description: text('description').notNull(),
+    published: boolean('published').default(false).notNull(),
+    featured: boolean('featured').default(false).notNull(),
+    paintingId: integer('painting_id').references(() => paintings.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, table => [uniqueIndex('press_entries_single_featured').on(table.featured).where(sql`${table.featured}`)]);
 
 export const settings = pgTable('settings', {
     id: serial('id').primaryKey(),

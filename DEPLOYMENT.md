@@ -14,6 +14,12 @@ Prima di pubblicare una build con le schede di acquisto, applica una volta la mi
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0002_artwork_acquisition.sql
 ```
 
+Prima di pubblicare la gestione della rassegna, applica anche la migrazione che crea la tabella e importa le cinque fonti già pubblicate. La migrazione conserva gli articoli già inseriti o modificati.
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0003_press_entries.sql
+```
+
 Imposta le variabili del progetto in Netlify. Servono `DATABASE_URL`, `AUTH_SECRET`, `GALLERY_STORAGE=postgres`, `NEXT_PUBLIC_GALLERY_TRANSFER=1` e le variabili pubbliche del dominio e di Umami. `GALLERY_PREVIEW=1` aggiunge `noindex` e blocca il crawling durante la verifica. Umami usa un proprio progetto Netlify e un proprio `DATABASE_URL`. Imposta `APP_SECRET` e `ALLOWED_FRAME_URLS` sull'istanza Umami affinché il pannello della galleria possa incorporare la dashboard esistente.
 
 ```bash

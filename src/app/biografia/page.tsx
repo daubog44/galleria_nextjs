@@ -10,7 +10,7 @@ import { db } from "@/db";
 import { biography } from "@/db/schema";
 
 import { absoluteUrl, artistIdentity, ARTIST_NAME, getPageSeo, pageMetadata, SITE_NAME } from '@/lib/seo';
-import { pressSources } from '@/lib/press-sources';
+import { getPublishedPress } from '@/lib/press-sources';
 import { JsonLd } from '@/components/JsonLd';
 import ReactMarkdown from 'react-markdown';
 
@@ -60,8 +60,7 @@ const getBiography = unstable_cache(
 );
 
 export default async function Biography() {
-    const { content, imageUrl } = await getBiography();
-    const seo = await getPageSeo('biography');
+    const [{ content, imageUrl }, seo, press] = await Promise.all([getBiography(), getPageSeo('biography'), getPublishedPress()]);
 
     const jsonLd = {
         '@context': 'https://schema.org',
@@ -73,7 +72,7 @@ export default async function Biography() {
             birthPlace: { '@type': 'Place', name: 'Borghetto Lodigiano, Lodi, Italia' },
             description: seo?.description || 'Biografia dell\'artista',
             image: absoluteUrl(imageUrl),
-            subjectOf: pressSources.map(source => ({
+            subjectOf: press.map(source => ({
                 '@type': 'CreativeWork',
                 name: source.title,
                 url: source.url,
