@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import Gallery from '@/components/Gallery';
 import { JsonLd } from '@/components/JsonLd';
 import { GALLERY_PAGE_SIZE, paintingPath } from '@/lib/public-paths';
+import { paintingDisplayTitle } from '@/lib/painting-title';
 import { absoluteUrl, ARTIST_NAME, getPageSeo, pageMetadata, SITE_NAME } from '@/lib/seo';
 import { getPaintings } from './actions';
 
@@ -22,6 +23,7 @@ export async function generateMetadata() {
 export default async function Home() {
     const [{ data, hasMore }, seo] = await Promise.all([getPaintings(1, GALLERY_PAGE_SIZE), getPageSeo('home')]);
     const [featured, ...initialPaintings] = data;
+    const featuredTitle = featured ? paintingDisplayTitle(featured) : '';
     const jsonLd = {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
@@ -55,7 +57,7 @@ export default async function Home() {
                         <div className="gallery-feature-image">
                             <Image
                                 src={featured.imageUrl}
-                                alt={featured.seoAltText || featured.title || 'Dipinto di Gianmi'}
+                                alt={featured.seoAltText || featuredTitle}
                                 fill
                                 sizes="(max-width: 767px) 90vw, 48vw"
                                 className="object-contain"
@@ -63,7 +65,7 @@ export default async function Home() {
                             />
                         </div>
                         <span className="gallery-feature-caption">
-                            <span>{featured.title || 'Senza titolo'}</span>
+                            <span>{featuredTitle}</span>
                             <span className="inline-flex shrink-0 items-center gap-2 text-sm font-medium">
                                 Vedi opera <ArrowUpRight aria-hidden="true" size={18} />
                             </span>

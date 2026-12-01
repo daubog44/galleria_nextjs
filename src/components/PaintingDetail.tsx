@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import type { getPainting } from '@/app/actions';
 import { paintingDescription } from '@/lib/seo';
+import { paintingDisplayTitle } from '@/lib/painting-title';
 
 import ModalCloseButton from './ModalCloseButton';
 import ModalContactButton from './ModalContactButton';
@@ -14,7 +15,8 @@ interface PaintingDetailProps {
 const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
 
 export default function PaintingDetail({ painting, isModal = false }: PaintingDetailProps) {
-    const alt = painting.seoAltText || painting.title || 'Dipinto di Gianmi';
+    const title = paintingDisplayTitle(painting);
+    const alt = painting.seoAltText || title;
     const description = paintingDescription(painting);
     const price = painting.price !== null && Number.isFinite(painting.price) && painting.price >= 0
         ? euro.format(painting.price) : null;
@@ -68,9 +70,7 @@ export default function PaintingDetail({ painting, isModal = false }: PaintingDe
 
                 <div className="relative w-full md:w-[400px] lg:w-[450px] flex-shrink-0 bg-black/80 backdrop-blur-xl text-gray-300 p-8 rounded-xl shadow-2xl flex flex-col justify-center border border-white/10">
                     <ModalCloseButton />
-                    {painting.title && (
-                        <h3 className="text-3xl font-serif text-white mb-6 leading-tight">{painting.title}</h3>
-                    )}
+                    <h2 className="text-balance text-3xl font-serif text-white mb-6 leading-tight">{title}</h2>
 
                     {description && (
                         <div className="prose prose-invert prose-sm mb-8 text-gray-300 leading-relaxed opacity-90">
@@ -146,8 +146,8 @@ export default function PaintingDetail({ painting, isModal = false }: PaintingDe
                 <div className="w-full lg:w-1/3 bg-white dark:bg-stone-900 p-8 lg:p-16 flex flex-col justify-center shadow-2xl z-10">
                     <div className="max-w-md mx-auto w-full space-y-8">
                         <header>
-                            <h1 className="text-4xl lg:text-5xl font-serif font-light text-stone-900 dark:text-stone-50 mb-4 leading-tight">
-                                {painting.title || 'Senza Titolo'}
+                            <h1 className="text-balance text-4xl lg:text-5xl font-serif font-light text-stone-900 dark:text-stone-50 mb-4 leading-tight">
+                                {title}
                             </h1>
                             <div className="h-1 w-20 bg-stone-900 dark:bg-stone-50 opacity-20"></div>
                         </header>

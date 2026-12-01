@@ -7,6 +7,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { db } from '@/db';
 import { paintings } from '@/db/schema';
 import { paintingPath } from '@/lib/public-paths';
+import { paintingDisplayTitle, paintingSearchTitle } from '@/lib/painting-title';
 import { absoluteUrl, ARTIST_NAME, pageMetadata, paintingDescription, publicImageUrl, SITE_NAME } from '@/lib/seo';
 
 const getPublicPainting = cache(getPainting);
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
     return pageMetadata({
         path: paintingPath(painting),
-        title: painting.seoTitle || painting.title || "Opera di Gianmi",
+        title: paintingSearchTitle(painting),
         description: painting.seoDescription?.trim() || paintingDescription(painting) || "Dipinto di Gianmario Ferrari nella Galleria Gianmi.",
         image: painting.imageUrl,
     });
@@ -40,7 +41,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
 
     const url = absoluteUrl(path);
     const image = publicImageUrl(painting.imageUrl);
-    const name = painting.title || 'Senza titolo';
+    const name = paintingDisplayTitle(painting);
     const artwork = {
         '@context': 'https://schema.org',
         '@type': 'VisualArtwork',
