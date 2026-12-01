@@ -8,20 +8,28 @@ import { paintingDisplayTitle } from '@/lib/painting-title';
 import { absoluteUrl, ARTIST_NAME, getPageSeo, pageMetadata, SITE_NAME } from '@/lib/seo';
 import { getPaintings } from './actions';
 
-const localTitle = 'Galleria d’arte online nel Lodigiano | Gianmi';
-const defaultDescription = 'Dipinti astratti, geometrici e figurativi di Gianmario Ferrari (Gianmi), pittore di Borghetto Lodigiano. Sfoglia le opere e chiedi disponibilità.';
+const localTitle = `${SITE_NAME} | Dipinti di Gianmario Ferrari nel Lodigiano`;
+const defaultDescription = 'Galleria Gianmi raccoglie i quadri originali di Gianmario Ferrari, pittore di Borghetto Lodigiano. Sfoglia le opere e chiedi disponibilità o una visita in studio.';
 const legacyTitle = "Gianmario Ferrari (Gianmi) Pittore | Galleria d'Arte Ufficiale";
+const previousDefaultTitle = 'Galleria d’arte online nel Lodigiano | Gianmi';
 const legacyDescription = 'Scopri la pittura ermetica e istintiva di Gianmario Ferrari (Gianmi), artista autodidatta di Borghetto Lodigiano. Esplora la galleria ufficiale delle sue opere più recenti.';
 
 function homeDescription(description?: string | null) {
     return description && description !== legacyDescription ? description : defaultDescription;
 }
 
+function homeTitle(value?: string | null) {
+    const title = value?.trim();
+    if (!title || title === legacyTitle || title === previousDefaultTitle) return localTitle;
+    if (title.toLowerCase().includes(SITE_NAME.toLowerCase())) return title;
+    return `${SITE_NAME} | ${title}`;
+}
+
 export async function generateMetadata() {
     const [seo, { data }] = await Promise.all([getPageSeo('home'), getPaintings(1, GALLERY_PAGE_SIZE)]);
     return pageMetadata({
         path: '/',
-        title: seo?.title && seo.title !== legacyTitle ? seo.title : localTitle,
+        title: homeTitle(seo?.title),
         description: homeDescription(seo?.description),
         image: data[0]?.imageUrl,
         imageAlt: data[0] ? data[0].seoAltText || paintingDisplayTitle(data[0]) : undefined,
@@ -33,11 +41,13 @@ export default async function Home() {
     const heading = seo?.h1 && seo.h1 !== 'Opere Uniche, Dipinti di Gianmi' ? seo.h1 : 'I dipinti di Gianmi';
     const introduction = seo?.subtitle && !seo.subtitle.startsWith('Percorsi pittorici istintivi ed ermetici:')
         ? seo.subtitle
-        : 'La galleria d’arte online di Gianmario Ferrari, pittore di Borghetto Lodigiano.';
+        : 'Galleria Gianmi è la galleria d’arte online di Gianmario Ferrari, pittore di Borghetto Lodigiano.';
     const jsonLd = {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
+        '@id': absoluteUrl('/#website'),
         name: SITE_NAME,
+        alternateName: new URL(absoluteUrl('/')).hostname,
         description: homeDescription(seo?.description),
         url: absoluteUrl('/'),
         inLanguage: 'it',

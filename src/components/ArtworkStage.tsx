@@ -3,10 +3,12 @@
 import { Box, Image as ImageIcon, Minus, Plus } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { defaultInterior, interiorRooms, type Dimensions, type InteriorSettings } from '@/lib/interior-settings';
+import { formatArtworkMeasurements } from '@/lib/painting-commerce';
+import InteriorControls from './InteriorControls';
 import type { createArtworkRoom } from './artwork-room';
 
 type ArtworkRoom = Awaited<ReturnType<typeof createArtworkRoom>>;
-type Dimensions = { width: number; height: number };
 const backdrop = '/studio-preview.webp';
 const maxAngle = 24;
 const maxZoom = 3;
@@ -92,10 +94,12 @@ function StillInterior({ textureUrl, dimensions, title }: {
     );
 }
 
-function RoomPreview({ textureUrl, dimensions, title }: {
+function RoomPreview({ textureUrl, dimensions, title, settings, onReady }: {
     textureUrl: string;
     dimensions: Dimensions | null;
     title: string;
+    settings: InteriorSettings;
+    onReady: (ready: boolean) => void;
 }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const roomRef = useRef<ArtworkRoom | null>(null);
@@ -103,6 +107,7 @@ function RoomPreview({ textureUrl, dimensions, title }: {
     const [status, setStatus] = useState<'loading' | 'fallback' | ArtworkRoom['backend']>('loading');
     const [zoom, setZoom] = useState(1);
     const [angle, setAngle] = useState(0);
+    const [initialSettings] = useState(settings);
     const hint = useId();
 
     useEffect(() => {
@@ -123,17 +128,19 @@ function RoomPreview({ textureUrl, dimensions, title }: {
             roomRef.current?.dispose();
             roomRef.current = null;
             setStatus('fallback');
+            onReady(false);
         };
 
         void Promise.all([import('./artwork-room'), image.decode(), interior.decode()]).then(async ([engine]) => {
             if (signal.aborted) return;
-            const room = await engine.createArtworkRoom(canvas, image, interior, dimensions, signal, showFallback);
+            const room = await engine.createArtworkRoom(canvas, image, interior, dimensions, initialSettings, signal, showFallback);
             if (signal.aborted) {
                 room.dispose();
                 return;
             }
             roomRef.current = room;
             setStatus(room.backend);
+            onReady(true);
         }).catch(showFallback);
 
         return () => {
@@ -141,7 +148,11 @@ function RoomPreview({ textureUrl, dimensions, title }: {
             roomRef.current?.dispose();
             roomRef.current = null;
         };
-    }, [textureUrl, dimensions]);
+    }, [textureUrl, dimensions, initialSettings, onReady]);
+
+    useEffect(() => {
+        roomRef.current?.configure(settings);
+    }, [settings]);
 
     function changeAngle(value: number) {
         const next = Math.max(-maxAngle, Math.min(maxAngle, Math.round(value)));
@@ -162,6 +173,7 @@ function RoomPreview({ textureUrl, dimensions, title }: {
 
     const loading = status === 'loading';
     const ready = status === 'webgpu' || status === 'webgl2';
+    const size = dimensions || (status === 'fallback' ? null : settings.measurements);
     return (
         <div className="artwork-room-preview">
             <div className="artwork-room-viewport" data-ready={ready} data-renderer={ready ? status : undefined}>
@@ -171,7 +183,7 @@ function RoomPreview({ textureUrl, dimensions, title }: {
                     ref={canvasRef}
                     role="img"
                     aria-hidden={!ready}
-                    aria-label={`«${title}» appeso alla parete sopra una madia in noce`}
+                    aria-label={`«${title}» nell’interno «${interiorRooms[settings.room]}»`}
                     aria-describedby={ready ? hint : undefined}
                     onPointerDown={startDrag}
                     onPointerMove={moveDrag}
@@ -195,7 +207,7 @@ function RoomPreview({ textureUrl, dimensions, title }: {
                 <p className="artwork-room-scale" id={hint}>
                     {status !== 'fallback' && <span className="artwork-rotate-hint">Trascina per ruotare · </span>}
                     {status === 'fallback' && <span>Anteprima fissa · </span>}
-                    {dimensions ? `Misure di catalogo · ${dimensions.width} × ${dimensions.height} cm` : 'Proporzioni indicative'}
+                    {size ? `${dimensions ? 'Misure di catalogo' : 'Misure per l’anteprima'} · ${formatArtworkMeasurements(size)}` : 'Proporzioni indicative'}
                 </p>
             </div>
         </div>
@@ -210,23 +222,31 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     children: ReactNode;
 }) {
     const [view, setView] = useState<'photo' | '3d'>('photo');
+    const [roomReady, setRoomReady] = useState(false);
+    const [settings, setSettings] = useState(defaultInterior);
     const viewport = useId();
 
     return (
-        <div className="artwork-stage">
-            <div className="artwork-view-switch" role="group" aria-label="Visualizzazione dell’opera">
-                <button type="button" aria-pressed={view === 'photo'} aria-controls={viewport} onClick={() => setView('photo')}>
-                    <ImageIcon aria-hidden="true" size={17} /> Foto
-                </button>
-                <button type="button" aria-pressed={view === '3d'} aria-controls={viewport} onClick={() => setView('3d')}
-                    data-umami-event="anteprima-3d" data-umami-event-opera={paintingId}>
-                    <Box aria-hidden="true" size={17} /> Vista 3D
-                </button>
+        <div className="artwork-stage-shell" data-interior={view === '3d'}>
+            <div className="artwork-stage">
+                <div className="artwork-view-switch" role="group" aria-label="Visualizzazione dell’opera">
+                    <button type="button" aria-pressed={view === 'photo'} aria-controls={viewport} onClick={() => {
+                        setRoomReady(false);
+                        setView('photo');
+                    }}>
+                        <ImageIcon aria-hidden="true" size={17} /> Foto
+                    </button>
+                    <button type="button" aria-pressed={view === '3d'} aria-controls={viewport} onClick={() => setView('3d')}
+                        data-umami-event="anteprima-3d" data-umami-event-opera={paintingId}>
+                        <Box aria-hidden="true" size={17} /> Vista 3D
+                    </button>
+                </div>
+                <div className="artwork-visual" id={viewport}>
+                    {view === '3d' ? <RoomPreview textureUrl={textureUrl} dimensions={dimensions} title={title} settings={settings} onReady={setRoomReady} />
+                        : <PhotoPreview>{children}</PhotoPreview>}
+                </div>
             </div>
-            <div className="artwork-visual" id={viewport}>
-                {view === '3d' ? <RoomPreview textureUrl={textureUrl} dimensions={dimensions} title={title} />
-                    : <PhotoPreview>{children}</PhotoPreview>}
-            </div>
+            {view === '3d' && <InteriorControls settings={settings} dimensions={dimensions} disabled={!roomReady} onChange={setSettings} />}
         </div>
     );
 }

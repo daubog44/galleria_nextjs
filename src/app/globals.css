@@ -447,6 +447,90 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
   min-width: 0;
 }
 
+.artwork-stage-shell {
+  min-width: 0;
+}
+
+.interior-options {
+  padding: .6rem clamp(.8rem, 2vw, 1.5rem) 1rem;
+  border-top: 1px solid var(--gallery-rule);
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+}
+
+.interior-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .75rem;
+}
+
+.interior-heading h3 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  font-weight: 600;
+}
+
+.interior-heading button:disabled {
+  opacity: .6;
+}
+
+.interior-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+  align-items: end;
+  gap: .75rem .9rem;
+  min-width: 0;
+}
+
+.interior-field {
+  display: grid;
+  gap: .25rem;
+  min-width: 0;
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.interior-field :is(select, input[type="number"]),
+.interior-colour-control {
+  width: 100%;
+  min-height: 2.75rem;
+  padding-inline: .5rem;
+  border: 1px solid var(--gallery-muted);
+  color: var(--gallery-ink);
+  background: var(--gallery-paper);
+}
+
+.interior-colour-control {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.interior-colour-control input {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: .18rem 0;
+  cursor: pointer;
+}
+
+.interior-measurements {
+  margin-top: .75rem;
+  border-top: 1px solid var(--gallery-rule);
+}
+
+.interior-measurements summary {
+  align-content: center;
+  min-height: 2.75rem;
+  color: var(--gallery-accent);
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .artwork-stage {
   position: relative;
   display: grid;
@@ -880,8 +964,16 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
     grid-template-columns: minmax(0, 1fr) minmax(19rem, 30%);
   }
 
-  .artwork-view--modal .artwork-stage {
+  .artwork-view--modal .artwork-stage-shell {
     grid-area: 1 / 1 / 3;
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+    overflow: auto;
+  }
+
+  .artwork-view--modal .artwork-stage-shell > .artwork-stage {
+    flex: 1 0 25rem;
     height: auto;
   }
 
@@ -899,6 +991,10 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
 
   .artwork-view--page .artwork-stage {
     height: min(80svh, 52rem);
+  }
+
+  .artwork-view--page .artwork-stage-shell[data-interior="true"] > .artwork-stage {
+    height: min(62svh, 43rem);
   }
 }
 
