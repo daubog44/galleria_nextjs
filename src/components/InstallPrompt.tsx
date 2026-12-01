@@ -87,19 +87,19 @@ export default function InstallPrompt({ siteTitle }: InstallPromptProps) {
     const displayTitle = siteTitle || "Galleria Ermetica";
 
     return (
-        <div className="fixed bottom-6 left-6 right-6 z-[100] md:max-w-md md:left-auto p-5 bg-white/90 dark:bg-stone-900/90 backdrop-blur-md rounded-2xl shadow-2xl border border-stone-200 dark:border-stone-800 flex flex-col gap-4 animate-in slide-in-from-bottom-10 duration-500">
+        <div className="gallery-page fixed bottom-5 left-5 right-5 z-[45] flex flex-col gap-4 rounded-xl border p-5 md:left-auto md:max-w-md">
             <div className="flex justify-between items-start gap-4">
                 <div className="flex-1">
-                    <h3 className="font-serif font-bold text-xl text-stone-900 dark:text-stone-50 leading-tight">
+                    <h3 className="font-serif font-semibold text-2xl leading-tight">
                         Installa {displayTitle}
                     </h3>
-                    <p className="text-sm text-stone-600 dark:text-stone-300 mt-2 leading-relaxed">
+                    <p className="gallery-muted mt-2 text-sm leading-relaxed">
                         Aggiungi l&apos;app alla Home per un&apos;esperienza a schermo intero, più fluida e veloce.
                     </p>
                 </div>
                 <button
                     onClick={handleDismiss}
-                    className="p-2 -mr-2 -mt-2 hover:bg-stone-100 dark:hover:bg-stone-800 rounded-full transition-colors text-stone-500 dark:text-stone-400"
+                    className="gallery-icon-button"
                     aria-label="Chiudi"
                 >
                     <X size={20} />
@@ -107,7 +107,7 @@ export default function InstallPrompt({ siteTitle }: InstallPromptProps) {
             </div>
 
             {isIOS ? (
-                <div className="flex flex-col gap-3 text-sm text-stone-700 dark:text-stone-300 bg-stone-100/50 dark:bg-stone-800/50 p-4 rounded-xl border border-stone-200 dark:border-stone-700/50">
+                <div className="gallery-review flex flex-col gap-3 p-4 text-sm">
                     <div className="flex items-center gap-3">
                         <span className="flex items-center justify-center w-6 h-6 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-full text-xs font-bold">1</span>
                         <span>Tocca il tasto Condividi <Share className="w-4 h-4 inline mx-1 text-blue-500" /></span>

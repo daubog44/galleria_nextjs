@@ -25,15 +25,15 @@ export default function FooterClient({ settings, links }: { settings: any, links
     }
 
     return (
-        <footer className="bg-[#222] text-white py-16 dark:bg-[#111]">
+        <footer className="gallery-footer py-9 md:py-12">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-8">
                 <div className="text-center md:text-left">
-                    <p className="text-[#aaa] text-sm">
+                    <p className="text-sm">
                         &copy; {currentYear} {settings.navbarTitle || 'Galleria Ermetica'}. Tutti i diritti riservati.
                     </p>
                 </div>
 
-                <div className="flex items-center space-x-6">
+                <div className="flex flex-wrap items-center justify-center gap-2">
                     {links.map((link) => {
                         const Icon = ICONS[link.icon as keyof typeof ICONS] || Globe;
                         return (
@@ -42,20 +42,20 @@ export default function FooterClient({ settings, links }: { settings: any, links
                                 href={link.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-white hover:text-[#c8a876] transition-colors duration-300"
+                                className="gallery-icon-button"
                                 aria-label={link.label}
                             >
-                                <Icon className="w-6 h-6" />
+                                <Icon aria-hidden="true" size={19} />
                             </a>
                         );
                     })}
                 </div>
 
-                <div className="flex flex-col items-center md:items-end space-y-2 text-[#aaa] text-sm">
+                <div className="flex min-w-0 flex-col items-center gap-2 text-sm md:items-end">
                     {settings.phone && (
                         <p className="flex items-center gap-2">
                             <Phone className="w-4 h-4" />
-                            <a href={`tel:${settings.phone}`} className="hover:text-[#c8a876] transition-colors">
+                            <a href={`tel:${settings.phone}`} className="hover:underline">
                                 {settings.phone}
                             </a>
                         </p>
@@ -63,7 +63,7 @@ export default function FooterClient({ settings, links }: { settings: any, links
                     {settings.email && (
                         <p className="flex items-center gap-2">
                             <Mail className="w-4 h-4" />
-                            <a href={`mailto:${settings.email}`} className="hover:text-[#c8a876] transition-colors">
+                            <a href={`mailto:${settings.email}`} className="break-all hover:underline">
                                 {settings.email}
                             </a>
                         </p>
@@ -71,9 +71,9 @@ export default function FooterClient({ settings, links }: { settings: any, links
                 </div>
             </div>
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-8 border-t border-[#333] text-xs text-[#666] text-center md:text-left">
+            <div className="gallery-rule mx-auto mt-8 max-w-7xl border-t px-4 pt-5 text-center text-xs sm:px-6 md:text-left lg:px-8">
                 <p className="leading-relaxed">
-                    Questo sito utilizza <a href="https://umami.is" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#bbb]">Umami Analytics</a> per statistiche anonime nel pieno rispetto della privacy (nessuna raccolta di IP, nessuna condivisione dati con terze parti).
+                    Questo sito utilizza <a href="https://umami.is" target="_blank" rel="noopener noreferrer" className="gallery-accent underline">Umami Analytics</a> per statistiche anonime nel pieno rispetto della privacy (nessuna raccolta di IP, nessuna condivisione dati con terze parti).
                     <br />
                     Il server è ospitato in Italia, conforme alle normative GDPR.
                 </p>

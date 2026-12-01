@@ -49,7 +49,7 @@ export default async function RootLayout({
 
     return (
         <html lang="it" suppressHydrationWarning>
-            <body className={`${montserrat.variable} ${cormorant.variable} font-sans antialiased bg-stone-50 dark:bg-stone-950 text-stone-900 dark:text-stone-50 transition-colors duration-300 flex flex-col min-h-screen`}>
+            <body className={`${montserrat.variable} ${cormorant.variable} font-sans antialiased flex flex-col min-h-screen`}>
                 <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
                     <Navbar siteTitle={setting.navbarTitle || undefined} />
                     <main className="flex-grow">

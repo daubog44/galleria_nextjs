@@ -85,20 +85,20 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
     };
 
     return (
-        <div className="flex flex-col min-h-[calc(100vh-theme(spacing.16))] bg-stone-50 dark:bg-stone-950 transition-colors duration-500 selection:bg-amber-200 dark:selection:bg-amber-900/30">
+        <div className="gallery-page min-h-screen">
             <JsonLd data={jsonLd} />
 
             <article className="flex-grow max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-12 md:py-20">
                 <Link
                     href="/stile"
-                    className="inline-flex items-center text-stone-600 dark:text-stone-400 hover:text-amber-600 dark:hover:text-amber-400 transition-colors mb-8 group"
+                    className="gallery-back-link"
                 >
-                    <ArrowLeft className="w-4 h-4 mr-2 transition-transform group-hover:-translate-x-1" />
+                    <ArrowLeft className="size-4" />
                     Torna a Dicono di me
                 </Link>
 
                 <header className="mb-10 text-center">
-                    <div className="flex items-center justify-center gap-2 text-sm text-amber-600 dark:text-amber-500 font-medium mb-4 uppercase tracking-widest">
+                    <div className="gallery-accent flex flex-wrap items-center justify-center gap-2 text-sm font-medium mb-4">
                         <span>{review.type === 'article' ? 'Articolo' : 'Recensione'}</span>
                         {review.date && (
                             <>
@@ -108,11 +108,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
                         )}
                     </div>
 
-                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-stone-900 dark:text-stone-50 mb-6 leading-tight text-balance">
+                    <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-semibold mb-6 leading-tight text-balance">
                         {review.title || 'Recensione su Gianmi'}
                     </h1>
 
-                    <div className="flex flex-col items-center gap-2 text-stone-600 dark:text-stone-400 mx-auto max-w-xl">
+                    <div className="gallery-muted flex flex-col items-center gap-2 mx-auto max-w-xl">
                         {review.author && (
                             <p className="font-medium text-lg italic font-serif">
                                 di {review.author}
@@ -127,20 +127,20 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
                 </header>
 
                 {review.imageUrl && (
-                    <div className="relative w-full aspect-video mb-12 rounded-xl overflow-hidden shadow-xl bg-stone-200 dark:bg-stone-900/50">
+                    <div className="gallery-mat relative mb-10 aspect-video w-full overflow-hidden">
                         <Image
                             src={review.imageUrl}
                             alt={review.seoAltText || review.title || 'Immagine della recensione'}
                             unoptimized={review.imageUrl.startsWith('/_next/image?')}
                             fill
-                            className="object-cover"
+                            className="object-contain"
                             priority
                             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 80vw, 1200px"
                         />
                     </div>
                 )}
 
-                <div className="prose prose-lg prose-stone dark:prose-invert mx-auto prose-img:rounded-xl prose-headings:font-serif prose-headings:font-bold prose-headings:text-stone-900 dark:prose-headings:text-stone-50 prose-p:text-stone-700 dark:prose-p:text-stone-300 prose-a:text-amber-600 dark:prose-a:text-amber-500 prose-a:no-underline hover:prose-a:underline">
+                <div className="gallery-prose prose prose-lg mx-auto prose-headings:font-serif">
                     <ReactMarkdown>{review.content}</ReactMarkdown>
                 </div>
             </article>

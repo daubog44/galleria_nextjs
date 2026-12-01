@@ -11,7 +11,7 @@ interface MarkdownViewerProps {
 
 export default function MarkdownViewer({ content, className }: MarkdownViewerProps) {
     return (
-        <div className={`prose prose-stone dark:prose-invert max-w-none ${className}`}>
+        <div className={`gallery-prose prose max-w-none ${className || ''}`}>
             <ReactMarkdown remarkPlugins={[remarkGfm]}>
                 {content}
             </ReactMarkdown>

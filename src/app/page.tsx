@@ -76,8 +76,10 @@ export default async function Home() {
 
             {initialPaintings.length > 0 && (
                 <section id="opere" aria-labelledby="opere-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-20 sm:px-6 lg:px-8">
-                    <h2 id="opere-title" className="gallery-section-title">Le opere</h2>
-                    {hasMore && <Link className="gallery-text-link mb-4" href="/opere/2">Sfoglia il catalogo per pagine</Link>}
+                    <div className="gallery-rule mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t pt-5">
+                        <h2 id="opere-title" className="gallery-section-title">Le opere</h2>
+                        {hasMore && <Link className="gallery-text-link" href="/opere/2">Sfoglia il catalogo per pagine</Link>}
+                    </div>
                     <Gallery initialPaintings={initialPaintings} initialHasMore={hasMore} pageSize={GALLERY_PAGE_SIZE} />
                 </section>
             )}

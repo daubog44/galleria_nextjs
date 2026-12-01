@@ -1,50 +1,63 @@
 'use client';
 
+import { X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 
-export default function Modal({ children }: { children: React.ReactNode }) {
-    const overlay = useRef<HTMLDivElement>(null);
+interface ModalProps {
+    children: ReactNode;
+    label: string;
+    kind?: 'artwork' | 'reading';
+    onDismiss?: () => void;
+}
+
+export default function Modal({ children, label, kind = 'reading', onDismiss }: ModalProps) {
+    const dialogRef = useRef<HTMLDialogElement>(null);
     const router = useRouter();
-    const [isOpen, setIsOpen] = useState(true);
-
-
 
     useEffect(() => {
-        // Lock body scroll
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+
+        const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
+        dialog.showModal();
         return () => {
-            document.body.style.overflow = '';
+            if (dialog.open) dialog.close();
+            document.body.style.overflow = previousOverflow;
         };
     }, []);
 
-    function onDismiss() {
-        setIsOpen(false);
-        router.back();
+    function dismiss() {
+        dialogRef.current?.close();
+        if (onDismiss) onDismiss();
+        else router.back();
     }
 
-    if (!isOpen) return null;
-
     return (
-        <div
-            ref={overlay}
-            className="fixed inset-0 z-50 bg-black/95 backdrop-blur-sm overflow-y-auto"
-            onClick={onDismiss}
+        <dialog
+            ref={dialogRef}
+            className={`gallery-dialog gallery-dialog--${kind}`}
+            aria-label={label}
+            onCancel={event => {
+                event.preventDefault();
+                dismiss();
+            }}
+            onClick={event => {
+                if (event.target !== event.currentTarget) return;
+                const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+                if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+                    dismiss();
+                }
+            }}
         >
-            <div
-                className="min-h-screen px-4 text-center flex items-center justify-center"
-            >
-                <div
-                    className="relative inline-block bg-transparent text-left align-middle transition-all transform pointer-events-none my-8"
-                >
-                    <div
-                        className="relative pointer-events-auto"
-                        onClick={(e) => e.stopPropagation()}
-                    >
-                        {children}
-                    </div>
-                </div>
+            <div className="gallery-dialog-toolbar">
+                <button type="button" className="gallery-icon-button" aria-label="Chiudi" onClick={dismiss}>
+                    <X aria-hidden="true" size={22} />
+                </button>
             </div>
-        </div>
+            <div className="gallery-dialog-body">{children}</div>
+        </dialog>
     );
 }
