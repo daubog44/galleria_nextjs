@@ -2,14 +2,15 @@ import PublicPageHeading from '@/components/PublicPageHeading';
 import { Metadata } from "next";
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight, Mail, Phone, Instagram, Facebook, MessageCircle, Twitter, Linkedin, Youtube, Globe } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, Download, Mail, Phone, Instagram, Facebook, MessageCircle, Twitter, Linkedin, Youtube, Globe } from 'lucide-react';
 
 import { absoluteUrl, artistIdentity, getPageSeo, pageMetadata, publicContactEmail, SITE_NAME } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { getSettings, getExternalLinks, getPainting } from "@/app/actions";
-import { artworkInquiryEmail, artworkInquiryWhatsApp, contactEmailHref } from '@/lib/painting-commerce';
+import { artworkInquiryEmail, artworkInquiryMessage, artworkInquiryWhatsApp, artworkMeasurements, artworkStatus, contactEmailHref, formatArtworkMeasurements } from '@/lib/painting-commerce';
 import { paintingPath } from '@/lib/public-paths';
 import { paintingDisplayTitle } from '@/lib/painting-title';
+import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
 
 export async function generateMetadata(): Promise<Metadata> {
     const [seo, setting] = await Promise.all([getPageSeo('contact'), getSettings()]);
@@ -46,10 +47,13 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
     ]);
     const email = publicContactEmail(setting.email);
     const { phone } = setting;
-    const artwork = painting && !painting.sold ? painting : null;
+    const status = artworkStatus(painting || {});
+    const artwork = painting && status !== 'sold' && status !== 'private_collection' ? painting : null;
     const artworkTitle = artwork ? paintingDisplayTitle(artwork) : '';
     const artworkPath = artwork ? paintingPath(artwork) : '';
-    const message = artwork ? `Buongiorno, vorrei sapere se l’opera «${artworkTitle}» è disponibile e ricevere informazioni su prezzo e consegna.\n\n${absoluteUrl(artworkPath)}` : '';
+    const measurements = artworkMeasurements(artwork?.width, artwork?.height);
+    const message = artwork ? artworkInquiryMessage(artworkTitle, absoluteUrl(artworkPath), measurements ? formatArtworkMeasurements(measurements) : undefined, status === 'commission') : '';
+    const studio = await getStudioContact();
 
     const contacts = [
         ...(email ? [{ href: artwork ? artworkInquiryEmail(email, artworkTitle, message) : contactEmailHref(email), label: 'Email', value: email, Icon: Mail, external: false, channel: 'email' }] : []),
@@ -127,6 +131,16 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
                             </li>
                         ))}
                     </ul>
+                    <div className="gallery-purchase-actions mt-6">
+                        <a href={studioVisitHref(studio, artwork ? artworkTitle : undefined, artwork ? absoluteUrl(artworkPath) : undefined)}
+                            className="gallery-text-link" target={studio.whatsapp ? '_blank' : undefined}
+                            rel={studio.whatsapp ? 'noopener noreferrer' : undefined} data-umami-event="visita-studio">
+                            <CalendarDays aria-hidden="true" size={17} /> Prenota una visita in studio
+                        </a>
+                        <Link href="/catalogo.pdf" prefetch={false} className="gallery-text-link">
+                            <Download aria-hidden="true" size={17} /> Catalogo e press kit (PDF)
+                        </Link>
+                    </div>
                 </div>
             </div>
         </div>

@@ -1,6 +1,7 @@
 'use client';
 
-import { Box, Image as ImageIcon, Minus, Plus } from 'lucide-react';
+import { Box, Image as ImageIcon, Minus, Plus, Sofa } from 'lucide-react';
+import Image from 'next/image';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { createArtworkRoom } from './artwork-room';
 
@@ -148,51 +149,69 @@ function RoomPreview({
 }
 
 export default function ArtworkStage({
-    textureUrl, dimensions, title, paintingId, children,
+    imageUrl, textureUrl, dimensions, title, paintingId, children,
 }: {
+    imageUrl: string;
     textureUrl: string;
     dimensions: Dimensions | null;
     title: string;
     paintingId: number;
     children: ReactNode;
 }) {
-    const [roomActive, setRoomActive] = useState(false);
+    const [view, setView] = useState<'photo' | 'interior' | '3d'>('photo');
     const [unavailable, setUnavailable] = useState(false);
+    const scale = dimensions && dimensions.width <= 170 && dimensions.height <= 120 ? dimensions : null;
 
-    function showPhoto() {
-        setRoomActive(false);
+    function showView(next: typeof view) {
         setUnavailable(false);
-    }
-
-    function showRoom() {
-        setUnavailable(false);
-        setRoomActive(true);
+        setView(next);
     }
 
     const showFallback = useCallback(() => {
-        setRoomActive(false);
+        setView('photo');
         setUnavailable(true);
     }, []);
 
     return (
-        <div className="artwork-stage">
+        <div className={view === 'interior' ? 'artwork-stage artwork-stage--interior' : 'artwork-stage'}>
             <div className="artwork-view-switch" role="group" aria-label="Visualizzazione dell’opera">
-                <button type="button" aria-pressed={!roomActive} onClick={showPhoto}>
+                <button type="button" aria-pressed={view === 'photo'} onClick={() => showView('photo')}>
                     <ImageIcon aria-hidden="true" size={17} /> Foto
+                </button>
+                <button type="button" aria-pressed={view === 'interior'} onClick={() => showView('interior')}>
+                    <Sofa aria-hidden="true" size={17} /> Ambientata
                 </button>
                 <button
                     type="button"
-                    aria-pressed={roomActive}
-                    onClick={showRoom}
+                    aria-label="In un interno 3D"
+                    aria-pressed={view === '3d'}
+                    onClick={() => showView('3d')}
                     data-umami-event="anteprima-3d"
                     data-umami-event-opera={paintingId}
                 >
-                    <Box aria-hidden="true" size={17} /> In un interno 3D
+                    <Box aria-hidden="true" size={17} /> Vista 3D
                 </button>
             </div>
             <div className="artwork-visual">
-                {roomActive ? (
+                {view === '3d' ? (
                     <RoomPreview textureUrl={textureUrl} dimensions={dimensions} title={title} onUnavailable={showFallback} />
+                ) : view === 'interior' ? (
+                    <figure className="artwork-room-preview">
+                        <div className="artwork-interior-viewport">
+                            <div className="artwork-interior-photo">
+                                <Image src="/studio-preview.webp" alt="" fill sizes="(max-width: 800px) 100vw, 65vw" className="object-contain" />
+                                <div className="artwork-interior-work" style={scale ? {
+                                    width: `${scale.width * .78 / 1.8}%`,
+                                    height: `${scale.height * .78 / (1.8 * .75)}%`,
+                                } : undefined}>
+                                    <Image src={imageUrl} alt={`«${title}» in un interno simulato`} fill sizes="(max-width: 800px) 36vw, 30vw" className="object-contain" />
+                                </div>
+                            </div>
+                        </div>
+                        <figcaption className="artwork-room-controls artwork-interior-caption">
+                            Interno simulato · {scale ? 'Proporzioni basate sulle misure di catalogo' : 'Proporzioni indicative'}
+                        </figcaption>
+                    </figure>
                 ) : <PhotoPreview>{children}</PhotoPreview>}
             </div>
             {unavailable && <p className="artwork-room-message" role="status">Anteprima 3D non disponibile. Puoi continuare a vedere la foto dell’opera.</p>}

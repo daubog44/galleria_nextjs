@@ -3,13 +3,12 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { paintingPath } from '@/lib/public-paths';
 import { paintingDisplayTitle } from '@/lib/painting-title';
-import { formatPaintingPrice, publicPaintingPrice } from '@/lib/painting-commerce';
+import { artworkStatus, artworkStatusLabels } from '@/lib/painting-commerce';
 import { galleryImageSizes, type GalleryPainting } from '@/lib/gallery-page';
 
 export default function PaintingCard({ painting, eager = false }: { painting: GalleryPainting; eager?: boolean }) {
     const title = paintingDisplayTitle(painting);
-    const price = publicPaintingPrice(painting.price);
-    const status = painting.sold ? 'Venduto' : price === null ? null : formatPaintingPrice(price);
+    const status = artworkStatus(painting);
 
     return (
         <Link href={paintingPath(painting)} scroll={false} className="gallery-card">
@@ -29,7 +28,7 @@ export default function PaintingCard({ painting, eager = false }: { painting: Ga
             <div className="gallery-card-caption">
                 <div>
                     <h2 className="gallery-card-title">{title}</h2>
-                    {status && <p className="gallery-card-status">{status}</p>}
+                    {status !== 'unconfirmed' && <p className="gallery-card-status">{artworkStatusLabels[status]}</p>}
                 </div>
                 <ArrowUpRight aria-hidden="true" size={19} />
             </div>

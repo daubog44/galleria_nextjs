@@ -18,6 +18,7 @@ ${email ? `\nEmail pubblica per informazioni sulle opere: ${email}\n` : ''}
 - [Dicono di me](${absoluteUrl('/stile')}): recensioni e articoli dedicati all'artista.
 - [Rassegna stampa](${absoluteUrl('/stile#rassegna-stampa')}): fonti esterne sulle mostre e sulla pittura di Gianmi.
 - [Contatti](${absoluteUrl('/contatti')}): recapiti pubblici e link ufficiali.
+- [Acquistare un quadro](${absoluteUrl('/acquista-quadri')}): informazioni sulla trattativa diretta e sulle visite in studio a Borghetto Lodigiano.
 - [Sitemap XML](${absoluteUrl('/sitemap.xml')}): elenco delle opere, delle recensioni e delle pagine pubbliche.
 `, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 }

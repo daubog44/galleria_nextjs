@@ -8,6 +8,12 @@ Su Netlify la galleria usa PostgreSQL sia per i dati sia per i file pubblici in 
 ./node_modules/.bin/tsx scripts/import-sitedata.ts /percorso/del/backup/public/sitedata
 ```
 
+Prima di pubblicare una build con le schede di acquisto, applica una volta la migrazione al database della galleria (usa la connessione diretta con permessi di modifica dello schema).
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0002_artwork_acquisition.sql
+```
+
 Imposta le variabili del progetto in Netlify. Servono `DATABASE_URL`, `AUTH_SECRET`, `GALLERY_STORAGE=postgres`, `NEXT_PUBLIC_GALLERY_TRANSFER=1` e le variabili pubbliche del dominio e di Umami. `GALLERY_PREVIEW=1` aggiunge `noindex` e blocca il crawling durante la verifica. Umami usa un proprio progetto Netlify e un proprio `DATABASE_URL`. Imposta `APP_SECRET` e `ALLOWED_FRAME_URLS` sull'istanza Umami affinché il pannello della galleria possa incorporare la dashboard esistente.
 
 ```bash

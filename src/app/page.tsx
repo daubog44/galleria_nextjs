@@ -65,6 +65,7 @@ export default async function Home() {
                     <div className="gallery-local-links">
                         <Link href="/biografia" className="gallery-text-link">Il percorso dell’artista <ArrowUpRight aria-hidden="true" size={17} /></Link>
                         <Link href="/stile#rassegna-stampa" className="gallery-text-link">Mostre e rassegna stampa <ArrowUpRight aria-hidden="true" size={17} /></Link>
+                        <Link href="/acquista-quadri" className="gallery-text-link">Acquistare un quadro <ArrowUpRight aria-hidden="true" size={17} /></Link>
                     </div>
                 </div>
             </section>

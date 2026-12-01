@@ -1,11 +1,12 @@
 import Image, { getImageProps } from 'next/image';
 import Link from 'next/link';
-import { ArrowDownLeft, ArrowUpRight, Maximize } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CalendarDays, Mail, Maximize } from 'lucide-react';
 import type { getPainting } from '@/app/actions';
-import { paintingDescription } from '@/lib/seo';
+import { absoluteUrl, paintingDescription } from '@/lib/seo';
 import { paintingDisplayTitle } from '@/lib/painting-title';
-import { formatPaintingPrice, publicPaintingPrice } from '@/lib/painting-commerce';
-import { paintingInquiryPath } from '@/lib/public-paths';
+import { artworkInquiryEmail, artworkInquiryMessage, artworkInquiryWhatsApp, artworkMeasurements, artworkStatus, artworkStatusLabels, formatArtworkMeasurements } from '@/lib/painting-commerce';
+import { paintingInquiryPath, paintingPath } from '@/lib/public-paths';
+import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
 import ArtworkStage from './ArtworkStage';
 
 interface PaintingDetailProps {
@@ -13,22 +14,33 @@ interface PaintingDetailProps {
     isModal?: boolean;
 }
 
-export default function PaintingDetail({ painting, isModal = false }: PaintingDetailProps) {
+export default async function PaintingDetail({ painting, isModal = false }: PaintingDetailProps) {
     const title = paintingDisplayTitle(painting);
     const description = paintingDescription(painting);
-    const price = publicPaintingPrice(painting.price);
     const Heading = isModal ? 'h2' : 'h1';
-    const dimensions = painting.width && painting.height
-        && Number.isFinite(painting.width) && Number.isFinite(painting.height)
-        && painting.width > 0 && painting.height > 0
-        ? { width: painting.width, height: painting.height }
-        : null;
+    const dimensions = artworkMeasurements(painting.width, painting.height);
+    const formattedDimensions = dimensions ? formatArtworkMeasurements(dimensions) : undefined;
+    const status = artworkStatus(painting);
+    const canInquire = status !== 'private_collection' && status !== 'sold';
+    const contact = canInquire ? await getStudioContact() : null;
+    const url = absoluteUrl(paintingPath(painting));
+    const message = artworkInquiryMessage(title, url, formattedDimensions, status === 'commission');
+    const whatsapp = contact?.whatsapp ? artworkInquiryWhatsApp(contact.whatsapp, message) : null;
+    const email = contact?.email ? artworkInquiryEmail(contact.email, title, message) : null;
+    const action = status === 'commission' ? 'Richiedi una commissione' : 'Richiedi informazioni sull’opera';
+    const channel = whatsapp ? 'WhatsApp' : email ? 'email' : undefined;
+    const specs = ([
+        ['Anno', painting.year],
+        ['Tecnica', painting.medium],
+        ['Supporto', painting.support],
+        ['Dimensioni', formattedDimensions],
+    ] as const).filter(([, value]) => value);
     const imageAlt = painting.seoAltText || title;
     const { props: texture } = getImageProps({ src: painting.imageUrl, alt: imageAlt, width: 960, height: 960 });
 
     return (
         <div className={`artwork-view ${isModal ? 'artwork-view--modal' : 'gallery-page artwork-view--page'}`}>
-            <ArtworkStage textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id}>
+            <ArtworkStage imageUrl={painting.imageUrl} textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id}>
                 <Image
                     src={painting.imageUrl}
                     alt={imageAlt}
@@ -45,32 +57,41 @@ export default function PaintingDetail({ painting, isModal = false }: PaintingDe
                     </Link>
                 )}
                 <Heading className="artwork-title">{title}</Heading>
-                {dimensions && (
-                    <p className="artwork-dimensions">{dimensions.width} × {dimensions.height} cm</p>
+                <p className="artwork-status" data-status={status}>{artworkStatusLabels[status]}</p>
+                {specs.length > 0 && (
+                    <dl className="artwork-specs">
+                        {specs.map(([label, value]) => (
+                            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+                        ))}
+                    </dl>
                 )}
 
-                <div className="artwork-actions">
-                    {painting.sold ? (
-                        <p className="artwork-price">Opera venduta</p>
-                    ) : (
-                        <>
-                            <p className="artwork-price">{price === null ? 'Prezzo su richiesta' : formatPaintingPrice(price)}</p>
-                            {painting.externalLink ? (
-                                <a href={painting.externalLink} target="_blank" rel="noopener noreferrer" className="gallery-primary-link" data-umami-event="acquisto-opera" data-umami-event-opera={painting.id}>
-                                    Acquista <ArrowUpRight aria-hidden="true" size={18} />
+                {contact && (
+                    <div className="artwork-actions">
+                            <a href={whatsapp || email || paintingInquiryPath(painting)} className="gallery-primary-link artwork-inquiry-primary"
+                                target={whatsapp ? '_blank' : undefined} rel={whatsapp ? 'noopener noreferrer' : undefined}
+                                aria-label={channel ? `${action} via ${channel}` : undefined}
+                                data-umami-event="richiesta-opera" data-umami-event-opera={painting.id} data-umami-event-canale={channel?.toLowerCase()}>
+                                {action} <ArrowUpRight aria-hidden="true" size={18} />
+                            </a>
+                            <a href={studioVisitHref(contact, title, url)} className="gallery-text-link"
+                                target={contact.whatsapp ? '_blank' : undefined} rel={contact.whatsapp ? 'noopener noreferrer' : undefined}
+                                data-umami-event="visita-studio" data-umami-event-opera={painting.id}>
+                                <CalendarDays aria-hidden="true" size={16} /> Prenota una visita in studio
+                            </a>
+                            {whatsapp && email && (
+                                <a href={email} className="gallery-text-link" data-umami-event="richiesta-opera" data-umami-event-opera={painting.id} data-umami-event-canale="email">
+                                    <Mail aria-hidden="true" size={16} /> Scrivi via email
                                 </a>
-                            ) : (
-                                <Link href={paintingInquiryPath(painting)} className="gallery-primary-link" data-umami-event="richiesta-opera" data-umami-event-opera={painting.id}>
-                                    Chiedi disponibilità <ArrowUpRight aria-hidden="true" size={18} />
-                                </Link>
                             )}
-                        </>
-                    )}
+                    </div>
+                )}
+                {description && <p className="artwork-description">{description}</p>}
+                <div className="artwork-original">
                     <a href={painting.imageUrl} target="_blank" rel="noopener noreferrer" className="gallery-text-link">
                         <Maximize aria-hidden="true" size={16} /> Apri immagine originale
                     </a>
                 </div>
-                {description && <p className="artwork-description">{description}</p>}
             </div>
         </div>
     );

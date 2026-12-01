@@ -8,8 +8,8 @@ import { db } from '@/db';
 import { paintings } from '@/db/schema';
 import { paintingPath } from '@/lib/public-paths';
 import { paintingDisplayTitle, paintingSearchTitle } from '@/lib/painting-title';
-import { publicPaintingPrice } from '@/lib/painting-commerce';
-import { absoluteUrl, ARTIST_NAME, pageMetadata, paintingDescription, publicImageUrl, SITE_NAME } from '@/lib/seo';
+import { artworkMeasurements, artworkStatus } from '@/lib/painting-commerce';
+import { absoluteUrl, ARTIST_NAME, pageMetadata, paintingDescription, publicImageUrl } from '@/lib/seo';
 
 const getPublicPainting = cache(getPainting);
 
@@ -17,11 +17,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     const { slug } = await params;
     const painting = await getPublicPainting(slug);
     if (!painting) return {};
+    const status = artworkStatus(painting);
+    const description = painting.seoDescription?.trim() || paintingDescription(painting) || 'Dipinto di Gianmario Ferrari nella Galleria Gianmi.';
+    const availability = status === 'available' ? ' Opera disponibile. Contatta direttamente l’artista per acquistarla.'
+        : status === 'commission' ? ' Per una commissione, contatta direttamente l’artista.' : '';
 
     return pageMetadata({
         path: paintingPath(painting),
         title: paintingSearchTitle(painting),
-        description: painting.seoDescription?.trim() || paintingDescription(painting) || "Dipinto di Gianmario Ferrari nella Galleria Gianmi.",
+        description: description + availability,
         image: painting.imageUrl,
         imageAlt: painting.seoAltText?.trim() || paintingDisplayTitle(painting),
     });
@@ -44,6 +48,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     const url = absoluteUrl(path);
     const image = publicImageUrl(painting.imageUrl);
     const name = paintingDisplayTitle(painting);
+    const dimensions = artworkMeasurements(painting.width, painting.height);
     const artwork = {
         '@context': 'https://schema.org',
         '@type': 'VisualArtwork',
@@ -53,9 +58,14 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         image,
         url,
         creator: { '@type': 'Person', '@id': absoluteUrl('/biografia#artista'), name: ARTIST_NAME, alternateName: 'Gianmi' },
-        ...(painting.width && painting.height ? { width: `${painting.width} cm`, height: `${painting.height} cm` } : {}),
+        ...(dimensions ? {
+            width: { '@type': 'QuantitativeValue', value: dimensions.width, unitCode: 'CMT' },
+            height: { '@type': 'QuantitativeValue', value: dimensions.height, unitCode: 'CMT' },
+        } : {}),
+        dateCreated: painting.year ? String(painting.year) : undefined,
+        artMedium: painting.medium || undefined,
+        artworkSurface: painting.support || undefined,
     };
-    const price = publicPaintingPrice(painting.price);
     const breadcrumb = {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
@@ -69,22 +79,6 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         <>
             <JsonLd data={artwork} />
             <JsonLd data={breadcrumb} />
-            {!painting.sold && price !== null && image && <JsonLd data={{
-                '@context': 'https://schema.org',
-                '@type': 'Product',
-                name,
-                description: artwork.description,
-                image,
-                url,
-                offers: {
-                    '@type': 'Offer',
-                    price: price.toFixed(2),
-                    priceCurrency: 'EUR',
-                    availability: 'https://schema.org/InStock',
-                    url,
-                    seller: { '@type': 'Organization', name: SITE_NAME },
-                },
-            }} />}
             <PaintingDetail painting={painting} />
         </>
     );

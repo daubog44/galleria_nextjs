@@ -3,7 +3,8 @@
 import { db } from '@/db';
 import { externalLinks } from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import { requireAdminSession } from '@/lib/admin-session';
 import { z } from 'zod';
 
 const LinkSchema = z.object({
@@ -18,6 +19,7 @@ export type LinkState = {
 };
 
 export async function addLink(prevState: LinkState | undefined, formData: FormData): Promise<LinkState> {
+    await requireAdminSession();
     const rawData = {
         label: formData.get('label'),
         url: formData.get('url'),
@@ -42,6 +44,7 @@ export async function addLink(prevState: LinkState | undefined, formData: FormDa
             icon: validatedFields.data.icon,
         });
 
+        updateTag('external-links');
         revalidatePath('/admin/settings');
         revalidatePath('/', 'layout');
         return { success: 'Link aggiunto con successo!' };
@@ -52,8 +55,10 @@ export async function addLink(prevState: LinkState | undefined, formData: FormDa
 }
 
 export async function deleteLink(id: number): Promise<LinkState> {
+    await requireAdminSession();
     try {
         await db.delete(externalLinks).where(eq(externalLinks.id, id));
+        updateTag('external-links');
         revalidatePath('/admin/settings');
         revalidatePath('/', 'layout');
         return { success: 'Link eliminato con successo!' };
@@ -64,6 +69,7 @@ export async function deleteLink(id: number): Promise<LinkState> {
 }
 
 export async function updateLink(id: number, prevState: LinkState | undefined, formData: FormData): Promise<LinkState> {
+    await requireAdminSession();
     const rawData = {
         label: formData.get('label'),
         url: formData.get('url'),
@@ -90,6 +96,7 @@ export async function updateLink(id: number, prevState: LinkState | undefined, f
             })
             .where(eq(externalLinks.id, id));
 
+        updateTag('external-links');
         revalidatePath('/admin/settings');
         revalidatePath('/', 'layout');
         return { success: 'Link aggiornato con successo!' };

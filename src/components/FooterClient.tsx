@@ -76,8 +76,6 @@ export default function FooterClient({ settings, links }: { settings: any, links
             <div className="gallery-shell gallery-rule mt-8 border-t pt-5 text-center text-sm md:text-left">
                 <p className="leading-relaxed">
                     Questo sito utilizza <a href="https://umami.is" target="_blank" rel="noopener noreferrer" className="gallery-accent underline">Umami Analytics</a> per statistiche anonime nel pieno rispetto della privacy (nessuna raccolta di IP, nessuna condivisione dati con terze parti).
-                    <br />
-                    Il server è ospitato in Italia, conforme alle normative GDPR.
                 </p>
             </div>
         </footer>

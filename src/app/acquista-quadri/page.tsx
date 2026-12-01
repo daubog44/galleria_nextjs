@@ -1,0 +1,55 @@
+import Link from 'next/link';
+import { ArrowUpRight, CalendarDays, Download } from 'lucide-react';
+import { getAvailablePaintings, getPaintings } from '@/app/actions';
+import GalleryWall from '@/components/GalleryWall';
+import PublicPageHeading from '@/components/PublicPageHeading';
+import { galleryPainting } from '@/lib/gallery-page';
+import { artworkStatus } from '@/lib/painting-commerce';
+import { pageMetadata } from '@/lib/seo';
+import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
+
+const description = 'Scopri come acquistare quadri originali di Gianmario Ferrari, in arte Gianmi. Chiedi disponibilità, misure e dettagli oppure concorda una visita in studio a Borghetto Lodigiano.';
+
+export const metadata = pageMetadata({
+    path: '/acquista-quadri',
+    title: 'Acquistare quadri originali di Gianmi | Borghetto Lodigiano',
+    description,
+});
+
+export default async function AcquireArtworks() {
+    const [available, contact] = await Promise.all([getAvailablePaintings(12), getStudioContact()]);
+    const selection = available.length ? available : (await getPaintings(1, 12)).data.filter(painting => {
+        const status = artworkStatus(painting);
+        return status === 'unconfirmed' || status === 'commission';
+    }).slice(0, 6);
+
+    return (
+        <div className="gallery-page min-h-screen">
+            <div className="gallery-shell pb-20">
+                <PublicPageHeading title="Acquistare un quadro di Gianmi" subtitle={description} />
+                <div className="gallery-purchase-actions">
+                    <a href={studioVisitHref(contact)} className="gallery-primary-link"
+                        target={contact.whatsapp ? '_blank' : undefined} rel={contact.whatsapp ? 'noopener noreferrer' : undefined}
+                        data-umami-event="visita-studio">
+                        <CalendarDays aria-hidden="true" size={18} /> Prenota una visita in studio
+                    </a>
+                    <Link href="/catalogo.pdf" prefetch={false} className="gallery-text-link">
+                        <Download aria-hidden="true" size={17} /> Catalogo e press kit (PDF)
+                    </Link>
+                </div>
+                {selection.length > 0 && <section className="gallery-purchase-selection" aria-labelledby="purchase-selection">
+                    <h2 className="gallery-section-title" id="purchase-selection">
+                        {available.length ? 'Opere disponibili' : 'Una selezione dal catalogo'}
+                    </h2>
+                    <p className="gallery-muted">
+                        {available.length
+                            ? 'Apri una scheda per scrivere direttamente a Gianmi. Prezzo, consegna e visione si concordano con l’artista.'
+                            : 'Apri una scheda per chiedere a Gianmi quali opere puoi acquistare. Puoi concordare anche una visione in studio.'}
+                    </p>
+                    <GalleryWall paintings={selection.map(galleryPainting)} eager />
+                </section>}
+                <Link href="/#opere" className="gallery-text-link mt-6">Sfoglia tutte le opere <ArrowUpRight aria-hidden="true" size={16} /></Link>
+            </div>
+        </div>
+    );
+}

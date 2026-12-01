@@ -9,6 +9,7 @@ import Image from 'next/image';
 import { toast } from 'sonner';
 
 import { SeoFields, type SeoValues } from '@/components/admin/SeoFields';
+import ArtworkDetailsFields from '@/components/admin/ArtworkDetailsFields';
 
 interface Painting {
     id: number;
@@ -19,6 +20,10 @@ interface Painting {
     height: number | null;
     imageUrl: string;
     sold: boolean | null;
+    acquisitionStatus: string | null;
+    year: number | null;
+    medium: string | null;
+    support: string | null;
     seoTitle: string | null;
     seoDescription: string | null;
     seoAltText: string | null;
@@ -111,12 +116,13 @@ export default function EditForm({ painting }: { painting: Painting }) {
 
                 <div>
                     <label htmlFor="description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Description
+                        Nota sull’opera
                     </label>
                     <textarea
                         id="description"
                         name="description"
                         rows={4}
+                        placeholder="Due o tre righe sul quadro"
                         value={description}
                         onChange={event => setDescription(event.target.value)}
                         className="block w-full rounded-lg border-gray-300 dark:border-neutral-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:bg-neutral-800 dark:text-white py-3 px-4 transition-colors"
@@ -126,7 +132,7 @@ export default function EditForm({ painting }: { painting: Painting }) {
                 <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-3">
                     <div>
                         <label htmlFor="price" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Price (€)
+                            Prezzo interno (€)
                         </label>
                         <input
                             type="number"
@@ -243,18 +249,7 @@ export default function EditForm({ painting }: { painting: Painting }) {
                     </button>
                 </div>
 
-                <div className="flex items-center pt-2">
-                    <input
-                        id="sold"
-                        name="sold"
-                        type="checkbox"
-                        defaultChecked={painting.sold || false}
-                        className="h-5 w-5 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded transition-colors"
-                    />
-                    <label htmlFor="sold" className="ml-3 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Segna come Venduto
-                    </label>
-                </div>
+                <ArtworkDetailsFields painting={painting} />
 
                 <SeoFields
                     value={seo}

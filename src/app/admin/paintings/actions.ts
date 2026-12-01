@@ -13,6 +13,7 @@ import { suggestArtworkMetadata } from '@/lib/gemini';
 import { artworkImagePart, readArtworkImage, storedArtworkKey } from '@/lib/painting-images';
 import { deleteSiteFile, readSiteFile, siteFileKey, writeSiteFile } from '@/lib/site-files';
 import { paintingPath } from '@/lib/public-paths';
+import { artworkStatusLabels } from '@/lib/painting-commerce';
 
 function text(form: FormData, key: string) {
     const value = form.get(key);
@@ -41,13 +42,27 @@ function paintingFields(form: FormData) {
     if (externalLink && !['https:', 'http:'].includes(new URL(externalLink).protocol)) {
         throw new Error('Inserisci un link HTTP o HTTPS.');
     }
+    const status = text(form, 'acquisitionStatus');
+    const yearText = text(form, 'year');
+    const year = yearText ? Number(yearText) : null;
+    const medium = text(form, 'medium');
+    const support = text(form, 'support');
+    if (status && !Object.hasOwn(artworkStatusLabels, status)) throw new Error('Seleziona uno stato valido.');
+    if (year !== null && (!/^\d{4}$/.test(yearText) || year < 1000 || year > new Date().getFullYear())) {
+        throw new Error('Inserisci un anno valido.');
+    }
+    if (medium.length > 90 || support.length > 90) throw new Error('Tecnica e supporto possono contenere fino a 90 caratteri.');
     return {
         title: text(form, 'title') || null,
         description: text(form, 'description') || null,
         price: decimal(form, 'price'),
         width: decimal(form, 'width'),
         height: decimal(form, 'height'),
-        sold: form.get('sold') === 'on',
+        sold: status ? status === 'sold' : form.get('sold') === 'on',
+        acquisitionStatus: status === 'sold' || !status ? undefined : status === 'unconfirmed' ? null : status,
+        year,
+        medium: medium || null,
+        support: support || null,
         seoTitle: text(form, 'seoTitle') || null,
         seoDescription: text(form, 'seoDescription') || null,
         seoAltText: text(form, 'seoAltText') || null,
@@ -75,6 +90,7 @@ function refreshArtwork(painting?: { id: number; slug: string | null }) {
     revalidatePath('/opere/[page]', 'page');
     revalidatePath('/admin/paintings');
     revalidatePath('/sitemap.xml');
+    revalidatePath('/acquista-quadri');
     if (painting) {
         revalidatePath(paintingPath(painting));
         revalidatePath('/opera/' + painting.id);

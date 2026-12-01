@@ -2,34 +2,46 @@
 
 import { db } from "@/db";
 import { paintings } from "@/db/schema";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { getArtworkImageSizes } from '@/lib/painting-images';
 import { siteFileKey } from '@/lib/site-files';
 
 import { unstable_cache } from 'next/cache';
 
+const publicArtworkColumns = {
+    id: paintings.id, title: paintings.title, description: paintings.description,
+    width: paintings.width, height: paintings.height, sold: paintings.sold,
+    acquisitionStatus: paintings.acquisitionStatus, year: paintings.year, medium: paintings.medium, support: paintings.support,
+    imageUrl: paintings.imageUrl, slug: paintings.slug, seoTitle: paintings.seoTitle,
+    seoDescription: paintings.seoDescription, seoAltText: paintings.seoAltText,
+};
+type PublicArtwork = Pick<typeof paintings.$inferSelect, keyof typeof publicArtworkColumns>;
+
+async function withArtworkImageSizes(works: PublicArtwork[]) {
+    const sizes = await getArtworkImageSizes(works.map(painting => painting.imageUrl));
+    return works.map(painting => ({
+        ...painting,
+        sold: painting.sold ?? false,
+        imageSize: sizes.get(siteFileKey(painting.imageUrl) || '') ?? null,
+    }));
+}
+
 const getPaintingsPage = unstable_cache(
     async (page: number, limit: number) => {
         const offset = (page - 1) * limit;
-        const paintingsPage = await db.select()
+        const paintingsPage = await db.select(publicArtworkColumns)
             .from(paintings)
             .orderBy(desc(paintings.createdAt), desc(paintings.id))
             .limit(limit + 1)
             .offset(offset);
 
-        const pagePaintings = paintingsPage.slice(0, limit);
-        const sizes = await getArtworkImageSizes(pagePaintings.map(painting => painting.imageUrl));
         return {
-            data: pagePaintings.map(painting => ({
-                ...painting,
-                sold: painting.sold ?? false,
-                imageSize: sizes.get(siteFileKey(painting.imageUrl) || '') ?? null,
-            })),
+            data: await withArtworkImageSizes(paintingsPage.slice(0, limit)),
             hasMore: paintingsPage.length > limit,
             error: false,
         };
     },
-    ['paintings-list-with-image-sizes'],
+    ['public-paintings-with-acquisition'],
     { tags: ['paintings'] }
 );
 
@@ -42,20 +54,28 @@ export async function getPaintings(page: number, limit: number) {
     }
 }
 
+export const getAvailablePaintings = unstable_cache(
+    async (limit: number) => withArtworkImageSizes(await db.select(publicArtworkColumns).from(paintings)
+        .where(and(eq(paintings.acquisitionStatus, 'available'), sql`${paintings.sold} is not true`))
+        .orderBy(desc(paintings.createdAt), desc(paintings.id)).limit(limit)),
+    ['available-paintings'],
+    { tags: ['paintings'] },
+);
+
 export const getPainting = unstable_cache(
     async (identifier: string | number) => {
         if (typeof identifier === 'string') {
-            const [painting] = await db.select().from(paintings).where(eq(paintings.slug, identifier)).limit(1);
+            const [painting] = await db.select(publicArtworkColumns).from(paintings).where(eq(paintings.slug, identifier)).limit(1);
             if (painting) return { ...painting, sold: painting.sold ?? false };
             if (!/^\d+$/.test(identifier)) return null;
         }
 
         const id = Number(identifier);
         if (!Number.isInteger(id) || id < 1 || id > 2_147_483_647) return null;
-        const [painting] = await db.select().from(paintings).where(eq(paintings.id, id)).limit(1);
+        const [painting] = await db.select(publicArtworkColumns).from(paintings).where(eq(paintings.id, id)).limit(1);
         return painting ? { ...painting, sold: painting.sold ?? false } : null;
     },
-    ['painting-detail'],
+    ['public-painting-detail-with-acquisition'],
     { tags: ['paintings'] }
 );
 
