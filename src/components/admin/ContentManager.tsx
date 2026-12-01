@@ -1,5 +1,6 @@
 'use client';
 
+import { stageAdminFile } from '@/lib/admin-upload-client';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { exportContent, importContent, syncFromFiles } from '@/app/admin/settings/content-actions';
@@ -35,14 +36,26 @@ export default function ContentManager() {
 
         try {
             const result = await exportContent();
-            if (result.success && result.data && result.filename) {
-                // Trigger download
+            if (result.success && (result.data || result.transfer) && result.filename) {
+                let download = result.data ? `data:application/zip;base64,${result.data}` : '';
+                if (result.transfer) {
+                    const chunks: Blob[] = [];
+                    const { id, parts } = result.transfer;
+                    for (let part = 0; part < parts; part++) {
+                        const response = await fetch(`/api/admin/transfers?id=${id}&part=${part}`);
+                        if (!response.ok) throw new Error('Download incompleto.');
+                        chunks.push(await response.blob());
+                    }
+                    download = URL.createObjectURL(new Blob(chunks, { type: 'application/zip' }));
+                    await fetch(`/api/admin/transfers?id=${id}`, { method: 'DELETE' }).catch(() => undefined);
+                }
                 const link = document.createElement('a');
-                link.href = `data:application/zip;base64,${result.data}`;
+                link.href = download;
                 link.download = result.filename;
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
+                if (result.transfer) setTimeout(() => URL.revokeObjectURL(download), 10_000);
 
                 toast.success('Backup scaricato con successo', { id: toastId });
             } else {
@@ -76,6 +89,7 @@ export default function ContentManager() {
         formData.append('file', file);
 
         try {
+            await stageAdminFile(formData, 'file');
             const result = await importContent(formData);
             if (result.success) {
                 toast.success(result.message, { id: toastId });

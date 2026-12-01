@@ -2,46 +2,28 @@
 
 import { db } from '@/db';
 import { seoMetadata } from '@/db/schema';
-import { eq } from 'drizzle-orm';
-import { revalidatePath, revalidateTag } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
+import { requireAdminSession } from '@/lib/admin-session';
 
-// import { updateMetadataFile } from '@/lib/metadata-utils'; removed
+const pagePaths = new Map([
+    ['home', '/'], ['biography', '/biografia'], ['reviews', '/stile'], ['contact', '/contatti'],
+]);
 
 export async function updatePageSeo(formData: FormData) {
-    const pageKey = formData.get('pageKey') as string;
-    const title = formData.get('seoTitle') as string;
-    const h1 = formData.get('seoH1') as string;
-    const subtitle = formData.get('seoSubtitle') as string;
-    const description = formData.get('seoDescription') as string;
-    const imageAltText = formData.get('seoAltText') as string;
+    await requireAdminSession();
+    const pageKey = String(formData.get('pageKey') ?? '');
+    const publicPath = pagePaths.get(pageKey);
+    if (!publicPath) throw new Error('Pagina SEO non valida.');
 
-    if (!pageKey) throw new Error('Page key is required');
-
-    const existing = await db.select().from(seoMetadata).where(eq(seoMetadata.pageKey, pageKey)).limit(1);
-
-    if (existing.length > 0) {
-        await db.update(seoMetadata)
-            .set({ title, h1, subtitle, description, imageAltText })
-            .where(eq(seoMetadata.pageKey, pageKey));
-    } else {
-        await db.insert(seoMetadata).values({
-            pageKey,
-            title,
-            h1,
-            subtitle,
-            description,
-            imageAltText,
-        });
-    }
-
-    // await updateMetadataFile(); removed
-
-    revalidateTag('seo', "max"); // Fixed: removed invalid 'max' argument
-    revalidatePath('/sitemap.xml');
-
-    // Force revalidate specific paths just in case
-    if (pageKey === 'home') revalidatePath('/', 'page');
-    if (pageKey === 'biography') revalidatePath('/biografia', 'page');
-    if (pageKey === 'reviews') revalidatePath('/stile', 'page');
-    if (pageKey === 'contact') revalidatePath('/contatti', 'page');
+    const fields = {
+        title: String(formData.get('seoTitle') ?? '').trim() || null,
+        h1: String(formData.get('seoH1') ?? '').trim() || null,
+        subtitle: String(formData.get('seoSubtitle') ?? '').trim() || null,
+        description: String(formData.get('seoDescription') ?? '').trim() || null,
+        ...(formData.has('seoAltText') ? { imageAltText: String(formData.get('seoAltText') ?? '').trim() || null } : {}),
+    };
+    await db.insert(seoMetadata).values({ pageKey, ...fields })
+        .onConflictDoUpdate({ target: seoMetadata.pageKey, set: fields });
+    updateTag('seo');
+    revalidatePath(publicPath);
 }

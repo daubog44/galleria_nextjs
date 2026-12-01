@@ -41,7 +41,6 @@ yarn-error.log*
 next-env.d.ts
 .env
 .gitignore
-.dockerignore
 /src/db/data
 /infra/terraform/variables.tf
 ./DEPLOYMENT.md
@@ -57,3 +56,5 @@ next-env.d.ts
 !/public/sitedata/paintings/.keep
 
 /data
+# Local Netlify folder
+.netlify

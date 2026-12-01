@@ -29,7 +29,6 @@ export default function InstallPrompt({ siteTitle }: InstallPromptProps) {
         // Detect iOS
         const userAgent = window.navigator.userAgent.toLowerCase();
         const isIosDevice = /iphone|ipad|ipod/.test(userAgent);
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         setIsIOS(isIosDevice);
 
         if (isStandaloneMode) return;

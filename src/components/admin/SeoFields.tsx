@@ -1,8 +1,13 @@
 'use client';
 
+import { stageAdminFile } from '@/lib/admin-upload-client';
 import { useState, useEffect } from 'react';
 import { generateSeoData } from '@/app/admin/actions/seo-ai';
 import { Loader2, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
+
+export type SeoValues = { title: string; h1: string; subtitle: string; description: string; altText: string };
+
+type SeoSuggestion = Partial<SeoValues> & { seoTitle?: string; seoDescription?: string; seoAltText?: string };
 
 interface SeoFieldsProps {
     initialTitle?: string | null;
@@ -10,117 +15,86 @@ interface SeoFieldsProps {
     initialSubtitle?: string | null;
     initialDescription?: string | null;
     initialAltText?: string | null;
-    contextText: string;
+    contextText?: string;
     imageUrl?: string;
-    onChange: (data: { title: string; h1: string; subtitle: string; description: string; altText: string }) => void;
+    value?: SeoValues;
+    onChange?: (data: SeoValues) => void;
+    showAltText?: boolean;
     hideSubtitle?: boolean;
     hideH1?: boolean;
-    onGenerate?: () => Promise<any>;
+    onGenerate?: (form: FormData) => Promise<SeoSuggestion>;
 }
 
-export function SeoFields({ initialTitle, initialH1, initialSubtitle, initialDescription, initialAltText, contextText, imageUrl, onChange, onGenerate, hideSubtitle = false, hideH1 = false }: SeoFieldsProps) {
-    const [title, setTitle] = useState(initialTitle || '');
-    const [h1, setH1] = useState(initialH1 || '');
-    const [subtitle, setSubtitle] = useState(initialSubtitle || '');
-    const [description, setDescription] = useState(initialDescription || '');
-    const [altText, setAltText] = useState(initialAltText || '');
+export function SeoFields({ initialTitle, initialH1, initialSubtitle, initialDescription, initialAltText, contextText, imageUrl, value, onChange, onGenerate, showAltText, hideSubtitle = false, hideH1 = false }: SeoFieldsProps) {
+    const [internal, setInternal] = useState<SeoValues>({
+        title: initialTitle || '', h1: initialH1 || '', subtitle: initialSubtitle || '',
+        description: initialDescription || '', altText: initialAltText || '',
+    });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
     const [isOpen, setIsOpen] = useState(false);
+    const fields = value ?? internal;
+    const { title, h1, subtitle, description, altText } = fields;
 
-    // Update local state if props change (e.g. initial load)
     useEffect(() => {
-        if (initialTitle !== undefined) setTitle(initialTitle || '');
-        if (initialH1 !== undefined) setH1(initialH1 || '');
-        if (initialSubtitle !== undefined) setSubtitle(initialSubtitle || '');
-        if (initialDescription !== undefined) setDescription(initialDescription || '');
-        if (initialAltText !== undefined) setAltText(initialAltText || '');
+        setInternal({ title: initialTitle || '', h1: initialH1 || '', subtitle: initialSubtitle || '',
+            description: initialDescription || '', altText: initialAltText || '' });
     }, [initialTitle, initialH1, initialSubtitle, initialDescription, initialAltText]);
 
-    const handleGenerate = async (e: React.MouseEvent) => {
-        e.stopPropagation(); // Prevent toggling accordion when clicking generate
+    function setFields(next: SeoValues) {
+        if (!value) setInternal(next);
+        onChange?.(next);
+    }
+
+    async function handleGenerate(event: React.MouseEvent<HTMLButtonElement>) {
+        const formData = new FormData(event.currentTarget.form ?? undefined);
         setLoading(true);
         setError('');
+        setIsOpen(true);
         try {
-            let data;
-            if (onGenerate) {
-                data = await onGenerate();
-            } else {
-                data = await generateSeoData(contextText, imageUrl);
-            }
-
-            if (data) {
-                const newTitle = data.title || data.seoTitle || title;
-                const newH1 = data.h1 || h1;
-                const newSubtitle = data.subtitle || subtitle;
-                const newDescription = data.description || data.seoDescription || description;
-                const newAltText = data.altText || data.seoAltText || altText;
-
-                setTitle(newTitle);
-                setH1(newH1);
-                setSubtitle(newSubtitle);
-                setDescription(newDescription);
-                setAltText(newAltText);
-
-                onChange({
-                    title: newTitle,
-                    h1: newH1,
-                    subtitle: newSubtitle,
-                    description: newDescription,
-                    altText: newAltText
-                });
-            }
-        } catch (e) {
-            console.error(e);
-            setError('Impossibile generare dati SEO. Riprova.');
+            if (onGenerate) await stageAdminFile(formData, 'image');
+            const data: SeoSuggestion = onGenerate ? await onGenerate(formData) : await generateSeoData(contextText ?? '');
+            setFields({
+                title: data.seoTitle || data.title || title,
+                h1: data.h1 || h1,
+                subtitle: data.subtitle || subtitle,
+                description: data.seoDescription || data.description || description,
+                altText: data.seoAltText || data.altText || altText,
+            });
+        } catch {
+            setError('Impossibile generare i dati SEO. Controlla i dati inseriti e riprova.');
         } finally {
             setLoading(false);
         }
-    };
+    }
 
-    const update = (key: 'title' | 'h1' | 'subtitle' | 'description' | 'altText', value: string) => {
-        if (key === 'title') setTitle(value);
-        if (key === 'h1') setH1(value);
-        if (key === 'subtitle') setSubtitle(value);
-        if (key === 'description') setDescription(value);
-        if (key === 'altText') setAltText(value);
-
-        onChange({
-            title: key === 'title' ? value : title,
-            h1: key === 'h1' ? value : h1,
-            subtitle: key === 'subtitle' ? value : subtitle,
-            description: key === 'description' ? value : description,
-            altText: key === 'altText' ? value : altText
-        });
-    };
+    function update(key: keyof SeoValues, fieldValue: string) {
+        setFields({ ...fields, [key]: fieldValue });
+    }
 
     return (
         <div className="border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800/50 mt-6 overflow-hidden">
-            <div
-                className="flex justify-between items-center p-4 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-700/50 transition-colors"
-                onClick={() => setIsOpen(!isOpen)}
-            >
-                <div className="flex items-center gap-2">
-                    {isOpen ? <ChevronUp className="w-5 h-5 text-gray-500" /> : <ChevronDown className="w-5 h-5 text-gray-500" />}
-                    <h3 className="font-bold text-lg text-gray-900 dark:text-gray-100">Impostazioni SEO</h3>
-                </div>
-                <button
-                    type="button"
-                    onClick={handleGenerate}
-                    disabled={loading}
-                    className="flex items-center px-3 py-1.5 text-sm font-medium text-white bg-purple-600 rounded-md hover:bg-purple-700 disabled:opacity-50 transition-colors z-10"
-                >
-                    {loading ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : <Sparkles className="w-4 h-4 mr-2" />}
-                    Genera con AI
+            <div className="flex items-center justify-between gap-3 p-4">
+                <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="flex items-center gap-2 text-left font-bold text-gray-900 dark:text-gray-100">
+                    {isOpen ? <ChevronUp aria-hidden="true" size={20} /> : <ChevronDown aria-hidden="true" size={20} />}
+                    Impostazioni SEO
                 </button>
+                {(onGenerate || contextText) && (
+                    <button
+                        type="button"
+                        onClick={handleGenerate}
+                        disabled={loading}
+                        className="flex items-center px-3 py-1.5 text-sm font-medium text-white bg-purple-600 rounded-md hover:bg-purple-700 disabled:opacity-50"
+                    >
+                        {loading ? <Loader2 className="animate-spin w-4 h-4 mr-2" /> : <Sparkles className="w-4 h-4 mr-2" />}
+                        Genera con AI
+                    </button>
+                )}
             </div>
 
-            <div
-                className={`p-4 pt-0 space-y-4 border-t border-gray-200 dark:border-gray-700 transition-all duration-200 ${isOpen ? 'opacity-100' : 'opacity-0 h-0 overflow-hidden py-0 border-none'}`}
-                aria-hidden={!isOpen}
-            >
+            <div hidden={!isOpen} className="space-y-4 border-t border-gray-200 px-4 pb-4 dark:border-gray-700">
                 <div className="pt-4">
-                    {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+                    {error && <p role="alert" className="text-red-500 text-sm mb-4">{error}</p>}
 
                     <div className="space-y-3">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -163,7 +137,7 @@ export function SeoFields({ initialTitle, initialH1, initialSubtitle, initialDes
                             {!hideSubtitle && (
                                 <div className="md:col-span-2">
                                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                        Sottotitolo <span className="text-xs font-normal text-gray-500">(Visibile sotto l'H1)</span>
+                                        Sottotitolo <span className="text-xs font-normal text-gray-500">(Visibile sotto l&apos;H1)</span>
                                     </label>
                                     <input
                                         type="text"
@@ -195,7 +169,7 @@ export function SeoFields({ initialTitle, initialH1, initialSubtitle, initialDes
                             </div>
                         </div>
 
-                        {imageUrl && (
+                        {(showAltText ?? Boolean(imageUrl)) && (
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Testo Alternativo Immagine</label>
                                 <input

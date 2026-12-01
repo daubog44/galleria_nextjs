@@ -2,6 +2,60 @@ import { db } from '@/db';
 import { seoMetadata } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { unstable_cache } from 'next/cache';
+import type { Metadata } from 'next';
+import { getSiteUrl } from './utils';
+
+export const SITE_NAME = 'Galleria Gianmi';
+export const ARTIST_NAME = 'Gianmario Ferrari';
+
+export function paintingDescription(painting: {
+    description: string | null;
+    seoAltText: string | null;
+    seoDescription: string | null;
+}) {
+    return painting.description?.trim() || painting.seoAltText?.trim() || painting.seoDescription?.trim() || undefined;
+}
+
+export function absoluteUrl(path: string) {
+    return new URL(path, getSiteUrl()).href;
+}
+
+export function publicImageUrl(image?: string | null) {
+    if (!image?.trim()) return undefined;
+
+    try {
+        const url = new URL(image, getSiteUrl());
+        return ['http:', 'https:'].includes(url.protocol) ? url.href : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+export function pageMetadata({ path, title, description, image, article }: {
+    path: string;
+    title: string;
+    description: string;
+    image?: string | null;
+    article?: { date?: string | null; author?: string | null };
+}): Metadata {
+    const url = absoluteUrl(path);
+    const images = [publicImageUrl(image) || absoluteUrl('/sitedata/autore_foto.jpg')];
+
+    return {
+        title,
+        description,
+        alternates: { canonical: url },
+        openGraph: {
+            url, title, description, images, siteName: SITE_NAME, locale: 'it_IT',
+            ...(article ? {
+                type: 'article',
+                publishedTime: article.date || undefined,
+                authors: article.author ? [article.author] : undefined,
+            } : { type: 'website' }),
+        },
+        twitter: { card: 'summary_large_image', title, description, images },
+    };
+}
 
 export const getPageSeo = unstable_cache(
     async (pageKey: string) => {

@@ -1,55 +1,84 @@
-
-import { getPaintings } from "./actions";
+import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import Gallery from '@/components/Gallery';
-
-import { getPageSeo } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
+import { GALLERY_PAGE_SIZE, paintingPath } from '@/lib/public-paths';
+import { absoluteUrl, ARTIST_NAME, getPageSeo, pageMetadata, SITE_NAME } from '@/lib/seo';
+import { getPaintings } from './actions';
+
+const defaultDescription = 'Scopri i dipinti di Gianmario Ferrari, in arte Gianmi, le recensioni e il suo percorso artistico.';
 
 export async function generateMetadata() {
-  const seo = await getPageSeo('home');
-  return {
-    title: seo?.title || "Galleria",
-    description: seo?.description || "Galleria d'arte online",
-  };
+    const [seo, { data }] = await Promise.all([getPageSeo('home'), getPaintings(1, GALLERY_PAGE_SIZE)]);
+    return pageMetadata({
+        path: '/',
+        title: seo?.title || SITE_NAME + ' | Dipinti di ' + ARTIST_NAME,
+        description: seo?.description || defaultDescription,
+        image: data[0]?.imageUrl,
+    });
 }
 
 export default async function Home() {
-  const { data: initialPaintings } = await getPaintings(1, 12);
-  const seo = await getPageSeo('home');
+    const [{ data, hasMore }, seo] = await Promise.all([getPaintings(1, GALLERY_PAGE_SIZE), getPageSeo('home')]);
+    const [featured, ...initialPaintings] = data;
+    const jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: SITE_NAME,
+        description: seo?.description || defaultDescription,
+        url: absoluteUrl('/'),
+        inLanguage: 'it',
+        creator: { '@type': 'Person', '@id': absoluteUrl('/biografia#artista'), name: ARTIST_NAME, alternateName: 'Gianmi' },
+    };
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: seo?.title || 'Galleria',
-    description: seo?.description || 'Galleria d\'arte',
-    url: process.env.NEXT_PUBLIC_SITE_URL,
-  };
+    return (
+        <div className="gallery-page min-h-screen">
+            <JsonLd data={jsonLd} />
+            <section className="gallery-hero mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div className="gallery-intro">
+                    <h1>{seo?.h1 || seo?.title || 'I dipinti di Gianmi'}</h1>
+                    <p>{seo?.subtitle || seo?.description || defaultDescription}</p>
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                        {initialPaintings.length > 0 && (
+                            <a className="gallery-primary-link" href="#opere">
+                                Esplora le opere <ArrowDown aria-hidden="true" size={17} />
+                            </a>
+                        )}
+                        <Link className="gallery-text-link" href="/biografia">
+                            Biografia <ArrowUpRight aria-hidden="true" size={17} />
+                        </Link>
+                    </div>
+                </div>
+                {featured && (
+                    <Link href={paintingPath(featured)} scroll={false} className="gallery-feature">
+                        <div className="gallery-feature-image">
+                            <Image
+                                src={featured.imageUrl}
+                                alt={featured.seoAltText || featured.title || 'Dipinto di Gianmi'}
+                                fill
+                                sizes="(max-width: 767px) 90vw, 48vw"
+                                className="object-contain"
+                                preload
+                            />
+                        </div>
+                        <span className="gallery-feature-caption">
+                            <span>{featured.title || 'Senza titolo'}</span>
+                            <span className="inline-flex shrink-0 items-center gap-2 text-sm font-medium">
+                                Vedi opera <ArrowUpRight aria-hidden="true" size={18} />
+                            </span>
+                        </span>
+                    </Link>
+                )}
+            </section>
 
-  return (
-    <div className="flex flex-col min-h-[calc(100vh-theme(spacing.16))] bg-stone-50 dark:bg-stone-950 transition-colors duration-500 selection:bg-amber-200 dark:selection:bg-amber-900/30">
-      <JsonLd data={jsonLd} />
-
-      {/* Header Section with subtle background pattern */}
-      <div className="relative py-20 px-4 sm:px-6 lg:px-8 overflow-hidden shrink-0">
-        <div className="absolute inset-0 z-0 pointer-events-none">
-          {/* Soft ambient glow */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] md:w-[800px] h-[600px] md:h-[800px] bg-gradient-to-b from-amber-100/60 to-transparent dark:from-amber-900/10 rounded-full blur-[100px] opacity-70"></div>
+            {initialPaintings.length > 0 && (
+                <section id="opere" aria-labelledby="opere-title" className="mx-auto max-w-7xl scroll-mt-24 px-4 pb-20 sm:px-6 lg:px-8">
+                    <h2 id="opere-title" className="gallery-section-title">Le opere</h2>
+                    {hasMore && <Link className="gallery-text-link mb-4" href="/opere/2">Sfoglia il catalogo per pagine</Link>}
+                    <Gallery initialPaintings={initialPaintings} initialHasMore={hasMore} pageSize={GALLERY_PAGE_SIZE} />
+                </section>
+            )}
         </div>
-
-        <div className="relative z-10 text-center max-w-4xl mx-auto">
-          <h1 className="text-5xl md:text-7xl font-serif font-bold text-stone-900 dark:text-stone-50 mb-8 tracking-tighter drop-shadow-sm">
-            {seo?.h1 || seo?.title || "Galleria"}
-          </h1>
-          <div className="w-24 h-1 bg-amber-400/50 mx-auto mb-10 rounded-full"></div>
-          <p className="text-xl md:text-2xl text-stone-600 dark:text-stone-400 font-light font-sans max-w-2xl mx-auto leading-relaxed text-balance">
-            {seo?.subtitle || seo?.description || "Esplora la collezione completa delle opere, un viaggio attraverso colori ed emozioni."}
-          </p>
-        </div>
-      </div>
-
-      <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pb-20">
-        <Gallery initialPaintings={initialPaintings} />
-      </main>
-    </div>
-  );
+    );
 }

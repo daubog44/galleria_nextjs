@@ -1,5 +1,6 @@
 'use client';
 
+import { stageAdminFile } from '@/lib/admin-upload-client';
 import { updateBiography, uploadBiographyImageAction } from './actions';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -33,9 +34,11 @@ export default function BiographyForm({ initialContent, initialImageUrl }: Biogr
                 if (file && file.size > 0) {
                     const uploadData = new FormData();
                     uploadData.append('file', file);
+                    await stageAdminFile(uploadData, 'file');
                     const res = await uploadBiographyImageAction(uploadData);
                     if (!res.success || !res.url) throw new Error(res.error || 'Upload failed');
                     formData.set('imageUrl', res.url);
+                    formData.delete('image');
                 } else {
                     // Start with existing URL if no new file
                     if (!formData.get('imageUrl') && preview) {

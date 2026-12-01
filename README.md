@@ -18,13 +18,13 @@ Sito web portfolio moderno e performante per un artista indipendente, sviluppato
     cd appsite
     ```
 
-2.  **Install dependencies:**
+2.  **Install dependencies with Node.js 22 or later:**
     ```bash
-    npm install
+    npm ci
     ```
 
 3.  **Setup Environment Variables:**
-    Copy `.env.example` to `.env` and fill in the required values.
+    Copy `.env.example` to `.env`. Set `AUTH_SECRET` to a random secret for admin sessions. Set `GEMINI_API` to enable AI suggestions.
     ```bash
     cp .env.example .env
     ```

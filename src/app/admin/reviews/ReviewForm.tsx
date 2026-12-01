@@ -51,22 +51,13 @@ export default function ReviewForm({ initialData, isEditing = false }: ReviewFor
         });
     }
 
-    async function handleGenerateSeo() {
-        const title = (document.getElementsByName('title')[0] as HTMLInputElement)?.value;
-        const author = (document.getElementsByName('author')[0] as HTMLInputElement)?.value;
-        const date = (document.getElementsByName('date')[0] as HTMLInputElement)?.value;
-        const content = (document.getElementsByName('content')[0] as HTMLInputElement | HTMLTextAreaElement)?.value;
-
-        if (!content && !title) {
-            throw new Error("Compila almeno titolo o contenuto per generare SEO");
-        }
-
-        return await generateReviewSeo({
-            title,
-            author,
-            date,
-            content: content || ''
-        });
+    async function handleGenerateSeo(form: FormData) {
+        const title = String(form.get('title') ?? '').trim();
+        const author = String(form.get('author') ?? '').trim();
+        const date = String(form.get('date') ?? '').trim();
+        const content = String(form.get('content') ?? '').trim();
+        if (!content && !title) throw new Error('Compila almeno titolo o contenuto.');
+        return generateReviewSeo({ title, author, date, content });
     }
 
     return (
@@ -174,9 +165,7 @@ export default function ReviewForm({ initialData, isEditing = false }: ReviewFor
                 initialTitle={initialData?.seoTitle}
                 initialDescription={initialData?.seoDescription}
                 initialAltText={initialData?.seoAltText}
-                contextText={initialData?.content || 'Recensione artista'}
-                imageUrl={initialData?.imageUrl || undefined}
-                onChange={() => { }}
+                showAltText
                 onGenerate={handleGenerateSeo}
                 hideSubtitle={true}
                 hideH1={true}

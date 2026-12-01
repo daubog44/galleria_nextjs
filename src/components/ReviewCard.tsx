@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Quote, X, Maximize2, ExternalLink } from 'lucide-react';
 import MarkdownViewer from '@/components/MarkdownViewer';
+import { reviewPath } from '@/lib/public-paths';
 
 // Define the shape of the data
 export interface ReviewData {
@@ -50,6 +51,7 @@ function ReviewModal({ review, onClose }: { review: ReviewData; onClose: () => v
                         <Image
                             src={review.imageUrl}
                             alt={review.title || 'Review Image'}
+                            unoptimized={review.imageUrl.startsWith('/_next/image?')}
                             fill
                             className="object-cover"
                         />
@@ -156,16 +158,16 @@ export default function ReviewCard({ review, index }: ReviewCardProps) {
                             </span>
                             {review.slug && (
                                 <Link
-                                    href={`/stile/${review.slug}`}
-                                    className="p-1 rounded-full text-stone-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors"
-                                    title="Vai alla pagina"
+                                    href={reviewPath(review.slug)}
+                                    className="inline-flex size-8 items-center justify-center rounded-full text-stone-700 hover:text-amber-800 dark:text-stone-200 dark:hover:text-amber-300"
+                                    aria-label="Apri la pagina della recensione"
                                 >
-                                    <ExternalLink className="w-3 h-3" />
+                                    <ExternalLink aria-hidden="true" className="size-4" />
                                 </Link>
                             )}
                         </div>
                         {review.date && (
-                            <span className="text-xs font-serif italic text-stone-400 dark:text-stone-500">
+                            <span className="text-xs font-serif italic text-stone-600 dark:text-stone-400">
                                 {review.date}
                             </span>
                         )}
@@ -174,7 +176,7 @@ export default function ReviewCard({ review, index }: ReviewCardProps) {
                     {/* Title can also be a link if slug exists */}
                     {review.title && (
                         review.slug ? (
-                            <Link href={`/stile/${review.slug}`} className="block mb-4 group/link">
+                            <Link href={reviewPath(review.slug)} className="block mb-4 group/link">
                                 <h3 className="font-serif text-2xl md:text-3xl text-stone-900 dark:text-stone-100 leading-tight group-hover/link:text-amber-700 dark:group-hover/link:text-amber-500 transition-colors duration-300">
                                     {review.title}
                                 </h3>
@@ -192,6 +194,7 @@ export default function ReviewCard({ review, index }: ReviewCardProps) {
                             <Image
                                 src={review.imageUrl}
                                 alt={review.title || 'Review Image'}
+                                unoptimized={review.imageUrl.startsWith('/_next/image?')}
                                 fill
                                 className="object-cover transition-transform duration-700 group-hover:scale-105"
                             />

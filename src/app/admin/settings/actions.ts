@@ -1,5 +1,6 @@
 'use server';
 
+import { readAdminFile } from '@/lib/admin-upload';
 import { db } from '@/db';
 import { users, settings } from '@/db/schema';
 import { eq } from 'drizzle-orm';
@@ -104,12 +105,14 @@ export async function updateContactInfo(prevState: UpdateContactInfoState, formD
     }
 }
 
-import { join } from 'path';
+import { requireAdminSession } from '@/lib/admin-session';
+import { writeSiteFile } from '@/lib/site-files';
 import sharp from 'sharp';
 
 export async function uploadSiteIcon(formData: FormData) {
+    await requireAdminSession();
     try {
-        const file = formData.get('icon') as File;
+        const file = await readAdminFile(formData, 'icon');
         if (!file) {
             return { error: 'Nessun file selezionato' };
         }
@@ -120,34 +123,13 @@ export async function uploadSiteIcon(formData: FormData) {
         }
 
         const buffer = Buffer.from(await file.arrayBuffer());
-        const publicDir = join(process.cwd(), 'public');
-
-        // Define paths
-        // Define persistent paths in sitedata
-        const persistentDir = join(process.cwd(), 'public', 'sitedata');
-        const icon192Path = join(persistentDir, 'icon-192x192.png');
-        const icon512Path = join(persistentDir, 'icon-512x512.png');
-        const persistentIconPath = join(persistentDir, 'icon.png');
 
         try {
-            // Save unique persistent source icon to public/sitedata
-            // This directory is mounted in Docker, so the file persists and can be shared.
-
-            // Resize to 192x192 and save as PNG (Optimized for Google/Favicon)
-            await sharp(buffer)
-                .resize(192, 192)
-                .png()
-                .toFile(persistentIconPath);
-
-            // Generate PWA icons in sitedata
-            await sharp(buffer)
-                .resize(192, 192)
-                .toFile(icon192Path);
-
-            await sharp(buffer)
-                .resize(512, 512)
-                .toFile(icon512Path);
-
+            const icon192 = await sharp(buffer).resize(192, 192).png().toBuffer();
+            const icon512 = await sharp(buffer).resize(512, 512).png().toBuffer();
+            await writeSiteFile('icon.png', icon192);
+            await writeSiteFile('icon-192x192.png', icon192);
+            await writeSiteFile('icon-512x512.png', icon512);
         } catch (convertError) {
             console.error('Sharp conversion error:', convertError);
             return { error: 'Errore durante l\'elaborazione dell\'immagine.' };

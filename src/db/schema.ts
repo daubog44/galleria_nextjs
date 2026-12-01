@@ -1,4 +1,18 @@
-import { pgTable, serial, text, real, boolean, timestamp } from 'drizzle-orm/pg-core';
+import { pgTable, serial, text, real, boolean, timestamp, customType, integer, primaryKey, uuid } from 'drizzle-orm/pg-core';
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
+
+export const siteFiles = pgTable('sitedata_files', {
+    key: text('key').primaryKey(),
+    content: bytea('content').notNull(),
+});
+
+export const transferChunks = pgTable('gallery_transfer_chunks', {
+    id: uuid('id').notNull(),
+    index: integer('part').notNull(),
+    content: bytea('content').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, table => [primaryKey({ columns: [table.id, table.index] })]);
 
 export const paintings = pgTable('paintings', {
     id: serial('id').primaryKey(),

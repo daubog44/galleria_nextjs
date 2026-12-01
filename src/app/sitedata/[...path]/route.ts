@@ -1,48 +1,46 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import path from 'path';
-import { promises as fs } from 'fs';
-import { existsSync } from 'fs';
+import sharp from 'sharp';
+import { databaseSiteFiles, readSiteFile, validSiteFileKey } from '@/lib/site-files';
 
 export async function GET(
-    request: NextRequest,
+    _request: NextRequest,
     { params }: { params: Promise<{ path: string[] }> }
 ) {
     const { path: pathSegments } = await params;
 
-    // Construct the file path relative to public/sitedata
-    // Note: We mount to /app/public/sitedata
-    // process.cwd() is /app
-    const filePath = path.join(process.cwd(), 'public', 'sitedata', ...pathSegments);
-
-    // Basic security check: ensure we don't escape public/sitedata
-    const allowedRoot = path.join(process.cwd(), 'public', 'sitedata');
-    const resolvedPath = path.resolve(filePath);
-    if (!resolvedPath.startsWith(allowedRoot)) {
-        return new NextResponse('Forbidden', { status: 403 });
-    }
-
-    if (!existsSync(filePath)) {
-        return new NextResponse('Not Found', { status: 404 });
-    }
+    const key = pathSegments.join('/');
+    if (!validSiteFileKey(key)) return new NextResponse('Forbidden', { status: 403 });
 
     try {
-        const fileBuffer = await fs.readFile(filePath);
+        const fileBuffer = await readSiteFile(key);
+        if (!fileBuffer) return new NextResponse('Not Found', { status: 404 });
 
         // Determine content type
-        const ext = path.extname(filePath).toLowerCase();
+        const ext = path.extname(key).toLowerCase();
         let contentType = 'application/octet-stream';
         if (ext === '.jpg' || ext === '.jpeg') contentType = 'image/jpeg';
         if (ext === '.png') contentType = 'image/png';
         if (ext === '.gif') contentType = 'image/gif';
         if (ext === '.webp') contentType = 'image/webp';
+        if (ext === '.avif') contentType = 'image/avif';
         if (ext === '.svg') contentType = 'image/svg+xml';
-        if (ext === '.txt') contentType = 'text/plain';
+        if (ext === '.txt' || ext === '.md') contentType = 'text/plain; charset=utf-8';
 
-        return new NextResponse(fileBuffer, {
+        // Keep large originals for exports while serving a browser-sized image from the function.
+        const resize = databaseSiteFiles && contentType.startsWith('image/') && ext !== '.svg' && fileBuffer.length > 4 * 1024 * 1024;
+        const content = resize ? await sharp(fileBuffer).rotate()
+            .resize({ width: 2400, height: 2400, fit: 'inside', withoutEnlargement: true })
+            .jpeg({ quality: 84 }).toBuffer() : fileBuffer;
+        if (resize) contentType = 'image/jpeg';
+
+        return new NextResponse(new Uint8Array(content), {
             headers: {
                 'Content-Type': contentType,
-                'Cache-Control': 'public, max-age=31536000, immutable',
+                'Cache-Control': key.startsWith('paintings/')
+                    ? 'public, max-age=31536000, immutable'
+                    : 'public, max-age=3600',
             },
         });
     } catch (error) {

@@ -2,15 +2,19 @@ import { MetadataRoute } from 'next';
 import { getSiteUrl } from '@/lib/utils';
 
 export default function robots(): MetadataRoute.Robots {
+    if (process.env.GALLERY_PREVIEW === '1') return { rules: { userAgent: '*', disallow: '/' } };
     const baseUrl = getSiteUrl();
 
     return {
-        rules: {
-            userAgent: '*',
-            allow: '/',
-            // We don't explicitly disallow /admin to avoid broadcasting its existence.
-            // Instead, we use the 'noindex' meta tag on the admin pages themselves.
-        },
+        rules: [
+            // General search crawlers can see the admin pages' noindex directive.
+            { userAgent: '*', allow: '/' },
+            {
+                userAgent: ['OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot', 'GPTBot', 'ClaudeBot'],
+                allow: '/',
+                disallow: ['/admin$', '/admin/'],
+            },
+        ],
         sitemap: `${baseUrl}/sitemap.xml`,
     };
 }

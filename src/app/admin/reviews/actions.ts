@@ -1,171 +1,110 @@
-
 'use server';
 
 import { db } from '@/db';
 import { reviews } from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { revalidatePath, revalidateTag } from 'next/cache';
-import { promises as fs } from 'fs';
-import path from 'path';
-// import { getSitedataPath } from '@/lib/metadata-utils'; removed
+import { revalidatePath, updateTag } from 'next/cache';
+import { randomUUID } from 'node:crypto';
+import { requireAdminSession } from '@/lib/admin-session';
 
-function slugify(text: string) {
-    return text.toString().toLowerCase()
-        .replace(/\s+/g, '-')           // Replace spaces with -
-        .replace(/[^\w\-]+/g, '')       // Remove all non-word chars
-        .replace(/\-\-+/g, '-')         // Replace multiple - with single -
-        .replace(/^-+/, '')             // Trim - from start of text
-        .replace(/-+$/, '');            // Trim - from end of text
+import { deleteSiteFile, siteFileKey, writeSiteFile } from '@/lib/site-files';
+
+function field(form: FormData, key: string) {
+    return String(form.get(key) ?? '').trim();
 }
 
-function getSitedataPath(subpath: string = '') {
-    return path.join(process.cwd(), 'public', 'sitedata', subpath);
+function reviewFields(form: FormData) {
+    const title = field(form, 'title');
+    const content = String(form.get('content') ?? '');
+    if (!title || !content.trim()) throw new Error('Titolo e testo sono obbligatori.');
+    return {
+        title, content,
+        author: field(form, 'author') || null,
+        source: field(form, 'source') || null,
+        date: field(form, 'date') || null,
+        type: field(form, 'type') || 'review',
+        imageUrl: field(form, 'imageUrl') || null,
+        seoTitle: field(form, 'seoTitle') || null,
+        seoDescription: field(form, 'seoDescription') || null,
+        seoAltText: field(form, 'seoAltText') || null,
+    };
+}
+
+function reviewId(form: FormData) {
+    const id = Number(form.get('id'));
+    if (!Number.isInteger(id) || id < 1 || id > 2_147_483_647) throw new Error('Recensione non valida.');
+    return id;
+}
+
+function slugify(title: string) {
+    return title.normalize('NFD').replace(/\p{Mark}/gu, '').toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-').slice(0, 100).replace(/^-|-$/g, '') || 'recensione-' + randomUUID();
+}
+
+function refreshReview() {
+    updateTag('style');
+    revalidatePath('/admin/reviews');
+    revalidatePath('/stile');
+    revalidatePath('/stile/[slug]', 'page');
+    revalidatePath('/sitemap.xml');
+}
+
+function reviewFileKey(url: string | null) {
+    const key = siteFileKey(url);
+    return key && /^reviews\/[^/]+\.md$/.test(key) ? key : undefined;
 }
 
 export async function createReview(formData: FormData) {
-    const title = formData.get('title') as string;
-    const author = formData.get('author') as string;
-    const content = formData.get('content') as string;
-    const source = formData.get('source') as string;
-    const date = formData.get('date') as string;
-    const type = formData.get('type') as string;
-    const imageUrl = formData.get('imageUrl') as string;
+    await requireAdminSession();
+    const fields = reviewFields(formData);
+    const baseSlug = slugify(fields.title);
+    for (let suffix = 1; suffix <= 100; suffix++) {
+        const slug = suffix === 1 ? baseSlug : baseSlug + '-' + suffix;
+        const filePath = '/sitedata/reviews/' + slug + '.md';
+        const key = 'reviews/' + slug + '.md';
+        if (!await writeSiteFile(key, fields.content, true)) continue;
 
-    const slug = slugify(title);
-    const fileName = `${slug}.md`;
-    const filePath = `/sitedata/reviews/${fileName}`;
-    const fullPath = getSitedataPath(`reviews/${fileName}`);
-
-    // Ensure reviews directory exists
-    const reviewsDir = getSitedataPath('reviews');
-    try {
-        await fs.access(reviewsDir);
-    } catch {
-        await fs.mkdir(reviewsDir, { recursive: true });
+        let created;
+        try {
+            [created] = await db.insert(reviews).values({ ...fields, slug, filePath })
+                .onConflictDoNothing({ target: reviews.slug }).returning({ id: reviews.id });
+        } catch (error) {
+            await deleteSiteFile(key);
+            throw error;
+        }
+        if (created) {
+            refreshReview();
+            return { success: true, message: 'Recensione creata con successo' };
+        }
+        await deleteSiteFile(key);
     }
-
-    // Write Markdown File
-    await fs.writeFile(fullPath, content, 'utf-8');
-
-    await db.insert(reviews).values({
-        title,
-        author,
-        content, // We still keep content in DB for search/easy access, or could just keep snippet
-        source,
-        date,
-        type,
-        imageUrl,
-        filePath,
-        slug,
-        seoTitle: formData.get('seoTitle') as string,
-        seoDescription: formData.get('seoDescription') as string,
-        seoAltText: formData.get('seoAltText') as string,
-    });
-
-    // await updateMetadataFile(); removed
-
-    revalidateTag('style', "max");
-    revalidatePath('/admin/reviews');
-    revalidatePath('/stile');
-    revalidatePath('/sitemap.xml');
-
-    return { success: true, message: 'Recensione creata con successo' };
+    throw new Error('Impossibile assegnare un URL univoco alla recensione.');
 }
 
 export async function updateReview(formData: FormData) {
-    const id = parseInt(formData.get('id') as string);
-    const title = formData.get('title') as string;
-    const author = formData.get('author') as string;
-    const content = formData.get('content') as string;
-    const source = formData.get('source') as string;
-    const date = formData.get('date') as string;
-    const type = formData.get('type') as string;
-    const imageUrl = formData.get('imageUrl') as string;
-
-    // Get existing review to find old file
-    const existing = await db.select().from(reviews).where(eq(reviews.id, id)).limit(1);
-    if (!existing || existing.length === 0) {
-        throw new Error('Review not found');
-    }
-
-    const oldSlug = existing[0].slug;
-    const newSlug = slugify(title);
-
-    let filePath = existing[0].filePath;
-
-    // If title changed, we might want to rename file, but for simplicity let's keep old filename OR rename it.
-    // Let's rename for consistency if slug changes.
-    if (oldSlug !== newSlug && oldSlug) {
-        const oldPath = getSitedataPath(`reviews/${oldSlug}.md`);
-        const newPath = getSitedataPath(`reviews/${newSlug}.md`);
-        try {
-            await fs.rename(oldPath, newPath);
-        } catch {
-            // If rename fails (e.g. old file missing), just ignore
-        }
-        filePath = `/sitedata/reviews/${newSlug}.md`;
-    } else if (!filePath) {
-        // If no file existed before
-        filePath = `/sitedata/reviews/${newSlug}.md`;
-    }
-
-    const fullPath = path.join(process.cwd(), 'public', filePath);
-
-    // Ensure directory exists (just in case)
-    const dir = path.dirname(fullPath);
-    try {
-        await fs.access(dir);
-    } catch {
-        await fs.mkdir(dir, { recursive: true });
-    }
-
-    await fs.writeFile(fullPath, content, 'utf-8');
-
-    await db.update(reviews)
-        .set({
-            title,
-            author,
-            content,
-            source,
-            date,
-            type,
-            imageUrl,
-            filePath,
-            slug: newSlug,
-            seoTitle: formData.get('seoTitle') as string,
-            seoDescription: formData.get('seoDescription') as string,
-            seoAltText: formData.get('seoAltText') as string,
-        })
-        .where(eq(reviews.id, id));
-
-    // await updateMetadataFile(); removed
-
-    revalidateTag('style', "max");
-    revalidatePath('/admin/reviews');
-    revalidatePath('/stile');
-    revalidatePath('/sitemap.xml');
-
+    await requireAdminSession();
+    const id = reviewId(formData);
+    const fields = reviewFields(formData);
+    await db.transaction(async tx => {
+        const [existing] = await tx.select().from(reviews).where(eq(reviews.id, id)).for('update');
+        if (!existing) throw new Error('Recensione non trovata.');
+        const slug = existing.slug || slugify(fields.title) + '-' + id;
+        const key = reviewFileKey(existing.filePath) || 'reviews/' + slug + '.md';
+        await tx.update(reviews).set({ ...fields, slug, filePath: '/sitedata/' + key }).where(eq(reviews.id, id));
+        await writeSiteFile(key, fields.content, false, tx);
+    });
+    refreshReview();
     return { success: true, message: 'Recensione aggiornata con successo' };
 }
 
 export async function deleteReview(formData: FormData) {
-    const id = parseInt(formData.get('id') as string);
-
-    const existing = await db.select().from(reviews).where(eq(reviews.id, id)).limit(1);
-    if (existing && existing.length > 0 && existing[0].filePath) {
-        const fullPath = path.join(process.cwd(), 'public', existing[0].filePath);
-        try {
-            await fs.unlink(fullPath);
-        } catch {
-            return { error: 'Errore durante l\'eliminazione della recensione' };
-        }
+    await requireAdminSession();
+    const [review] = await db.delete(reviews).where(eq(reviews.id, reviewId(formData))).returning();
+    const key = reviewFileKey(review?.filePath ?? null);
+    if (key && review?.filePath) {
+        const [reference] = await db.select({ id: reviews.id }).from(reviews)
+            .where(eq(reviews.filePath, review.filePath)).limit(1);
+        if (!reference) await deleteSiteFile(key).catch(() => undefined);
     }
-
-    await db.delete(reviews).where(eq(reviews.id, id));
-    // await updateMetadataFile(); removed
-
-    revalidateTag('style', "max");
-    revalidatePath('/admin/reviews');
-    revalidatePath('/stile');
-    revalidatePath('/sitemap.xml');
+    refreshReview();
 }

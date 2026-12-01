@@ -9,6 +9,12 @@ import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import { JsonLd } from '@/components/JsonLd';
 import { ArrowLeft } from 'lucide-react';
+import { absoluteUrl, pageMetadata, publicImageUrl } from '@/lib/seo';
+import { reviewPath } from '@/lib/public-paths';
+
+function reviewDescription(review: typeof reviews.$inferSelect) {
+    return review.seoDescription || review.content.replace(/\s+/g, ' ').trim().slice(0, 160);
+}
 
 export const dynamic = 'force-static';
 
@@ -49,18 +55,13 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         };
     }
 
-    return {
-        title: review.seoTitle || review.title,
-        description: review.seoDescription || review.content.substring(0, 160),
-        openGraph: {
-            title: review.seoTitle || review.title || undefined,
-            description: review.seoDescription || review.content.substring(0, 160),
-            images: review.imageUrl ? [review.imageUrl] : undefined,
-            type: 'article',
-            publishedTime: review.date || undefined,
-            authors: review.author ? [review.author] : undefined,
-        },
-    };
+    return pageMetadata({
+        path: reviewPath(slug),
+        title: review.seoTitle || review.title || 'Recensione su Gianmi',
+        description: reviewDescription(review),
+        image: review.imageUrl,
+        article: { date: review.date, author: review.author },
+    });
 }
 
 export default async function ReviewPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -74,15 +75,13 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
     const jsonLd = {
         '@context': 'https://schema.org',
         '@type': 'BlogPosting',
-        headline: review.seoTitle || review.title,
-        description: review.seoDescription || review.content.substring(0, 160),
-        articleBody: review.content,
-        author: {
-            '@type': 'Person',
-            name: review.author
-        },
-        datePublished: review.date,
-        image: review.imageUrl ? `${process.env.NEXT_PUBLIC_SITE_URL}${review.imageUrl}` : undefined
+        headline: review.title || review.seoTitle || 'Recensione su Gianmi',
+        description: reviewDescription(review),
+        url: absoluteUrl(reviewPath(slug)),
+        inLanguage: 'it',
+        author: review.author ? { '@type': 'Person', name: review.author } : undefined,
+        datePublished: review.date || undefined,
+        image: publicImageUrl(review.imageUrl),
     };
 
     return (
@@ -110,7 +109,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
                     </div>
 
                     <h1 className="text-4xl md:text-5xl lg:text-6xl font-serif font-bold text-stone-900 dark:text-stone-50 mb-6 leading-tight text-balance">
-                        {review.title}
+                        {review.title || 'Recensione su Gianmi'}
                     </h1>
 
                     <div className="flex flex-col items-center gap-2 text-stone-600 dark:text-stone-400 mx-auto max-w-xl">
@@ -132,6 +131,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
                         <Image
                             src={review.imageUrl}
                             alt={review.seoAltText || review.title || 'Immagine della recensione'}
+                            unoptimized={review.imageUrl.startsWith('/_next/image?')}
                             fill
                             className="object-cover"
                             priority

@@ -1,31 +1,25 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { getPainting } from '@/app/actions';
+import type { getPainting } from '@/app/actions';
+import { paintingDescription } from '@/lib/seo';
 
 import ModalCloseButton from './ModalCloseButton';
 import ModalContactButton from './ModalContactButton';
 
 interface PaintingDetailProps {
-    id: string | number;
+    painting: NonNullable<Awaited<ReturnType<typeof getPainting>>>;
     isModal?: boolean;
 }
 
-export default async function PaintingDetail({ id, isModal = false }: PaintingDetailProps) {
-    if (!id) {
-        console.warn(`[PaintingDetail] Invalid ID received: ${id}`);
-        return null;
-    }
+const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
 
-    const painting = await getPainting(id);
-
-    if (!painting) {
-        return null;
-    }
-
-    // Check if there is significant info to display in the sidebar
-    // We now include Title as significant info, so if there is a title, we show the sidebar.
-    // This allows the "Contact" button to be in the sidebar standard location.
-    const hasDetails = !!(painting.title || painting.description || (painting.price && !painting.sold) || painting.width || painting.externalLink);
+export default function PaintingDetail({ painting, isModal = false }: PaintingDetailProps) {
+    const alt = painting.seoAltText || painting.title || 'Dipinto di Gianmi';
+    const description = paintingDescription(painting);
+    const price = painting.price !== null && Number.isFinite(painting.price) && painting.price >= 0
+        ? euro.format(painting.price) : null;
+    const hasDetails = Boolean(painting.title || description || (!painting.sold && price)
+        || (painting.width && painting.height) || painting.externalLink);
 
     // If it's a modal and there are NO details at all (no title, etc.), show centered image
     if (isModal && !hasDetails) {
@@ -34,16 +28,19 @@ export default async function PaintingDetail({ id, isModal = false }: PaintingDe
                 <div className="relative pointer-events-auto group">
                     <Image
                         src={painting.imageUrl}
-                        alt="Opera d'arte"
+                        alt={alt}
+                        width={800}
+                        height={1000}
+                        sizes="90vw"
                         className="object-contain max-h-[85vh] max-w-[90vw] w-auto h-auto rounded-md shadow-2xl"
                         priority
                     />
-                    {/* Optional: Show title/sold status on hover or absolute if preferred, but user asked to hide details part */}
+                    <ModalCloseButton />
                     {painting.sold ? (
                         <div className="absolute bottom-4 right-4 bg-red-600/90 text-white px-4 py-2 rounded-full uppercase text-xs font-bold tracking-widest shadow-lg">
                             Venduto
                         </div>
-                    ) : painting.price === null ? (
+                    ) : price === null ? (
                         <ModalContactButton />
                     ) : null}
                 </div>
@@ -60,7 +57,10 @@ export default async function PaintingDetail({ id, isModal = false }: PaintingDe
                 <div className="relative flex-1 flex items-center justify-center min-h-[50vh]">
                     <Image
                         src={painting.imageUrl}
-                        alt={painting.title || "Opera d'arte"}
+                        alt={alt}
+                        width={800}
+                        height={1000}
+                        sizes="(max-width: 767px) 90vw, 55vw"
                         className="object-contain max-h-[85vh] w-auto h-auto rounded-md shadow-2xl drop-shadow-2xl"
                         priority
                     />
@@ -72,9 +72,9 @@ export default async function PaintingDetail({ id, isModal = false }: PaintingDe
                         <h3 className="text-3xl font-serif text-white mb-6 leading-tight">{painting.title}</h3>
                     )}
 
-                    {painting.description && (
+                    {description && (
                         <div className="prose prose-invert prose-sm mb-8 text-gray-300 leading-relaxed opacity-90">
-                            <p>{painting.description}</p>
+                            <p>{description}</p>
                         </div>
                     )}
 
@@ -89,7 +89,7 @@ export default async function PaintingDetail({ id, isModal = false }: PaintingDe
                             <div className="flex items-baseline justify-between">
                                 <span className="text-sm uppercase tracking-widest text-gray-400">Prezzo</span>
                                 <span className="text-2xl font-serif text-white">
-                                    {painting.price !== null ? `€ ${painting.price.toFixed(2)}` : 'Su richiesta'}
+                                    {price ?? 'Su richiesta'}
                                 </span>
                             </div>
                         )}
@@ -130,10 +130,10 @@ export default async function PaintingDetail({ id, isModal = false }: PaintingDe
             <div className="flex-grow flex flex-col lg:flex-row h-full">
                 {/* Image Section - Centered and Large */}
                 <div className="w-full lg:w-2/3 relative bg-stone-200 dark:bg-[#121212] min-h-[50vh] lg:min-h-screen flex items-center justify-center p-8 lg:p-12">
-                    <div className="relative w-full h-[50vh] lg:h-full max-h-[85vh] flex items-center justify-center">
+                    <div className="relative w-full h-[50vh] lg:h-[85vh] flex items-center justify-center">
                         <Image
                             src={painting.imageUrl}
-                            alt={painting.title || 'Opera d\'arte'}
+                            alt={alt}
                             fill
                             className="object-contain drop-shadow-2xl"
                             sizes="(max-width: 1024px) 100vw, 70vw"
@@ -152,9 +152,9 @@ export default async function PaintingDetail({ id, isModal = false }: PaintingDe
                             <div className="h-1 w-20 bg-stone-900 dark:bg-stone-50 opacity-20"></div>
                         </header>
 
-                        {painting.description && (
+                        {description && (
                             <div className="prose prose-stone dark:prose-invert prose-lg leading-relaxed text-stone-600 dark:text-stone-300 font-sans font-light">
-                                <p>{painting.description}</p>
+                                <p>{description}</p>
                             </div>
                         )}
 
@@ -166,7 +166,7 @@ export default async function PaintingDetail({ id, isModal = false }: PaintingDe
                             )}
                             {!painting.sold && (
                                 <p className="text-3xl font-serif text-stone-900 dark:text-stone-50">
-                                    {painting.price !== null ? `€ ${painting.price.toFixed(2)}` : 'Prezzo su richiesta'}
+                                    {price ?? 'Prezzo su richiesta'}
                                 </p>
                             )}
                         </div>

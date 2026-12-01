@@ -1,22 +1,26 @@
+import PublicPageHeading from '@/components/PublicPageHeading';
 
 
 import Image from "next/image";
 import Link from "next/link";
 import { Metadata } from "next";
+import { ArrowRight } from 'lucide-react';
 
 import { db } from "@/db";
 import { biography } from "@/db/schema";
 
-import { getPageSeo } from '@/lib/seo';
+import { absoluteUrl, ARTIST_NAME, getPageSeo, pageMetadata, SITE_NAME } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import ReactMarkdown from 'react-markdown';
 
 export async function generateMetadata(): Promise<Metadata> {
-    const seo = await getPageSeo('biography');
-    return {
-        title: seo?.title || "Biografia - Galleria",
-        description: seo?.description || "Scopri la storia e il percorso artistico.",
-    };
+    const [seo, { imageUrl }] = await Promise.all([getPageSeo('biography'), getBiography()]);
+    return pageMetadata({
+        path: '/biografia',
+        title: seo?.title || `Biografia di ${ARTIST_NAME} | ${SITE_NAME}`,
+        description: seo?.description || 'Scopri la storia e il percorso artistico di Gianmario Ferrari, in arte Gianmi.',
+        image: imageUrl,
+    });
 }
 
 import { unstable_cache } from 'next/cache';
@@ -61,38 +65,25 @@ export default async function Biography() {
     const jsonLd = {
         '@context': 'https://schema.org',
         '@type': 'ProfilePage',
+        url: absoluteUrl('/biografia'),
+        inLanguage: 'it',
         mainEntity: {
             '@type': 'Person',
-            name: 'Artista',
+            '@id': absoluteUrl('/biografia#artista'),
+            name: ARTIST_NAME,
+            alternateName: 'Gianmi',
             description: seo?.description || 'Biografia dell\'artista',
-            image: imageUrl
+            image: absoluteUrl(imageUrl),
+            url: absoluteUrl('/biografia'),
         }
     };
 
     return (
-        <div className="flex flex-col min-h-[calc(100vh-theme(spacing.16))] bg-stone-50 dark:bg-stone-950 transition-colors duration-500 selection:bg-amber-200 dark:selection:bg-amber-900/30">
+        <div className="gallery-page min-h-screen">
             <JsonLd data={jsonLd} />
 
-            {/* Header Section */}
-            <div className="relative py-20 px-4 sm:px-6 lg:px-8 overflow-hidden shrink-0">
-                <div className="absolute inset-0 z-0 pointer-events-none">
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] md:w-[800px] h-[600px] md:h-[800px] bg-gradient-to-b from-amber-100/60 to-transparent dark:from-amber-900/10 rounded-full blur-[100px] opacity-70"></div>
-                </div>
-
-                <div className="relative z-10 text-center max-w-4xl mx-auto">
-                    <h1 className="text-5xl md:text-7xl font-serif font-bold text-stone-900 dark:text-stone-50 mb-8 tracking-tighter drop-shadow-sm">
-                        {seo?.h1 || "Biografia"}
-                    </h1>
-                    <div className="w-24 h-1 bg-amber-400/50 mx-auto mb-10 rounded-full"></div>
-                    {seo?.subtitle && (
-                        <p className="text-xl md:text-2xl text-stone-600 dark:text-stone-400 font-light font-sans max-w-2xl mx-auto leading-relaxed text-balance">
-                            {seo.subtitle}
-                        </p>
-                    )}
-                </div>
-            </div>
-
-            <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pb-20">
+            <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+                <PublicPageHeading title={seo?.h1 || "Biografia"} subtitle={seo?.subtitle} />
                 <div className="flex flex-col md:flex-row gap-12 lg:gap-20 items-start">
                     {/* Image Column */}
                     <div className="w-full md:w-5/12 lg:w-4/12 relative group">
@@ -100,7 +91,7 @@ export default async function Biography() {
                         <div className="relative aspect-[3/4] bg-white dark:bg-neutral-800 rounded-lg overflow-hidden shadow-2xl shadow-stone-200/50 dark:shadow-black/50 border border-stone-100 dark:border-white/5 transform transition-transform duration-500 hover:scale-[1.02]">
                             <Image
                                 src={imageUrl}
-                                alt="Foto dell'artista"
+                                alt={seo?.imageAltText || 'Ritratto di Gianmario Ferrari, in arte Gianmi'}
                                 fill
                                 className="object-cover"
                                 sizes="(max-width: 768px) 100vw, 33vw"
@@ -112,19 +103,19 @@ export default async function Biography() {
 
                     {/* Content Column */}
                     <div className="w-full md:w-7/12 lg:w-8/12">
-                        <div className="prose prose-stone dark:prose-invert prose-lg md:prose-xl leading-relaxed text-stone-600 dark:text-stone-300 font-light font-sans">
+                        <div className="prose prose-stone dark:prose-invert prose-lg md:prose-xl leading-relaxed text-stone-800 dark:text-stone-200 font-sans">
                             <ReactMarkdown>{content}</ReactMarkdown>
                         </div>
 
                         <div className="mt-16 pt-8 border-t border-stone-200 dark:border-white/10">
-                            <Link href="/contatti" className="inline-flex items-center gap-3 bg-stone-900 text-stone-50 py-4 px-10 rounded-full uppercase tracking-widest text-sm font-bold hover:bg-amber-600 transition-all duration-300 dark:bg-stone-100 dark:text-stone-900 dark:hover:bg-amber-400 group shadow-lg hover:shadow-amber-500/20">
+                            <Link href="/contatti" className="gallery-primary-link">
                                 Contattami
-                                <span className="transform transition-transform group-hover:translate-x-1">→</span>
+                                <ArrowRight aria-hidden="true" size={17} />
                             </Link>
                         </div>
                     </div>
                 </div>
-            </main>
+            </div>
         </div>
     );
 }

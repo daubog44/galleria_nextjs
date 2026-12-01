@@ -1,16 +1,18 @@
+import PublicPageHeading from '@/components/PublicPageHeading';
 import { Metadata } from "next";
-import { Mail, Phone, Instagram, Facebook, MessageCircle, Twitter, Linkedin, Youtube, Globe } from 'lucide-react';
+import { ArrowUpRight, Mail, Phone, Instagram, Facebook, MessageCircle, Twitter, Linkedin, Youtube, Globe } from 'lucide-react';
 
-import { getPageSeo } from '@/lib/seo';
+import { absoluteUrl, ARTIST_NAME, getPageSeo, pageMetadata, SITE_NAME } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { getSettings, getExternalLinks } from "@/app/actions";
 
 export async function generateMetadata(): Promise<Metadata> {
     const seo = await getPageSeo('contact');
-    return {
-        title: seo?.title || "Contatti - Galleria",
-        description: seo?.description || "Contattami per informazioni e acquisti.",
-    };
+    return pageMetadata({
+        path: '/contatti',
+        title: seo?.title || `Contatti | ${SITE_NAME}`,
+        description: seo?.description || 'Contatta Gianmario Ferrari per informazioni sulle opere e sugli acquisti.',
+    });
 }
 
 const ICONS = {
@@ -38,10 +40,12 @@ export default async function Contact() {
         '@type': 'ContactPage',
         name: seo?.title || 'Contatti',
         description: seo?.description || 'Contattami',
-        url: `${process.env.NEXT_PUBLIC_SITE_URL}/contatti`,
+        url: absoluteUrl('/contatti'),
+        inLanguage: 'it',
         mainEntity: {
             '@type': 'Person',
-            name: 'Artista',
+            '@id': absoluteUrl('/biografia#artista'),
+            name: ARTIST_NAME,
             email: setting.email,
             telephone: setting.phone,
             sameAs: links.map(l => l.url)
@@ -49,27 +53,11 @@ export default async function Contact() {
     };
 
     return (
-        <div className="flex flex-col min-h-[calc(100vh-theme(spacing.16))] bg-stone-50 dark:bg-stone-950 transition-colors duration-500 selection:bg-amber-200 dark:selection:bg-amber-900/30">
+        <div className="gallery-page min-h-screen">
             <JsonLd data={jsonLd} />
 
-            {/* Header Section */}
-            <div className="relative py-20 px-4 sm:px-6 lg:px-8 overflow-hidden shrink-0">
-                <div className="absolute inset-0 z-0 pointer-events-none">
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] md:w-[800px] h-[600px] md:h-[800px] bg-gradient-to-b from-amber-100/60 to-transparent dark:from-amber-900/10 rounded-full blur-[100px] opacity-70"></div>
-                </div>
-
-                <div className="relative z-10 text-center max-w-4xl mx-auto">
-                    <h1 className="text-5xl md:text-7xl font-serif font-bold text-stone-900 dark:text-stone-50 mb-8 tracking-tighter drop-shadow-sm">
-                        {seo?.h1 || "Contatti"}
-                    </h1>
-                    <div className="w-24 h-1 bg-amber-400/50 mx-auto mb-10 rounded-full"></div>
-                    <p className="text-xl md:text-2xl text-stone-600 dark:text-stone-400 font-light font-sans max-w-2xl mx-auto leading-relaxed text-balance">
-                        {seo?.subtitle || seo?.description || "Per informazioni, collaborazioni o appuntamenti in galleria, non esitare a contattarmi."}
-                    </p>
-                </div>
-            </div>
-
-            <main className="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pb-20">
+            <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
+                <PublicPageHeading title={seo?.h1 || "Contatti"} subtitle={seo?.subtitle || seo?.description || "Per informazioni, collaborazioni o appuntamenti in galleria, non esitare a contattarmi."} />
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
                     {/* Email */}
                     {setting.email && (
@@ -83,7 +71,7 @@ export default async function Contact() {
                                 <Mail className="w-8 h-8 text-stone-700 dark:text-indigo-100 group-hover:text-amber-600 dark:group-hover:text-amber-500 transition-colors duration-300" />
                             </div>
                             <h3 className="relative z-10 text-xl font-serif font-bold text-stone-900 dark:text-stone-100 mb-2">Email</h3>
-                            <span className="relative z-10 text-stone-600 dark:text-stone-400 group-hover:text-stone-900 dark:group-hover:text-stone-200 transition-colors">{setting.email}</span>
+                            <span className="relative z-10 max-w-full break-all text-center text-stone-600 dark:text-stone-400">{setting.email}</span>
                         </a>
                     )}
 
@@ -121,12 +109,14 @@ export default async function Contact() {
                                     <Icon className="w-8 h-8 text-stone-700 dark:text-stone-300 group-hover:text-amber-600 dark:group-hover:text-amber-500 transition-colors duration-300" />
                                 </div>
                                 <h3 className="relative z-10 text-xl font-serif font-bold text-stone-900 dark:text-stone-100 mb-2">{link.label}</h3>
-                                <span className="relative z-10 text-stone-600 dark:text-stone-400 group-hover:text-stone-900 dark:group-hover:text-stone-200 transition-colors opacity-0 group-hover:opacity-100">Vai al link →</span>
+                                <span className="relative z-10 inline-flex items-center gap-1 text-stone-600 dark:text-stone-400">
+                                    Apri link <ArrowUpRight aria-hidden="true" size={16} />
+                                </span>
                             </a>
                         );
                     })}
                 </div>
-            </main>
+            </div>
         </div>
     );
 }

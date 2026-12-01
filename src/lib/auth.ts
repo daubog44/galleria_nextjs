@@ -1,15 +1,10 @@
-
-const envSecret = process.env.AUTH_SECRET;
-if (!envSecret) {
-    throw new Error('AUTH_SECRET is not defined');
-}
-export const AUTH_SECRET = envSecret;
-
 async function getKey() {
+    const secret = process.env.AUTH_SECRET;
+    if (!secret) throw new Error('AUTH_SECRET is not defined');
     const encoder = new TextEncoder();
     return crypto.subtle.importKey(
         'raw',
-        encoder.encode(AUTH_SECRET),
+        encoder.encode(secret),
         { name: 'HMAC', hash: 'SHA-256' },
         false,
         ['sign', 'verify']
@@ -35,7 +30,7 @@ export async function createSessionToken() {
 }
 
 export async function verifySessionToken(token: string | undefined) {
-    if (!token || !token.startsWith('v1:')) return false;
+    if (!process.env.AUTH_SECRET || !token || !token.startsWith('v1:')) return false;
 
     // Split: ["v1", "timestamp", "signature"]
     const parts = token.split(':');
@@ -43,10 +38,9 @@ export async function verifySessionToken(token: string | undefined) {
 
     const timestampStr = parts[1];
     const providedHash = parts[2];
-    const timestamp = parseInt(timestampStr, 10);
-
-    // Check if timestamp is valid number
-    if (isNaN(timestamp)) return false;
+    if (!/^\d+$/.test(timestampStr) || !/^[a-f0-9]{64}$/.test(providedHash)) return false;
+    const timestamp = Number(timestampStr);
+    if (!Number.isSafeInteger(timestamp)) return false;
 
     // Check expiration
     const now = Date.now();
@@ -56,15 +50,8 @@ export async function verifySessionToken(token: string | undefined) {
         return false;
     }
 
-    // Re-create signature to verify integrity
     const key = await getKey();
     const data = new TextEncoder().encode(`admin-authenticated:${timestampStr}`);
-    const signature = await crypto.subtle.sign('HMAC', key, data);
-
-    // Convert to Hex
-    const hashArray = Array.from(new Uint8Array(signature));
-    const expectedHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-
-    // Constant-time comparison (not strictly necessary here but good practice)
-    return providedHash === expectedHash;
+    const signature = Uint8Array.from(providedHash.match(/../g)!, hex => parseInt(hex, 16));
+    return crypto.subtle.verify('HMAC', key, signature, data);
 }

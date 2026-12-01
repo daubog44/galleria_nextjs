@@ -1,5 +1,24 @@
 # Deployment Guide
 
+## Deploy serverless
+
+Su Netlify la galleria usa PostgreSQL sia per i dati sia per i file pubblici in `/sitedata`. Ripristina prima i database `galleria` e `umami` su istanze separate. Dalla radice del progetto, usa la connessione diretta alla galleria per inizializzare le tabelle dei file e importare le immagini conservando i percorsi originali.
+
+```bash
+./node_modules/.bin/tsx scripts/import-sitedata.ts /percorso/del/backup/public/sitedata
+```
+
+Imposta le variabili del progetto in Netlify. Servono `DATABASE_URL`, `AUTH_SECRET`, `GALLERY_STORAGE=postgres`, `NEXT_PUBLIC_GALLERY_TRANSFER=1` e le variabili pubbliche del dominio e di Umami. `GALLERY_PREVIEW=1` aggiunge `noindex` e blocca il crawling durante la verifica. Umami usa un proprio progetto Netlify e un proprio `DATABASE_URL`. Imposta `APP_SECRET` e `ALLOWED_FRAME_URLS` sull'istanza Umami affinché il pannello della galleria possa incorporare la dashboard esistente.
+
+```bash
+bash scripts/deploy-serverless.sh preview
+bash scripts/deploy-serverless.sh production
+```
+
+Lo script usa `NETLIFY_SITE_ID` e l'accesso della Netlify CLI. In CI legge `NETLIFY_AUTH_TOKEN` dalle variabili protette. Esegue la build in una copia temporanea, con i file della galleria serviti dal database. Prima di pubblicare sul dominio definitivo, verifica sitemap, URL delle opere, upload dall'admin e la registrazione di una visita in Umami.
+
+Netlify pubblica i push su `main` eseguendo `bash scripts/build-serverless.sh`. Lo script esegue i test prima di avviare Next.js. GitHub Actions verifica anche le pull request con lo stesso script in modalità `check`. I due progetti Netlify mantengono configurazioni distinte per la galleria e Umami.
+
 This guide describes how to deploy the application to an Oracle Cloud VM (or any Ubuntu server) using **Ansible** and **GitHub Actions**.
 
 ## Prerequisites

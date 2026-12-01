@@ -52,13 +52,13 @@ export default function Navbar({ siteTitle = 'Galleria Ermetica' }: { siteTitle?
     }
 
     return (
-        <nav className="bg-white/80 backdrop-blur-md sticky top-0 z-40 border-b border-gray-100 dark:bg-[#1a1a1a]/80 dark:border-gray-800 transition-colors duration-300">
+        <nav aria-label="Navigazione principale" className="site-nav sticky top-0 z-40 border-b border-stone-200 bg-stone-50 dark:border-stone-800 dark:bg-stone-950">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="flex justify-between h-20">
                     <div className="flex items-center">
                         <Link href="/" className="flex-shrink-0 flex items-center">
                             <span className="font-serif text-2xl font-bold text-gray-900 dark:text-white tracking-tight">
-                                {firstPart} {lastWord && <span className="text-[#c8a876] font-light">{lastWord}</span>}
+                                {firstPart} {lastWord && <span className="font-medium text-[#714f34] dark:text-[#e4b98e]">{lastWord}</span>}
                             </span>
                         </Link>
                     </div>
@@ -69,10 +69,8 @@ export default function Navbar({ siteTitle = 'Galleria Ermetica' }: { siteTitle?
                             <Link
                                 key={link.name}
                                 href={link.href}
-                                className={`text-sm font-medium uppercase tracking-wider transition-colors duration-200 relative after:content-[''] after:absolute after:bottom-0 after:left-0 after:w-0 after:h-[2px] after:bg-[#c8a876] after:transition-all after:duration-300 hover:after:w-full ${pathname === link.href
-                                    ? 'text-[#c8a876] after:w-full'
-                                    : 'text-gray-600 hover:text-[#c8a876] dark:text-gray-300 dark:hover:text-[#c8a876]'
-                                    }`}
+                                aria-current={pathname === link.href ? 'page' : undefined}
+                                className="site-nav-link text-sm font-medium"
                             >
                                 {link.name}
                             </Link>
@@ -80,8 +78,8 @@ export default function Navbar({ siteTitle = 'Galleria Ermetica' }: { siteTitle?
 
                         <button
                             onClick={toggleTheme}
-                            className="p-2 rounded-full text-gray-600 hover:text-[#c8a876] dark:text-gray-300 dark:hover:text-[#c8a876] transition-colors focus:outline-none"
-                            aria-label="Toggle Dark Mode"
+                            className="site-nav-link grid size-11 place-items-center rounded-full"
+                            aria-label={isDark ? 'Attiva tema chiaro' : 'Attiva tema scuro'}
                         >
                             {isDark ? (
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -96,11 +94,11 @@ export default function Navbar({ siteTitle = 'Galleria Ermetica' }: { siteTitle?
                     </div>
 
                     {/* Mobile Menu Button */}
-                    <div className="flex items-center md:hidden space-x-4">
+                    <div className="flex items-center gap-1 md:hidden">
                         <button
                             onClick={toggleTheme}
-                            className="p-2 rounded-full text-gray-600 hover:text-[#c8a876] dark:text-gray-300 dark:hover:text-[#c8a876] transition-colors focus:outline-none"
-                            aria-label="Toggle Dark Mode"
+                            className="site-nav-link grid size-11 place-items-center rounded-full"
+                            aria-label={isDark ? 'Attiva tema chiaro' : 'Attiva tema scuro'}
                         >
                             {isDark ? (
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -115,10 +113,11 @@ export default function Navbar({ siteTitle = 'Galleria Ermetica' }: { siteTitle?
 
                         <button
                             onClick={() => setIsOpen(!isOpen)}
-                            className="inline-flex items-center justify-center p-2 rounded-md text-gray-600 hover:text-[#c8a876] dark:text-gray-300 dark:hover:text-[#c8a876] focus:outline-none"
-                            aria-expanded="false"
+                            className="site-nav-link grid size-11 place-items-center rounded-md"
+                            aria-expanded={isOpen}
+                            aria-controls="menu-mobile"
                         >
-                            <span className="sr-only">Open main menu</span>
+                            <span className="sr-only">{isOpen ? 'Chiudi menu' : 'Apri menu'}</span>
                             {/* Icon when menu is closed */}
                             <svg
                                 className={`${isOpen ? 'hidden' : 'block'} h-6 w-6`}
@@ -147,17 +146,15 @@ export default function Navbar({ siteTitle = 'Galleria Ermetica' }: { siteTitle?
             </div>
 
             {/* Mobile Menu Overlay */}
-            <div className={`${isOpen ? 'block' : 'hidden'} md:hidden fixed top-20 left-0 w-full h-[calc(100vh-5rem)] bg-white/95 dark:bg-[#1a1a1a]/95 backdrop-blur-md z-50 overflow-y-auto transition-all duration-300 border-t border-gray-100 dark:border-gray-800`}>
+            <div id="menu-mobile" className={`${isOpen ? 'block' : 'hidden'} fixed top-20 left-0 z-50 h-[calc(100dvh-5rem)] w-full overflow-y-auto border-t border-stone-200 bg-stone-50 dark:border-stone-800 dark:bg-stone-950 md:hidden`}>
                 <div className="flex flex-col items-center justify-center h-full space-y-8 pb-20">
                     {navLinks.map((link) => (
                         <Link
                             key={link.name}
                             href={link.href}
+                            aria-current={pathname === link.href ? 'page' : undefined}
                             onClick={() => setIsOpen(false)}
-                            className={`text-2xl font-serif font-medium uppercase tracking-widest transition-colors duration-300 ${pathname === link.href
-                                ? 'text-[#c8a876]'
-                                : 'text-gray-800 dark:text-gray-200 hover:text-[#c8a876] dark:hover:text-[#c8a876]'
-                                }`}
+                            className="site-nav-link font-serif text-3xl font-semibold"
                         >
                             {link.name}
                         </Link>

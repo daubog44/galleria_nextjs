@@ -1,0 +1,109 @@
+import { promises as fs } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { eq, sql } from 'drizzle-orm';
+import { db } from '@/db';
+import { siteFiles } from '@/db/schema';
+
+const root = path.join(process.cwd(), 'public', 'sitedata');
+type StoreDb = Pick<typeof db, 'select' | 'insert' | 'delete'>;
+export const databaseSiteFiles = process.env.GALLERY_STORAGE === 'postgres';
+
+export function validSiteFileKey(key: string) {
+    return !!key && Buffer.byteLength(key) <= 1024 && !/[\\\x00-\x1f\x7f]/.test(key)
+        && key.split('/').every(part => !!part && !part.startsWith('.'));
+}
+
+export function siteFileKey(url: string | null) {
+    const raw = url?.split(/[?#]/, 1)[0].replace(/^\/paintings\//, '/sitedata/paintings/');
+    if (!raw?.startsWith('/sitedata/')) return undefined;
+    try {
+        const key = decodeURIComponent(raw.slice('/sitedata/'.length));
+        return validSiteFileKey(key) ? key : undefined;
+    } catch { return undefined; }
+}
+
+function filePath(key: string) {
+    if (!validSiteFileKey(key)) throw new Error('Percorso del file non valido.');
+    return path.join(root, key);
+}
+
+export async function readSiteFile(key: string, database: StoreDb = db) {
+    const filename = filePath(key);
+    if (databaseSiteFiles) {
+        const [file] = await database.select({ content: siteFiles.content }).from(siteFiles).where(eq(siteFiles.key, key));
+        return file?.content;
+    }
+    try {
+        const actual = await fs.realpath(filename);
+        if (!actual.startsWith(await fs.realpath(root) + path.sep)) return undefined;
+        return await fs.readFile(actual);
+    } catch (error) {
+        if (['ENOENT', 'ENOTDIR', 'EISDIR'].includes((error as NodeJS.ErrnoException).code || '')) return undefined;
+        throw error;
+    }
+}
+
+export async function siteFileExists(key: string) {
+    if (!databaseSiteFiles) return !!await readSiteFile(key);
+    const [file] = await db.select({ key: siteFiles.key }).from(siteFiles).where(eq(siteFiles.key, key));
+    return !!file;
+}
+
+export async function writeSiteFile(key: string, data: Buffer | string, exclusive = false, database: StoreDb = db) {
+    const filename = filePath(key);
+    const content = Buffer.isBuffer(data) ? data : Buffer.from(data);
+    if (databaseSiteFiles) {
+        const insert = database.insert(siteFiles).values({ key, content });
+        if (exclusive) return (await insert.onConflictDoNothing().returning({ key: siteFiles.key })).length === 1;
+        await insert.onConflictDoUpdate({ target: siteFiles.key, set: { content } });
+        return true;
+    }
+    await fs.mkdir(path.dirname(filename), { recursive: true });
+    if (!exclusive) {
+        const staging = filename + '.' + randomUUID() + '.tmp';
+        try {
+            await fs.writeFile(staging, content, { flag: 'wx' });
+            await fs.rename(staging, filename);
+        } finally {
+            await fs.rm(staging, { force: true });
+        }
+        return true;
+    }
+    try {
+        await fs.writeFile(filename, content, { flag: 'wx' });
+    } catch (error) {
+        if (exclusive && (error as NodeJS.ErrnoException).code === 'EEXIST') return false;
+        if (exclusive) await fs.rm(filename, { force: true });
+        throw error;
+    }
+    return true;
+}
+
+export async function deleteSiteFile(key: string, database: StoreDb = db) {
+    const filename = filePath(key);
+    if (databaseSiteFiles) await database.delete(siteFiles).where(eq(siteFiles.key, key));
+    else await fs.rm(filename, { force: true });
+}
+
+export async function listSiteFiles(directory = ''): Promise<string[]> {
+    if (databaseSiteFiles) {
+        const prefix = directory ? directory + '/' : '';
+        const files = await db.select({ key: siteFiles.key }).from(siteFiles)
+            .where(sql`left(${siteFiles.key}, ${prefix.length}) = ${prefix}`);
+        return files.map(file => file.key);
+    }
+    try {
+        const entries = await fs.readdir(directory ? filePath(directory) : root, { withFileTypes: true });
+        const files = await Promise.all(entries.map(entry => {
+            const key = directory ? directory + '/' + entry.name : entry.name;
+            if (!validSiteFileKey(key)) return [];
+            if (entry.isDirectory()) return listSiteFiles(key);
+            return entry.isFile() ? [key] : [];
+        }));
+        return files.flat();
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [];
+        throw error;
+    }
+}

@@ -1,0 +1,6 @@
+[build]
+command = "bash scripts/build-serverless.sh"
+publish = ".next"
+
+[build.environment]
+NODE_VERSION = "24"

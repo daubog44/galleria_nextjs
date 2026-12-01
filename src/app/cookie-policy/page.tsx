@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import { pageMetadata, SITE_NAME } from '@/lib/seo';
 
-export const metadata: Metadata = {
-    title: 'Cookie Policy | Galleria d&apos;Arte',
-    description: 'Informativa sull&apos;utilizzo dei cookie e tecnologie simili.',
-};
+export const metadata: Metadata = pageMetadata({
+    path: '/cookie-policy',
+    title: `Cookie Policy | ${SITE_NAME}`,
+    description: "Informativa sull’utilizzo dei cookie e delle tecnologie simili.",
+});
 
 export default function CookiePolicyPage() {
     return (

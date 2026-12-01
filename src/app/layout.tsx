@@ -9,6 +9,7 @@ import Script from "next/script";
 import BackToTop from "@/components/BackToTop";
 import { Toaster } from 'sonner';
 import InstallPrompt from '@/components/InstallPrompt';
+import { SITE_NAME } from '@/lib/seo';
 
 const montserrat = Montserrat({
     subsets: ["latin"],
@@ -18,16 +19,13 @@ const montserrat = Montserrat({
 const cormorant = Cormorant_Garamond({
     subsets: ["latin"],
     weight: ["300", "400", "500", "600", "700"],
-    variable: "--font-cormorant",
+    variable: "--font-cormorant-garamond",
 });
 
 export const metadata: Metadata = {
-    title: "Galleria d'Arte",
-    description: "Portfolio artista e galleria opere",
+    title: SITE_NAME,
+    description: 'Galleria online e portfolio artistico di Gianmario Ferrari, in arte Gianmi.',
     metadataBase: new URL(getSiteUrl()),
-    openGraph: {
-        url: getSiteUrl(),
-    },
     icons: {
         icon: '/icon.png',
         apple: '/apple-icon.png',
@@ -63,11 +61,13 @@ export default async function RootLayout({
                     <InstallPrompt siteTitle={setting.navbarTitle || undefined} />
                     <Toaster richColors position="top-center" />
                 </ThemeProvider>
-                <Script
-                    src={`${process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL}`}
-                    data-website-id={`${process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID}`}
-                    strategy="afterInteractive"
-                />
+                {process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL && process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID && (
+                    <Script
+                        src={process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL}
+                        data-website-id={process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID}
+                        strategy="afterInteractive"
+                    />
+                )}
             </body>
         </html>
     );

@@ -36,5 +36,217 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+}
+
+.site-nav {
+  --nav-accent: #714f34;
+}
+
+.dark .site-nav {
+  --nav-accent: #e4b98e;
+}
+
+.site-nav :focus-visible {
+  outline: 2px solid var(--nav-accent);
+  outline-offset: 3px;
+}
+
+.site-nav-link:hover,
+.site-nav-link[aria-current="page"] {
+  color: var(--nav-accent);
+}
+
+.site-nav-link[aria-current="page"] {
+  text-decoration: underline;
+  text-underline-offset: .35em;
+}
+
+.gallery-page {
+  --gallery-paper: #f7f4ed;
+  --gallery-ink: #25221e;
+  --gallery-muted: #61584d;
+  --gallery-rule: #d7cebe;
+  --gallery-frame: #ece5d8;
+  --gallery-accent: #714f34;
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+}
+
+.dark .gallery-page {
+  --gallery-paper: #201d19;
+  --gallery-ink: #f8f2e7;
+  --gallery-muted: #c9bcaa;
+  --gallery-rule: #554a3d;
+  --gallery-frame: #302921;
+  --gallery-accent: #e4b98e;
+}
+
+.gallery-page ::selection {
+  background: var(--gallery-accent);
+  color: var(--gallery-paper);
+}
+
+.gallery-page :focus-visible {
+  outline: 2px solid var(--gallery-accent);
+  outline-offset: 4px;
+}
+
+.gallery-hero {
+  display: grid;
+  align-items: center;
+  gap: clamp(2rem, 5vw, 4.5rem);
+  padding-block: clamp(2.75rem, 6vw, 5.5rem);
+}
+
+.gallery-intro {
+  max-width: 40rem;
+}
+
+.gallery-intro h1,
+.gallery-section-title,
+.gallery-card-title {
+  font-family: var(--font-serif);
+  font-weight: 600;
+}
+
+.gallery-intro h1 {
+  font-size: clamp(3.35rem, 5.6vw, 6rem);
+  line-height: .96;
+  letter-spacing: -.035em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.gallery-intro p {
+  max-width: 43ch;
+  margin-block: 1.4rem 1.75rem;
+  color: var(--gallery-muted);
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.gallery-page-heading {
+  max-width: none;
+  margin-bottom: clamp(2rem, 5vw, 4rem);
+  padding-block: clamp(2.75rem, 6vw, 5.5rem) 2rem;
+  border-bottom: 1px solid var(--gallery-rule);
+}
+
+.gallery-page-heading h1 {
+  font-size: clamp(3.1rem, 5.6vw, 5.4rem);
+}
+
+.gallery-page-heading p {
+  max-width: 62ch;
+  margin-bottom: 0;
+}
+
+.gallery-primary-link,
+.gallery-text-link {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.gallery-primary-link {
+  padding-inline: 1rem;
+  background: var(--gallery-ink);
+  color: var(--gallery-paper);
+}
+
+.gallery-primary-link:hover {
+  background: var(--gallery-accent);
+}
+
+.gallery-text-link {
+  color: var(--gallery-accent);
+  text-decoration: underline;
+  text-underline-offset: .3em;
+}
+
+button.gallery-text-link:enabled {
+  cursor: pointer;
+}
+
+.gallery-feature,
+.gallery-card {
+  display: block;
+  min-width: 0;
+}
+
+.gallery-feature-image,
+.gallery-card-image {
+  position: relative;
+  overflow: hidden;
+  background: var(--gallery-frame);
+}
+
+.gallery-feature-image {
+  aspect-ratio: 5 / 4;
+}
+
+.gallery-feature-image img {
+  padding: clamp(.85rem, 2.4vw, 2.25rem);
+}
+
+.gallery-feature-caption {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-block: .8rem;
+  border-bottom: 1px solid var(--gallery-rule);
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+.gallery-feature-caption > span:last-child {
+  font-family: var(--font-sans);
+  color: var(--gallery-accent);
+}
+
+.gallery-section-title {
+  margin-bottom: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--gallery-rule);
+  font-size: clamp(2.7rem, 4.4vw, 4.25rem);
+  line-height: 1;
+  letter-spacing: -.025em;
+}
+
+.gallery-card-image {
+  aspect-ratio: 6 / 5;
+}
+
+.gallery-card-image img {
+  padding: .8rem;
+}
+
+.gallery-card-title {
+  font-size: 1.55rem;
+  line-height: 1.1;
+}
+
+.gallery-card-status {
+  margin-top: .35rem;
+  color: var(--gallery-muted);
+  font-size: .825rem;
+}
+
+.gallery-card:hover .gallery-card-title,
+.gallery-feature:hover .gallery-feature-caption > span:first-child {
+  text-decoration: underline;
+  text-underline-offset: .14em;
+}
+
+@media (min-width: 48rem) {
+  .gallery-hero:has(.gallery-feature) {
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  }
 }

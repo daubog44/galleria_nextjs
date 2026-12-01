@@ -1,47 +1,25 @@
-name: Deploy to Oracle Cloud
+name: Verifica Galleria Gianmi
 
 on:
+  pull_request:
   push:
-    branches: [ "main" ]
+    branches: [main]
   workflow_dispatch:
 
-env:
-  DOCKER_IMAGE_NAME: ${{ secrets.DOCKER_USERNAME }}/galleria-app
+permissions:
+  contents: read
 
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          host: ${{ secrets.HOST_IP }}
-          username: root
-          key: ${{ secrets.SSH_KEY }}
-          debug: true
-          envs: ENV_FILE_CONTENT
-          script: |
-            # Ensure directory exists (clone if not)
-            if [ ! -d "/home/root/appsite" ]; then
-              git clone https://github.com/${{ github.repository }}.git /home/root/appsite
-            fi
-            
-            cd /home/root/appsite
-            
-            # Force sync with remote to discard local changes
-            git fetch --all
-            git reset --hard origin/main
-            
-            # Create .env file
-            echo "$ENV_FILE_CONTENT" > .env
-
-            # Ensure scripts are executable
-            chmod +x start.sh entrypoint.sh
-            
-            # Start application
-            ./start.sh
-        env:
-          ANSIBLE_HOST_KEY_CHECKING: "False"
-          ENV_FILE_CONTENT: ${{ secrets.ENV_FILE_CONTENT }}
-          DOCKER_IMAGE_NAME: ${{ env.DOCKER_IMAGE_NAME }}
-          REPO_URL: https://oauth2:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: bash scripts/build-serverless.sh check

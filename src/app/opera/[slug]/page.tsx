@@ -1,104 +1,78 @@
-
+import { cache } from 'react';
+import { notFound, permanentRedirect } from 'next/navigation';
+import type { Metadata } from 'next';
+import { getPainting } from '@/app/actions';
 import PaintingDetail from '@/components/PaintingDetail';
-import { notFound, redirect } from 'next/navigation';
-import { Metadata } from 'next';
 import { JsonLd } from '@/components/JsonLd';
-import { db } from "@/db";
-import { paintings } from "@/db/schema";
-import { eq } from 'drizzle-orm';
+import { db } from '@/db';
+import { paintings } from '@/db/schema';
+import { paintingPath } from '@/lib/public-paths';
+import { absoluteUrl, ARTIST_NAME, pageMetadata, paintingDescription, publicImageUrl, SITE_NAME } from '@/lib/seo';
 
-// Helper to check if string is numeric ID
-function isNumeric(str: string) {
-    return /^\d+$/.test(str);
-}
+const getPublicPainting = cache(getPainting);
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
     const { slug } = await params;
+    const painting = await getPublicPainting(slug);
+    if (!painting) return {};
 
-    // 1. Try finding by slug
-    let paintingPart = await db.select().from(paintings).where(eq(paintings.slug, slug)).limit(1);
-
-    // 2. Fallback to ID if numeric
-    if (paintingPart.length === 0 && isNumeric(slug)) {
-        paintingPart = await db.select().from(paintings).where(eq(paintings.id, parseInt(slug))).limit(1);
-    }
-
-    if (paintingPart.length === 0) return {};
-
-    const painting = paintingPart[0];
-
-    return {
-        title: painting.seoTitle || painting.title || "Opera",
-        description: painting.seoDescription || painting.description || "Dettaglio opera",
-        openGraph: {
-            title: painting.seoTitle || painting.title || 'Opera',
-            description: painting.seoDescription || painting.description || '',
-            images: [painting.imageUrl],
-        }
-    };
+    return pageMetadata({
+        path: paintingPath(painting),
+        title: painting.seoTitle || painting.title || "Opera di Gianmi",
+        description: painting.seoDescription?.trim() || paintingDescription(painting) || "Dipinto di Gianmario Ferrari nella Galleria Gianmi.",
+        image: painting.imageUrl,
+    });
 }
 
 export async function generateStaticParams() {
     const allPaintings = await db.select({ id: paintings.id, slug: paintings.slug }).from(paintings);
-
-    const params = [];
-    for (const p of allPaintings) {
-        // Support ID (legacy/canonical)
-        params.push({ slug: p.id.toString() });
-        // Support Slug
-        if (p.slug) {
-            params.push({ slug: p.slug });
-        }
-    }
-    return params;
+    const slugs = new Set(allPaintings.flatMap(painting => [String(painting.id), painting.slug || String(painting.id)]));
+    return [...slugs].map(slug => ({ slug }));
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
     const { slug } = await params;
+    const painting = await getPublicPainting(slug);
+    if (!painting) notFound();
 
-    // 1. Try finding by slug
-    let paintingResults = await db.select().from(paintings).where(eq(paintings.slug, slug)).limit(1);
+    const path = paintingPath(painting);
+    if (path !== '/opera/' + encodeURIComponent(slug)) permanentRedirect(path);
 
-    // 2. Fallback to ID if not found and input looks like ID
-    if (paintingResults.length === 0 && isNumeric(slug)) {
-        paintingResults = await db.select().from(paintings).where(eq(paintings.id, parseInt(slug))).limit(1);
-
-        // Optional: Redirect if slug exists
-        const p = paintingResults[0];
-        if (p && p.slug) {
-            redirect(`/opera/${p.slug}`);
-        }
-    }
-
-    if (paintingResults.length === 0) {
-        notFound();
-    }
-
-    const painting = paintingResults[0];
-
-    const jsonLd = {
+    const url = absoluteUrl(path);
+    const image = publicImageUrl(painting.imageUrl);
+    const name = painting.title || 'Senza titolo';
+    const artwork = {
         '@context': 'https://schema.org',
-        '@type': 'Product',
-        name: painting.seoTitle || painting.title || 'Opera',
-        description: painting.seoDescription || painting.description || 'Dettaglio opera',
-        image: painting.imageUrl,
-        offers: {
-            '@type': 'Offer',
-            price: painting.price,
-            priceCurrency: 'EUR',
-            availability: painting.sold ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock',
-            url: `${process.env.NEXT_PUBLIC_SITE_URL}/opera/${painting.slug || painting.id}`,
-            seller: {
-                '@type': 'Organization',
-                name: 'Galleria'
-            }
-        }
+        '@type': 'VisualArtwork',
+        '@id': url + '#opera',
+        name,
+        description: paintingDescription(painting),
+        image,
+        url,
+        creator: { '@type': 'Person', '@id': absoluteUrl('/biografia#artista'), name: ARTIST_NAME, alternateName: 'Gianmi' },
     };
+    const price = painting.price;
+    const hasVisiblePrice = !painting.sold && price !== null && Number.isFinite(price) && price >= 0;
 
     return (
         <>
-            <JsonLd data={jsonLd} />
-            <PaintingDetail id={painting.id} />
+            <JsonLd data={artwork} />
+            {hasVisiblePrice && image && <JsonLd data={{
+                '@context': 'https://schema.org',
+                '@type': 'Product',
+                name,
+                image,
+                url,
+                offers: {
+                    '@type': 'Offer',
+                    price: price.toFixed(2),
+                    priceCurrency: 'EUR',
+                    availability: 'https://schema.org/InStock',
+                    url,
+                    seller: { '@type': 'Organization', name: SITE_NAME },
+                },
+            }} />}
+            <PaintingDetail painting={painting} />
         </>
     );
 }

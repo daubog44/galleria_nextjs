@@ -2,45 +2,32 @@
 'use server';
 
 
+import { readAdminFile } from '@/lib/admin-upload';
 import { db } from '@/db';
 import { biography, seoMetadata } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { revalidatePath, revalidateTag } from 'next/cache';
 // import { updateMetadataFile } from '@/lib/metadata-utils'; removed
-import { promises as fs } from 'fs';
-import path from 'path';
+import { requireAdminSession } from '@/lib/admin-session';
+import { deleteSiteFile, siteFileKey, writeSiteFile } from '@/lib/site-files';
 import { saveBiographyContent } from '@/lib/sitedata';
 
 export async function uploadBiographyImageAction(formData: FormData) {
-    const file = formData.get('file') as File;
-
-    if (!file) {
-        return { success: false, error: 'No file received.' };
-    }
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const filename = file.name.replaceAll(' ', '_');
-    const uploadDir = path.join(process.cwd(), 'public/sitedata/biography');
-
-    // Ensure directory exists
+    await requireAdminSession();
+    const file = await readAdminFile(formData, 'file');
+    if (!(file instanceof File) || !file.size) return { success: false, error: 'Seleziona un’immagine.' };
+    const filename = file.name.replaceAll(' ', '_').replace(/[\\/]/g, '_');
+    const key = 'biography/' + filename;
     try {
-        await fs.access(uploadDir);
+        await writeSiteFile(key, Buffer.from(await file.arrayBuffer()));
+        return { success: true, url: '/sitedata/biography/' + encodeURIComponent(filename) };
     } catch {
-        await fs.mkdir(uploadDir, { recursive: true });
-    }
-
-    try {
-        await fs.writeFile(path.join(uploadDir, filename), buffer);
-        return {
-            success: true,
-            url: `/sitedata/biography/${filename}`
-        };
-    } catch {
-        return { success: false, error: 'Errore generico durante l\'aggiornamento' };
+        return { success: false, error: 'Errore durante l’aggiornamento dell’immagine.' };
     }
 }
 
 export async function updateBiography(formData: FormData) {
+    await requireAdminSession();
     const content = formData.get('content') as string;
     const seoTitle = formData.get('seoTitle') as string;
     const seoDescription = formData.get('seoDescription') as string;
@@ -55,14 +42,8 @@ export async function updateBiography(formData: FormData) {
     if (existing.length > 0) {
         // Handle image deletion if changed
         if (existing[0].imageUrl && imageUrl && existing[0].imageUrl !== imageUrl) {
-            try {
-                // Remove leading slash if present for path joining
-                const relativePath = existing[0].imageUrl.startsWith('/') ? existing[0].imageUrl.slice(1) : existing[0].imageUrl;
-                const fullPath = path.join(process.cwd(), 'public', relativePath);
-                await fs.unlink(fullPath);
-            } catch {
-                // console.error('Failed to delete old image');
-            }
+            const key = siteFileKey(existing[0].imageUrl);
+            if (key?.startsWith('biography/')) await deleteSiteFile(key).catch(() => undefined);
         }
 
         await db.update(biography)

@@ -29,6 +29,8 @@ export async function login(prevState: State, formData: FormData): Promise<State
         return { error: 'Server configuration error' };
     }
 
+    if (!process.env.AUTH_SECRET) return { error: 'Accesso admin non configurato.' };
+
     const isValid = await compare(password, adminUser.password);
 
     if (isValid) {

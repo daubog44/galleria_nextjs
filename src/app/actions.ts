@@ -6,60 +6,46 @@ import { desc, eq } from "drizzle-orm";
 
 import { unstable_cache } from 'next/cache';
 
-export const getPaintings = unstable_cache(
+const getPaintingsPage = unstable_cache(
     async (page: number, limit: number) => {
         const offset = (page - 1) * limit;
+        const paintingsPage = await db.select()
+            .from(paintings)
+            .orderBy(desc(paintings.createdAt), desc(paintings.id))
+            .limit(limit + 1)
+            .offset(offset);
 
-        try {
-            const data = await db.select()
-                .from(paintings)
-                .orderBy(desc(paintings.createdAt))
-                .limit(limit)
-                .offset(offset);
-
-            const nextData = await db.select()
-                .from(paintings)
-                .orderBy(desc(paintings.createdAt))
-                .limit(1)
-                .offset(offset + limit);
-
-            const result = { data, hasMore: nextData.length > 0 };
-            return {
-                data: result.data.map(painting => ({
-                    ...painting,
-                    sold: painting.sold ?? false
-                })),
-                hasMore: result.hasMore
-            };
-        } catch (error) {
-            console.warn("Database connection failed in getPaintings (expected during build):", error);
-            return { data: [], hasMore: false };
-        }
+        return {
+            data: paintingsPage.slice(0, limit).map(painting => ({ ...painting, sold: painting.sold ?? false })),
+            hasMore: paintingsPage.length > limit,
+            error: false,
+        };
     },
     ['paintings-list'],
     { tags: ['paintings'] }
 );
 
+export async function getPaintings(page: number, limit: number) {
+    try {
+        return await getPaintingsPage(page, limit);
+    } catch (error) {
+        console.warn('Database connection failed in getPaintings:', error);
+        return { data: [], hasMore: false, error: true };
+    }
+}
+
 export const getPainting = unstable_cache(
     async (identifier: string | number) => {
-        try {
-            // If it's a number, try fetching by ID first
-            if (!isNaN(Number(identifier))) {
-                const id = Number(identifier);
-                const res = await db.select().from(paintings).where(eq(paintings.id, id)).limit(1);
-                if (res[0]) {
-                    return { ...res[0], sold: res[0].sold ?? false };
-                }
-            }
-
-            // If not found by ID or not a number, try fetching by slug
-            const slug = String(identifier);
-            const res = await db.select().from(paintings).where(eq(paintings.slug, slug)).limit(1);
-            return res[0] ? { ...res[0], sold: res[0].sold ?? false } : null;
-        } catch (error) {
-            console.warn("Database connection failed in getPainting:", error);
-            return null;
+        if (typeof identifier === 'string') {
+            const [painting] = await db.select().from(paintings).where(eq(paintings.slug, identifier)).limit(1);
+            if (painting) return { ...painting, sold: painting.sold ?? false };
+            if (!/^\d+$/.test(identifier)) return null;
         }
+
+        const id = Number(identifier);
+        if (!Number.isInteger(id) || id < 1 || id > 2_147_483_647) return null;
+        const [painting] = await db.select().from(paintings).where(eq(paintings.id, id)).limit(1);
+        return painting ? { ...painting, sold: painting.sold ?? false } : null;
     },
     ['painting-detail'],
     { tags: ['paintings'] }

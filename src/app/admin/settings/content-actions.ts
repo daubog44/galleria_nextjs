@@ -1,20 +1,22 @@
 'use server';
 
 import { db } from '@/db';
-import { paintings, biography, reviews, externalLinks, seoMetadata, settings } from '@/db/schema';
+import { paintings, biography, reviews, externalLinks, seoMetadata, settings, siteFiles, transferChunks } from '@/db/schema';
 import { sql, eq } from 'drizzle-orm';
 import AdmZip from 'adm-zip';
-import { promises as fs } from 'fs';
-import path from 'path';
+import { randomUUID } from 'node:crypto';
+import { requireAdminSession } from '@/lib/admin-session';
+import { databaseSiteFiles, deleteSiteFile, listSiteFiles, readSiteFile, validSiteFileKey, writeSiteFile } from '@/lib/site-files';
+import { clearExpiredTransfers, readAdminFile } from '@/lib/admin-upload';
+import { TRANSFER_PART_SIZE } from '@/lib/file-transfer';
 import { revalidatePath } from 'next/cache';
 import { getBiographyContent, saveBiographyContent } from '@/lib/sitedata';
-
-const SITEDATA_PATH = path.join(process.cwd(), 'public', 'sitedata');
 
 /**
  * Export all website content (Database + Assets) as a ZIP file.
  */
 export async function exportContent() {
+    await requireAdminSession();
     try {
         console.log('Starting content export...');
         const zip = new AdmZip();
@@ -42,21 +44,25 @@ export async function exportContent() {
         // Add JSON to Zip
         zip.addFile('content.json', Buffer.from(JSON.stringify(content, null, 2)));
 
-        // 2. Add Assets (public/sitedata)
-        // Check if directory exists before adding
-        try {
-            await fs.access(SITEDATA_PATH);
-            zip.addLocalFolder(SITEDATA_PATH, 'assets');
-        } catch (e) {
-            console.warn('Sitedata directory not found, skipping assets export.', e);
+        for (const key of await listSiteFiles()) {
+            const bytes = await readSiteFile(key);
+            if (bytes) zip.addFile('assets/' + key, bytes);
         }
-
-        // Generate Zip Buffer
         const buffer = zip.toBuffer();
-        const base64 = buffer.toString('base64');
         const filename = `backup_galleria_${new Date().toISOString().slice(0, 10)}.zip`;
-
-        return { success: true, data: base64, filename };
+        if (databaseSiteFiles && buffer.length > TRANSFER_PART_SIZE) {
+            await clearExpiredTransfers();
+            const id = randomUUID();
+            const parts = Math.ceil(buffer.length / TRANSFER_PART_SIZE);
+            await db.transaction(async tx => {
+                for (let index = 0; index < parts; index++) {
+                    const offset = index * TRANSFER_PART_SIZE;
+                    await tx.insert(transferChunks).values({ id, index, content: buffer.subarray(offset, offset + TRANSFER_PART_SIZE) });
+                }
+            });
+            return { success: true, transfer: { id, parts }, filename };
+        }
+        return { success: true, data: buffer.toString('base64'), filename };
     } catch (error) {
         console.error('Export failed:', error);
         return { success: false, message: 'Errore durante l\'esportazione del contenuto.' };
@@ -67,9 +73,10 @@ export async function exportContent() {
  * Import content from a ZIP file, Overwriting existing data.
  */
 export async function importContent(formData: FormData) {
+    await requireAdminSession();
     try {
         console.log('Starting content import...');
-        const file = formData.get('file') as File;
+        const file = await readAdminFile(formData, 'file');
 
         if (!file || !file.name.endsWith('.zip')) {
             return { success: false, message: 'Formato file non valido. Richiesto .zip' };
@@ -92,6 +99,12 @@ export async function importContent(formData: FormData) {
         // Basic validation of data structure
         if (!data.paintings || !data.biography) {
             return { success: false, message: 'Dati del backup corrotti o incompleti.' };
+        }
+
+        const assets = zip.getEntries().filter(entry => entry.entryName.startsWith('assets/') && !entry.isDirectory)
+            .map(entry => ({ key: entry.entryName.slice('assets/'.length), content: entry }));
+        if (assets.some(({ key }) => !validSiteFileKey(key))) {
+            return { success: false, message: 'Il backup contiene percorsi non validi.' };
         }
 
         // 3. Restore Database (Transaction)
@@ -126,44 +139,14 @@ export async function importContent(formData: FormData) {
             await tx.execute(sql`SELECT setval(pg_get_serial_sequence('settings', 'id'), coalesce(max(id), 1), true) FROM settings`);
             await tx.execute(sql`SELECT setval(pg_get_serial_sequence('external_links', 'id'), coalesce(max(id), 1), true) FROM external_links`);
             await tx.execute(sql`SELECT setval(pg_get_serial_sequence('seo_metadata', 'id'), coalesce(max(id), 1), true) FROM seo_metadata`);
+            if (databaseSiteFiles) {
+                await tx.delete(siteFiles);
+                for (const { key, content } of assets) await writeSiteFile(key, content.getData(), false, tx);
+            }
         });
-
-        // 4. Restore Assets (Only if DB restoration succeeded)
-        const entries = zip.getEntries();
-
-        // Wipe existing assets carefully
-        try {
-            // Can't remove the root dir if it's a volume, so remove contents
-            try {
-                const files = await fs.readdir(SITEDATA_PATH);
-                for (const file of files) {
-                    await fs.rm(path.join(SITEDATA_PATH, file), { recursive: true, force: true });
-                }
-            } catch (e: unknown) {
-                if ((e as { code?: string }).code === 'ENOENT') {
-                    await fs.mkdir(SITEDATA_PATH, { recursive: true });
-                } else {
-                    throw e;
-                }
-            }
-        } catch (e) {
-            console.warn('Failed to wipe sitedata, proceeding anyway:', e);
-        }
-        // Ensure dir exists (redundant if mkdir above worked, but safe)
-        try { await fs.mkdir(SITEDATA_PATH, { recursive: true }); } catch { }
-
-        for (const entry of entries) {
-            if (entry.entryName.startsWith('assets/') && !entry.isDirectory) {
-                // Remove 'assets/' prefix
-                const relativePath = entry.entryName.substring('assets/'.length);
-                if (!relativePath) continue;
-
-                const fullPath = path.join(SITEDATA_PATH, relativePath);
-                const dir = path.dirname(fullPath);
-
-                await fs.mkdir(dir, { recursive: true });
-                await fs.writeFile(fullPath, entry.getData());
-            }
+        if (!databaseSiteFiles) {
+            for (const key of await listSiteFiles()) await deleteSiteFile(key);
+            for (const { key, content } of assets) await writeSiteFile(key, content.getData());
         }
 
         revalidatePath('/', 'layout');
@@ -179,25 +162,24 @@ export async function importContent(formData: FormData) {
  * Scan filesystem and populate DB for missing entries.
  */
 export async function syncFromFiles() {
+    await requireAdminSession();
     try {
         console.log('Starting sync from files...');
 
         // 1. Paintings
-        const paintingsDir = path.join(SITEDATA_PATH, 'paintings');
-        await fs.mkdir(paintingsDir, { recursive: true }); // Ensure dir exists
         try {
-            const files = await fs.readdir(paintingsDir);
+            const files = await listSiteFiles('paintings');
             for (const file of files) {
                 if (!/\.(jpg|jpeg|png|webp)$/i.test(file)) continue;
 
-                const imageUrl = `/sitedata/paintings/${file}`;
+                const imageUrl = `/sitedata/${file}`;
 
                 // Check redundancy
                 const existing = await db.select().from(paintings).where(eq(paintings.imageUrl, imageUrl)).limit(1);
 
                 if (existing.length === 0) {
                     await db.insert(paintings).values({
-                        title: file.split('.')[0].replace(/[-_]/g, ' '),
+                        title: (file.split('/').at(-1) || file).split('.')[0].replace(/[-_]/g, ' '),
                         imageUrl: imageUrl,
                         width: 0,
                         height: 0,
@@ -213,17 +195,14 @@ export async function syncFromFiles() {
         }
 
         // 2. Reviews (Markdown)
-        const reviewsDir = path.join(SITEDATA_PATH, 'reviews');
-        await fs.mkdir(reviewsDir, { recursive: true }); // Ensure dir exists
         try {
-            const files = await fs.readdir(reviewsDir);
+            const files = await listSiteFiles('reviews');
             for (const file of files) {
                 if (!/\.md$/i.test(file)) continue;
 
-                const filePath = path.join(reviewsDir, file);
-                const textContent = await fs.readFile(filePath, 'utf-8');
-
-                const authorName = file.split('.')[0];
+                const textContent = (await readSiteFile(file))?.toString('utf8');
+                if (!textContent) continue;
+                const authorName = (file.split('/').at(-1) || file).split('.')[0];
                 const existing = await db.select().from(reviews).where(eq(reviews.author, authorName)).limit(1);
 
                 if (existing.length === 0) {

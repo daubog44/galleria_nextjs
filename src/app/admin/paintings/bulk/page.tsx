@@ -1,5 +1,6 @@
 'use client';
 
+import { stageAdminFile } from '@/lib/admin-upload-client';
 import { useState } from 'react';
 import { createPaintingBulk } from '../actions';
 import { toast } from 'sonner';
@@ -28,6 +29,7 @@ export default function BulkUploadPage() {
 
         let successCount = 0;
         let failCount = 0;
+        let partialCount = 0;
 
         for (let i = 0; i < files.length; i++) {
             const file = files[i];
@@ -39,6 +41,7 @@ export default function BulkUploadPage() {
                 createData.append('image', file);
 
                 // No title/desc provided - action handles defaults
+                await stageAdminFile(createData, 'image');
                 const createRes = await createPaintingBulk(createData);
 
                 if (!createRes.success) {
@@ -46,7 +49,9 @@ export default function BulkUploadPage() {
                 }
 
                 successCount++;
-                setLogs(prev => [`[OK] ${file.name} -> ${createRes.slug} (ID: ${createRes.id})`, ...prev]);
+                if (createRes.seoStatus === 'partial') partialCount++;
+                const status = createRes.seoStatus === 'partial' ? 'SEO da completare' : 'SEO compilata';
+                setLogs(prev => [`[OK] ${file.name} → ${createRes.slug} · ${status}`, ...prev]);
 
             } catch (error) {
                 console.error(error);
@@ -56,6 +61,7 @@ export default function BulkUploadPage() {
         }
 
         setProgress(prev => ({ ...prev, success: successCount, failed: failCount }));
+        if (partialCount > 0) setLogs(prev => [`${partialCount} opere salvate con campi SEO da completare.`, ...prev]);
         setUploading(false);
         setLogs(prev => ['Caricamento completato!', ...prev]);
         toast.success(`Completato: ${successCount} salvati, ${failCount} errori.`);

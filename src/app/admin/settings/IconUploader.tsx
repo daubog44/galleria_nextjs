@@ -1,5 +1,6 @@
 'use client';
 
+import { stageAdminFile } from '@/lib/admin-upload-client';
 import { useState, useRef } from 'react';
 import { uploadSiteIcon } from './actions';
 import { Upload, Loader2, Image as ImageIcon } from 'lucide-react';
@@ -18,6 +19,7 @@ export default function IconUploader() {
         formData.append('icon', file);
 
         try {
+            await stageAdminFile(formData, 'icon');
             const result = await uploadSiteIcon(formData);
             if (result.error) {
                 toast.error(result.error);

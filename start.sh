@@ -1,30 +1,18 @@
 #!/bin/bash
 set -e
-docker compose down --remove-orphans
 
-# Load environment variables from .env
 if [ -f .env ]; then
   set -a
   source .env
   set +a
 fi
 
-echo "Starting Database..."
-docker compose up -d db
+# Build first so an image build failure leaves the running site in place.
+docker compose build app
 
-echo "Waiting for database to be ready..."
-until docker compose exec db pg_isready -U ${POSTGRES_USER} -d galleria; do
-  echo "Database is unavailable - sleeping"
-  sleep 2
-done
+# Keep existing services and persistent data in place during an app release.
+docker compose up -d --no-recreate --wait db
+docker compose up -d --no-recreate traefik umami
+docker compose up -d --no-deps app
 
-# Migrations and seeding are handled by entrypoint.sh inside the app container
-
-echo "Building and Starting App..."
-# docker compose pull # Removed for local build
-# Full restart to ensure clean state (idempotent)
-docker compose up -d --build --remove-orphans
-# Run Umami setup
 ./setup-umami.sh
-
-#docker compose logs -f

@@ -19,11 +19,6 @@ interface PageSeoManagerProps {
 }
 
 export default function PageSeoManager({ pageKey, pageName, initialData }: PageSeoManagerProps) {
-    // ...
-    // Note: I will need to verify if I need to update the useState/Lines where SeoFields is called.
-    // The previous edit to SeoFields changed its signature.
-    // I am replacing the component call.
-
     const [isSaving, setIsSaving] = useState(false);
     const [showSuccess, setShowSuccess] = useState(false);
 
@@ -60,7 +55,7 @@ export default function PageSeoManager({ pageKey, pageName, initialData }: PageS
                 initialDescription={initialData.description}
                 initialAltText={initialData.imageAltText}
                 contextText={`Impostazioni SEO per la pagina ${pageName}.`}
-                onChange={() => { }}
+                showAltText
             />
             <div className="flex justify-end">
                 <button
