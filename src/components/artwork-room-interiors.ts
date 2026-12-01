@@ -11,7 +11,7 @@ import type { InteriorRoom } from '@/lib/interior-settings';
 
 const path = '/interiors';
 const assets = {
-    // Compressed Poly Haven meshes, CC0. Positions below are in metres.
+    // Compressed Poly Haven meshes, plus the studio desk with Poly Haven oak veneer. Positions are in metres.
     sideboard: [
         { name: 'madia', width: 2.06, depth: .41, height: .83, at: [0, 0, .34] },
         { name: 'ciotola', width: .32, at: [.65, .83, .35] },
@@ -24,7 +24,7 @@ const assets = {
         { name: 'pianta', width: .65, height: .89, at: [-1.61, 0, .56], turn: -.55 },
     ],
     studio: [
-        { name: 'scrivania', width: 1.72, depth: .66, height: .75, at: [.04, 0, .49] },
+        { name: 'scrivania-linea', width: 1.72, depth: .66, height: .75, at: [.04, 0, .49] },
         { name: 'sedia', width: .47, height: .87, at: [.30, 0, 1.05], turn: 2.72 },
         { name: 'lampada', width: .29, height: .40, at: [.66, .75, .40], turn: -.23 },
         { name: 'pianta', width: .60, height: .81, at: [-1.43, 0, .49], turn: .85 },

@@ -6,7 +6,7 @@ import { galleryPainting } from '@/lib/gallery-page';
 import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
 import { paintingDisplayTitle } from '@/lib/painting-title';
 import { absoluteUrl, ARTIST_NAME, getPageSeo, pageMetadata, SITE_NAME } from '@/lib/seo';
-import { getPaintings } from './actions';
+import { getPaintingCount, getPaintings } from './actions';
 
 const localTitle = `${SITE_NAME} | Dipinti di Gianmario Ferrari nel Lodigiano`;
 const defaultDescription = 'Galleria Gianmi raccoglie i quadri originali di Gianmario Ferrari, pittore di Borghetto Lodigiano. Sfoglia le opere e chiedi disponibilità o una visita in studio.';
@@ -37,7 +37,11 @@ export async function generateMetadata() {
 }
 
 export default async function Home() {
-    const [{ data, hasMore }, seo] = await Promise.all([getPaintings(1, GALLERY_PAGE_SIZE), getPageSeo('home')]);
+    const [{ data, hasMore }, seo, total] = await Promise.all([
+        getPaintings(1, GALLERY_PAGE_SIZE),
+        getPageSeo('home'),
+        getPaintingCount().catch(() => null),
+    ]);
     const heading = seo?.h1 && seo.h1 !== 'Opere Uniche, Dipinti di Gianmi' ? seo.h1 : 'I dipinti di Gianmi';
     const introduction = seo?.subtitle && !seo.subtitle.startsWith('Percorsi pittorici istintivi ed ermetici:')
         ? seo.subtitle
@@ -63,7 +67,7 @@ export default async function Home() {
                     <p>{introduction}</p>
                 </header>
                 {data.length > 0 && (
-                    <Gallery initialPaintings={data.map(galleryPainting)} initialHasMore={hasMore} />
+                    <Gallery initialPaintings={data.map(galleryPainting)} initialHasMore={hasMore} total={total} />
                 )}
             </section>
 

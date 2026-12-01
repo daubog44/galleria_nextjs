@@ -3,12 +3,15 @@
 import { getImageProps } from 'next/image';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
+import { ArrowDown } from 'lucide-react';
 import GalleryWall from './GalleryWall';
 import { galleryImageQuality, galleryImageSizes, type GalleryPage, type GalleryPainting } from '@/lib/gallery-page';
+import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
 
 interface GalleryProps {
     initialPaintings: GalleryPainting[];
     initialHasMore: boolean;
+    total: number | null;
 }
 
 function warmGalleryImages(paintings: GalleryPainting[]) {
@@ -29,7 +32,7 @@ function nextPaint() {
     });
 }
 
-export default function Gallery({ initialPaintings, initialHasMore }: GalleryProps) {
+export default function Gallery({ initialPaintings, initialHasMore, total }: GalleryProps) {
     const [paintings, setPaintings] = useState<GalleryPainting[]>(initialPaintings);
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(initialHasMore);
@@ -37,7 +40,7 @@ export default function Gallery({ initialPaintings, initialHasMore }: GalleryPro
     const [loadError, setLoadError] = useState(false);
     const wall = useRef<HTMLUListElement>(null);
     const [announcement, setAnnouncement] = useState('');
-    const loadMore = useRef<HTMLButtonElement>(null);
+    const loadMore = useRef<HTMLAnchorElement>(null);
     const loading = useRef(false);
     const preparedPage = useRef<{ page: number; result: Promise<GalleryPage | null> } | null>(null);
 
@@ -72,7 +75,9 @@ export default function Gallery({ initialPaintings, initialHasMore }: GalleryPro
         return () => observer.disconnect();
     }, [hasMore, isLoading, loadError, page, preparePage]);
 
-    const loadMorePaintings = async (event: MouseEvent<HTMLButtonElement>) => {
+    const loadMorePaintings = async (event: MouseEvent<HTMLAnchorElement>) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
         if (loading.current) return;
         const fromKeyboard = event.detail === 0;
         const button = event.currentTarget;
@@ -93,6 +98,7 @@ export default function Gallery({ initialPaintings, initialHasMore }: GalleryPro
 
             const existing = new Set(paintings.map(painting => painting.id));
             const newItems = next.data.filter(painting => !existing.has(painting.id));
+            const moveFocus = fromKeyboard && document.activeElement === button;
             // The controls and footer move down during each batch. Keep the viewport on the existing works.
             if (!fromKeyboard && document.activeElement === button) button.blur();
             previousAnchor = pageStyle.overflowAnchor;
@@ -105,10 +111,10 @@ export default function Gallery({ initialPaintings, initialHasMore }: GalleryPro
             setPage(nextPage);
             setHasMore(next.hasMore);
             await nextPaint();
-            if (fromKeyboard && newItems.length && (!button.isConnected || document.activeElement === button)) {
+            if (moveFocus && newItems.length && (document.activeElement === button || (!button.isConnected && document.activeElement === document.body))) {
                 wall.current?.children.item(paintings.length)?.querySelector('a')?.focus({ preventScroll: true });
             }
-            setAnnouncement(newItems.length ? `${newItems.length} nuove opere caricate.` : 'Tutte le opere sono già visibili.');
+            setAnnouncement(newItems.length ? `${newItems.length} opere aggiunte alla galleria.` : 'Tutte le opere sono già visibili.');
         } catch {
             setLoadError(true);
         } finally {
@@ -118,25 +124,35 @@ export default function Gallery({ initialPaintings, initialHasMore }: GalleryPro
         }
     };
 
+    const visible = paintings.length;
+    // If the catalogue changed while browsing, trust the page endpoint's hasMore.
+    const remaining = total !== null && total > visible ? Math.min(GALLERY_PAGE_SIZE, total - visible) : null;
+    const displayTotal = !hasMore ? visible : total !== null && total > visible ? total : null;
+    const moreLabel = remaining === 1 ? 'Mostra 1 altra opera'
+        : remaining ? `Mostra altre ${remaining} opere` : 'Mostra altre opere';
+
     return (
         <>
             <GalleryWall paintings={paintings} eager deferThumbnails ref={wall} />
 
-            {initialHasMore && (
-                <div className="gallery-actions">
-                    <span className="sr-only" role="status">{loadError ? '' : announcement}</span>
-                    {loadError && <p role="status">Caricamento interrotto.</p>}
-                    <div>
-                        {hasMore && (
-                            <button ref={loadMore} className="gallery-primary-link" type="button" aria-controls="gallery-works"
-                                onClick={loadMorePaintings} aria-disabled={isLoading}>
-                                {isLoading ? 'Caricamento…' : loadError ? 'Riprova' : 'Carica altre opere'}
-                            </button>
-                        )}
-                        <Link className="gallery-text-link" href="/opere/2">Sfoglia per pagine</Link>
-                    </div>
+            <div className="gallery-continuation">
+                <div className="gallery-browse-progress">
+                    <p><strong>{visible}</strong>{displayTotal === null ? ' opere mostrate' : ` di ${displayTotal} opere`}</p>
+                    {displayTotal !== null && <progress aria-hidden="true" value={visible} max={displayTotal} />}
                 </div>
-            )}
+                {hasMore && (
+                    <div className="gallery-browse-action">
+                        <Link ref={loadMore} className="gallery-primary-link" href={`/opere/${page + 1}`} prefetch={false}
+                            aria-controls="gallery-works" onClick={loadMorePaintings} aria-disabled={isLoading || undefined}>
+                            <span>{isLoading ? 'Caricamento…' : loadError ? 'Riprova' : moreLabel}</span>
+                            <ArrowDown aria-hidden="true" size={18} />
+                        </Link>
+                    </div>
+                )}
+                <p className={loadError ? 'gallery-browse-error' : 'sr-only'} role="status">
+                    {loadError ? 'Impossibile caricare altre opere.' : announcement}
+                </p>
+            </div>
         </>
     );
 }
