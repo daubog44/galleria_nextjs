@@ -1,15 +1,13 @@
 'use client';
 
 import { Box, Image as ImageIcon, Minus, Plus } from 'lucide-react';
-import Image from 'next/image';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
-import { defaultInterior, interiorRooms, paintingInRoom, roomImage, type Dimensions, type InteriorRoom, type InteriorSettings } from '@/lib/interior-settings';
+import { defaultInterior, interiorAngle, interiorRooms, type Dimensions, type InteriorSettings } from '@/lib/interior-settings';
 import { formatArtworkMeasurements } from '@/lib/painting-commerce';
 import InteriorControls from './InteriorControls';
 import type { createArtworkRoom } from './artwork-room';
 
 type ArtworkRoom = Awaited<ReturnType<typeof createArtworkRoom>>;
-const maxAngle = 10;
 const maxZoom = 3;
 const zoomStep = .5;
 
@@ -72,30 +70,6 @@ function PhotoPreview({ children }: { children: ReactNode }) {
     );
 }
 
-function StillInterior({ textureUrl, dimensions, title, room }: {
-    textureUrl: string;
-    dimensions: Dimensions | null;
-    title: string;
-    room: InteriorRoom;
-}) {
-    const placement = paintingInRoom(room, dimensions, 1);
-    return (
-        <div className="artwork-interior-viewport">
-            <div className="artwork-interior-photo">
-                <Image src={roomImage(room)} alt="" fill unoptimized className="object-cover" />
-                <div className="artwork-interior-work" style={{
-                    width: `${placement.width / placement.roomWidth * 100}%`,
-                    height: `${placement.height / placement.roomHeight * 100}%`,
-                    top: `${placement.centre * 100}%`,
-                    left: `${placement.x * 100}%`,
-                }}>
-                    <Image src={textureUrl} alt={`«${title}» in un interno simulato`} fill unoptimized className={dimensions ? 'object-fill' : 'object-contain'} />
-                </div>
-            </div>
-        </div>
-    );
-}
-
 function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange }: {
     textureUrl: string;
     dimensions: Dimensions | null;
@@ -108,7 +82,7 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
     const drag = useRef<{ id: number; x: number; angle: number } | null>(null);
     const [status, setStatus] = useState<'loading' | 'fallback' | ArtworkRoom['backend']>('loading');
     const [zoom, setZoom] = useState(1);
-    const [angle, setAngle] = useState(0);
+    const [angle, setAngle] = useState<number>(interiorAngle.initial);
     const [initialSettings] = useState(settings);
     const hint = useId();
 
@@ -152,7 +126,7 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
     }, [settings]);
 
     function changeAngle(value: number) {
-        const next = Math.max(-maxAngle, Math.min(maxAngle, Math.round(value)));
+        const next = Math.max(-interiorAngle.max, Math.min(interiorAngle.max, Math.round(value)));
         roomRef.current?.setAngle(next);
         setAngle(next);
     }
@@ -165,24 +139,24 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
 
     function moveDrag(event: PointerEvent<HTMLCanvasElement>) {
         const start = drag.current;
-        if (start?.id === event.pointerId) changeAngle(start.angle - (event.clientX - start.x) / 8);
+        if (start?.id === event.pointerId) changeAngle(start.angle - (event.clientX - start.x) / 5);
     }
 
     const loading = status === 'loading';
     const ready = status === 'webgpu' || status === 'webgl2';
     return (
         <div className="artwork-room-preview artwork-scene">
-            <div className="artwork-scene-toolbar">
-                <InteriorControls settings={settings} disabled={!ready} angle={angle} maxAngle={maxAngle}
+            {status !== 'fallback' && <div className="artwork-scene-toolbar">
+                <InteriorControls settings={settings} disabled={!ready} angle={angle}
                     onChange={onSettingsChange} onAngleChange={changeAngle} />
                 <ZoomControls value={zoom} disabled={!ready} onChange={value => {
                     roomRef.current?.setZoom(value);
                     setZoom(value);
                 }} />
-            </div>
+            </div>}
             <div className="artwork-room-viewport" data-ready={ready} data-renderer={ready ? status : undefined}>
                 {loading && <p className="artwork-room-loading" role="status">Caricamento della vista 3D…</p>}
-                {status === 'fallback' && <StillInterior textureUrl={textureUrl} dimensions={dimensions} title={title} room={settings.room} />}
+                {status === 'fallback' && <p className="artwork-room-loading" role="status">Vista 3D non disponibile. Seleziona Foto per vedere l’opera.</p>}
                 <canvas
                     ref={canvasRef}
                     role="img"
@@ -194,10 +168,9 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
                     onLostPointerCapture={() => { drag.current = null; }}
                 />
             </div>
-            {!loading && <p className="artwork-room-scale" id={hint}>
-                {status === 'fallback' && <span>Anteprima fissa · </span>}
+            {ready && <p className="artwork-room-scale" id={hint}>
                 {dimensions ? formatArtworkMeasurements(dimensions) : 'Proporzioni indicative'}
-                {ready && <span className="sr-only">. Trascina orizzontalmente per cambiare angolo.</span>}
+                <span className="sr-only">. Trascina orizzontalmente per cambiare angolo.</span>
             </p>}
         </div>
     );

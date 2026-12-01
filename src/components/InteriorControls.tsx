@@ -2,13 +2,12 @@
 
 import { SlidersHorizontal } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
-import { defaultInterior, interiorPalettes, interiorRooms, type InteriorSettings } from '@/lib/interior-settings';
+import { defaultInterior, interiorAngle, interiorPalettes, interiorRooms, type InteriorSettings } from '@/lib/interior-settings';
 
-export default function InteriorControls({ settings, disabled, angle, maxAngle, onChange, onAngleChange }: {
+export default function InteriorControls({ settings, disabled, angle, onChange, onAngleChange }: {
     settings: InteriorSettings;
     disabled: boolean;
     angle: number;
-    maxAngle: number;
     onChange: (settings: InteriorSettings) => void;
     onAngleChange: (angle: number) => void;
 }) {
@@ -70,11 +69,11 @@ export default function InteriorControls({ settings, disabled, angle, maxAngle, 
                 <div className="interior-options-footer">
                     <label className="artwork-room-angle">
                         Angolo
-                        <input type="range" aria-label="Angolazione in gradi" min={-maxAngle} max={maxAngle} value={angle}
+                        <input type="range" aria-label="Angolazione in gradi" min={-interiorAngle.max} max={interiorAngle.max} value={angle}
                             onChange={event => onAngleChange(event.currentTarget.valueAsNumber)} />
                     </label>
-                    <button type="button" className="gallery-text-link" disabled={settings === defaultInterior && angle === 0}
-                        onClick={() => { onChange(defaultInterior); onAngleChange(0); }}>Ripristina</button>
+                    <button type="button" className="gallery-text-link" disabled={settings === defaultInterior && angle === interiorAngle.initial}
+                        onClick={() => { onChange(defaultInterior); onAngleChange(interiorAngle.initial); }}>Ripristina</button>
                 </div>
             </div>
         </div>

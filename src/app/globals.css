@@ -698,29 +698,6 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
   text-align: center;
 }
 
-.artwork-interior-viewport {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  align-items: center;
-  justify-items: center;
-  min-height: 0;
-  container-type: size;
-  overflow: hidden;
-}
-
-.artwork-interior-photo {
-  position: relative;
-  width: max(100cqw, 100cqh * 4 / 3);
-  aspect-ratio: 4 / 3;
-}
-
-.artwork-interior-work {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  filter: drop-shadow(2px 4px 3px rgb(25 17 10 / .36));
-}
-
 .artwork-room-controls {
   display: flex;
   flex-wrap: wrap;
