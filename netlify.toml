@@ -7,3 +7,13 @@ NODE_VERSION = "24"
 
 [[plugins]]
 package = "@netlify/plugin-nextjs"
+
+[[headers]]
+for = "/sitedata/reviews/*.md"
+[headers.values]
+X-Robots-Tag = "noindex"
+
+[[headers]]
+for = "/sitedata/biography.md"
+[headers.values]
+X-Robots-Tag = "noindex"
