@@ -8,6 +8,7 @@ import { artworkInquiryEmail, artworkInquiryMessage, artworkInquiryWhatsApp, art
 import { paintingInquiryPath, paintingPath } from '@/lib/public-paths';
 import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
 import ArtworkStage from './ArtworkStage';
+import CopyArtworkLink from './CopyArtworkLink';
 
 interface PaintingDetailProps {
     painting: NonNullable<Awaited<ReturnType<typeof getPainting>>>;
@@ -40,7 +41,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
 
     return (
         <div className={`artwork-view ${isModal ? 'artwork-view--modal' : 'gallery-page artwork-view--page'}`}>
-            <ArtworkStage imageUrl={painting.imageUrl} textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id}>
+            <ArtworkStage key={painting.id} textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id}>
                 <Image
                     src={painting.imageUrl}
                     alt={imageAlt}
@@ -74,7 +75,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                                 data-umami-event="richiesta-opera" data-umami-event-opera={painting.id} data-umami-event-canale={channel?.toLowerCase()}>
                                 {action} <ArrowUpRight aria-hidden="true" size={18} />
                             </a>
-                            <a href={studioVisitHref(contact, title, url)} className="gallery-text-link"
+                            <a href={studioVisitHref(contact, { title, url, dimensions: formattedDimensions })} className="gallery-text-link"
                                 target={contact.whatsapp ? '_blank' : undefined} rel={contact.whatsapp ? 'noopener noreferrer' : undefined}
                                 data-umami-event="visita-studio" data-umami-event-opera={painting.id}>
                                 <CalendarDays aria-hidden="true" size={16} /> Prenota una visita in studio
@@ -88,6 +89,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                 )}
                 {description && <p className="artwork-description">{description}</p>}
                 <div className="artwork-original">
+                    <CopyArtworkLink url={url} />
                     <a href={painting.imageUrl} target="_blank" rel="noopener noreferrer" className="gallery-text-link">
                         <Maximize aria-hidden="true" size={16} /> Apri immagine originale
                     </a>

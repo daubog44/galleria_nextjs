@@ -1,5 +1,5 @@
 import { getExternalLinks, getSettings } from '@/app/actions';
-import { artworkInquiryWhatsApp, emailDraftHref, studioVisitMessage } from './painting-commerce';
+import { artworkInquiryWhatsApp, emailDraftHref, studioVisitMessage, type StudioVisitArtwork } from './painting-commerce';
 import { publicContactEmail } from './seo';
 
 export async function getStudioContact() {
@@ -8,8 +8,9 @@ export async function getStudioContact() {
     return { email: publicContactEmail(settings.email), whatsapp };
 }
 
-export function studioVisitHref(contact: Awaited<ReturnType<typeof getStudioContact>>, title?: string, url?: string) {
-    const message = studioVisitMessage(title, url);
+export function studioVisitHref(contact: Awaited<ReturnType<typeof getStudioContact>>, artwork?: StudioVisitArtwork) {
+    const message = studioVisitMessage(artwork);
     if (contact.whatsapp) return artworkInquiryWhatsApp(contact.whatsapp, message) || '/contatti';
-    return contact.email ? emailDraftHref(contact.email, 'Visita in studio a Borghetto Lodigiano', message) : '/contatti';
+    const subject = artwork ? `Visita in studio per «${artwork.title}»` : 'Visita in studio a Borghetto Lodigiano';
+    return contact.email ? emailDraftHref(contact.email, subject, message) : '/contatti';
 }

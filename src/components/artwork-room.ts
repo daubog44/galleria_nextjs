@@ -3,27 +3,18 @@ import {
     LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFShadowMap,
     PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, Texture, Vector2, WebGLRenderer,
 } from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
-function oakGrain() {
+function photoTexture(photo: HTMLImageElement, [left, top, width, height]: [number, number, number, number]) {
+    const sourceWidth = photo.naturalWidth * width;
+    const sourceHeight = photo.naturalHeight * height;
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 256;
+    canvas.width = Math.round(sourceWidth);
+    canvas.height = Math.round(sourceHeight);
     const brush = canvas.getContext('2d');
     if (!brush) return null;
-
-    brush.fillStyle = '#ece0cf';
-    brush.fillRect(0, 0, canvas.width, canvas.height);
-    for (let row = 0; row < canvas.height; row += 2) {
-        brush.strokeStyle = row % 7 === 0 ? 'rgba(86, 56, 32, .15)' : 'rgba(105, 73, 47, .07)';
-        brush.beginPath();
-        for (let x = 0; x <= canvas.width; x += 8) {
-            const y = row + Math.sin(x / 47 + row / 32) * 2.7 + Math.sin(x / 105 + row / 13) * 1.6;
-            if (x === 0) brush.moveTo(x, y);
-            else brush.lineTo(x, y);
-        }
-        brush.stroke();
-    }
-
+    brush.drawImage(photo, photo.naturalWidth * left, photo.naturalHeight * top,
+        sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
     const texture = new CanvasTexture(canvas);
     texture.colorSpace = SRGBColorSpace;
     return texture;
@@ -32,44 +23,43 @@ function oakGrain() {
 export function createArtworkRoom(
     canvas: HTMLCanvasElement,
     image: HTMLImageElement,
+    backdrop: HTMLImageElement,
     dimensions: { width: number; height: number } | null,
-    initialAngle: number,
 ) {
     const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
 
     const scene = new Scene();
-    scene.background = new Color('#e5e9e5');
-    const camera = new PerspectiveCamera(38, 1, .05, 24);
-    const material = (color: string) => new MeshStandardMaterial({ color, roughness: .88 });
-    const woodGrain = oakGrain();
+    scene.background = new Color('#bda887');
+    const camera = new PerspectiveCamera(38, 1, .05, 32);
+    // Reuse the plaster, walnut and oak from the gallery's interior photograph on the 3D surfaces.
+    const plaster = photoTexture(backdrop, [0, 0, 1, .685]);
+    const walnut = photoTexture(backdrop, [.115, .774, .772, .148]);
+    const oak = photoTexture(backdrop, [.025, .955, .95, .045]);
+    plaster?.repeat.set(1.62, 1);
+    if (plaster) plaster.offset.x = -.3;
+    const material = (color: string, map: Texture | null = null) => new MeshStandardMaterial({ color, map, roughness: .86 });
     const materials = {
-        wall: material('#d9d4c6'),
-        trim: material('#e4dfd1'),
-        oak: new MeshStandardMaterial({ color: '#88775f', map: woodGrain, roughness: .72 }),
-        walnut: material('#503628'),
-        joinery: material('#3e2e24'),
-        rug: material('#a49d8a'),
-        book: material('#7b674d'),
-        paper: material('#d4c4ae'),
-        ceramic: material('#786757'),
-        canvas: material('#51483d'),
+        wall: material('#f7efe0', plaster),
+        floor: material('#e7cdb3', oak),
+        walnut: material('#a28365', walnut),
+        doors: material('#ede1d1', walnut),
+        plinth: material('#3e2920'),
+        book: material('#875e49'),
+        paper: material('#e2cfad'),
+        ceramic: material('#bda17e'),
+        canvas: material('#594a3a'),
     };
 
-    function box(
-        parent: Group | Scene,
-        size: [number, number, number],
-        position: [number, number, number],
-        surface: MeshStandardMaterial,
-        castsShadow = true,
-    ) {
-        const mesh = new Mesh(new BoxGeometry(...size), surface);
+    function place(parent: Group | Scene, geometry: BoxGeometry | PlaneGeometry, position: [number, number, number],
+        surface: MeshStandardMaterial, castsShadow = true) {
+        const mesh = new Mesh(geometry, surface);
         mesh.position.set(...position);
         mesh.castShadow = castsShadow;
         mesh.receiveShadow = true;
@@ -77,104 +67,89 @@ export function createArtworkRoom(
         return mesh;
     }
 
-    scene.add(new HemisphereLight('#f8f6ee', '#b6a48d', 1.85));
-    const daylight = new DirectionalLight('#fff1d9', 2.25);
-    daylight.position.set(-5.4, 5.2, 4.7);
-    daylight.target.position.set(.35, 1.1, 0);
+    scene.add(new HemisphereLight('#fff8eb', '#b59a79', 1.88));
+    const daylight = new DirectionalLight('#fff3dd', 1.75);
+    daylight.position.set(-3.1, 4.2, 3.6);
+    daylight.target.position.set(.1, 1, 0);
     daylight.castShadow = true;
     daylight.shadow.mapSize.set(1024, 1024);
-    daylight.shadow.camera.left = -3.2;
-    daylight.shadow.camera.right = 3.2;
-    daylight.shadow.camera.top = 3.2;
-    daylight.shadow.camera.bottom = -3.2;
-    daylight.shadow.camera.far = 14;
-    daylight.shadow.normalBias = .018;
+    daylight.shadow.camera.left = -3.1;
+    daylight.shadow.camera.right = 3.1;
+    daylight.shadow.camera.top = 2.6;
+    daylight.shadow.camera.bottom = -2.6;
+    daylight.shadow.camera.far = 12;
+    daylight.shadow.normalBias = .008;
     daylight.shadow.radius = 3;
     scene.add(daylight, daylight.target);
 
-    // The rear wall is z = 0. Room geometry and artwork are measured in metres.
-    box(scene, [6.4, 3.25, .16], [.55, 1.625, -.08], materials.wall, false);
-    box(scene, [6.4, .105, .028], [.55, .0525, .015], materials.trim, false);
-    box(scene, [7.6, .09, 8], [.7, -.05, 3.7], materials.joinery, false);
-    const boards = ['#9d876c', '#9c8367', '#ab9274', '#a88d6e', '#977e62'].map(material);
-    for (let index = 0; index < 24; index++) {
-        box(scene, [.227, .025, 7.5], [-2.64 + index * .23, -.015, 3.75], boards[(index * 7) % boards.length], false);
-    }
+    // All the geometry is in metres. The sideboard is 1.8 m wide.
+    place(scene, new PlaneGeometry(7, 4.25), [.6, 2.125, 0], materials.wall, false);
+    const floor = place(scene, new PlaneGeometry(8, 8), [0, 0, 4], materials.floor, false);
+    floor.rotation.x = -Math.PI / 2;
 
-    const windowWall = new Group();
-    windowWall.position.x = -2.35;
-    box(windowWall, [.16, .79, 3.45], [0, .395, 1.725], materials.wall);
-    box(windowWall, [.16, .67, 3.45], [0, 2.915, 1.725], materials.wall);
-    box(windowWall, [.16, 1.79, .58], [0, 1.685, .29], materials.wall);
-    box(windowWall, [.16, 1.79, .64], [0, 1.685, 3.13], materials.wall);
-    box(windowWall, [.25, .055, 2.26], [.03, .81, 1.695], materials.trim);
-    box(windowWall, [.18, .045, 2.26], [0, 2.55, 1.695], materials.trim);
-    box(windowWall, [.16, 1.75, .045], [0, 1.68, 1.695], materials.trim);
-    box(windowWall, [.16, .035, 2.25], [0, 1.4, 1.695], materials.trim);
-    scene.add(windowWall);
-
-    box(scene, [2.8, .014, 1.65], [-.08, .006, 1.25], materials.rug, false);
     const sideboard = new Group();
-    sideboard.position.set(-.05, 0, .34);
-    box(sideboard, [1.73, .43, .43], [0, .45, 0], materials.walnut);
-    box(sideboard, [1.79, .045, .46], [0, .675, 0], materials.oak);
-    for (const x of [-.57, 0, .57]) {
-        box(sideboard, [.554, .392, .031], [x, .447, .22], materials.oak);
-        box(sideboard, [.1, .014, .02], [x, .56, .244], materials.joinery);
-    }
-    for (const x of [-.73, .73]) {
-        for (const z of [-.15, .15]) box(sideboard, [.052, .23, .052], [x, .125, z], materials.joinery);
-    }
+    sideboard.position.z = .27;
+    place(sideboard, new RoundedBoxGeometry(1.8, .39, .44, 2, .009), [0, .262, 0], materials.walnut);
+    place(sideboard, new PlaneGeometry(1.78, .345), [0, .255, .221], materials.doors, false);
+    place(sideboard, new BoxGeometry(1.69, .065, .36), [0, .034, -.026], materials.plinth);
     scene.add(sideboard);
 
-    const book = box(scene, [.25, .045, .16], [-.58, .72, .38], materials.book);
-    book.rotation.y = -.14;
-    box(scene, [.22, .025, .14], [-.54, .752, .37], materials.paper).rotation.y = .09;
-    const vase = new Mesh(new LatheGeometry([
-        [0, 0], [.068, 0], [.089, .028], [.095, .085], [.084, .145],
-        [.054, .191], [.039, .218], [.043, .225], [.031, .225], [.03, .195],
-    ].map(([x, y]) => new Vector2(x, y)), 40), materials.ceramic);
-    vase.position.set(.55, .697, .32);
-    vase.castShadow = true;
-    scene.add(vase);
+    place(scene, new RoundedBoxGeometry(.285, .032, .172, 2, .003), [.56, .473, .34], materials.paper).rotation.y = .07;
+    place(scene, new RoundedBoxGeometry(.25, .026, .149, 2, .004), [.58, .50, .33], materials.book).rotation.y = -.08;
+    const bowl = new Mesh(new LatheGeometry([
+        [0, 0], [.05, 0], [.053, .012], [.089, .025], [.109, .057], [.114, .087], [.105, .088],
+        [.1, .063], [.079, .04], [.045, .023], [0, .023],
+    ].map(([x, y]) => new Vector2(x, y)), 44), materials.ceramic);
+    bowl.position.set(-.63, .458, .32);
+    bowl.castShadow = true;
+    bowl.receiveShadow = true;
+    scene.add(bowl);
 
     const imageRatio = image.naturalWidth / image.naturalHeight;
-    const width = dimensions ? dimensions.width / 100 : Math.min(.95, .88 * imageRatio);
-    const height = dimensions ? dimensions.height / 100 : Math.min(.88, .95 / imageRatio);
-    const centreY = Math.max(1.66, .86 + height / 2);
+    const catalogueWidth = dimensions ? dimensions.width / 100 : .95;
+    const catalogueHeight = dimensions ? dimensions.height / 100 : .83;
+    const width = Math.min(catalogueWidth, catalogueHeight * imageRatio);
+    const height = Math.min(catalogueHeight, catalogueWidth / imageRatio);
+    const centreY = Math.max(1.15, .66 + height / 2);
     const art = new Group();
-    art.position.set(-.05, centreY, .029);
-    box(art, [width, height, .042], [0, 0, 0], materials.canvas);
+    art.position.set(0, centreY, .024);
+    place(art, new BoxGeometry(width, height, .034), [0, 0, 0], materials.canvas);
     const texture = new Texture(image);
     texture.colorSpace = SRGBColorSpace;
     texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     texture.needsUpdate = true;
     const artImage = new Mesh(
-        new PlaneGeometry(Math.min(width, height * imageRatio), Math.min(height, width / imageRatio)),
+        new PlaneGeometry(width, height),
         new MeshBasicMaterial({ map: texture, toneMapped: false }),
     );
-    artImage.position.z = .022;
+    artImage.position.z = .018;
     art.add(artImage);
     scene.add(art);
 
-    let angle = initialAngle;
+    let angle = 0;
     let zoom = 1;
+    let stageWidth = 0;
+    let stageHeight = 0;
     function render() {
         const stage = canvas.parentElement;
         if (!stage || !stage.clientWidth || !stage.clientHeight) return;
         const { clientWidth, clientHeight } = stage;
-        renderer.setSize(clientWidth, clientHeight, false);
-        camera.aspect = clientWidth / clientHeight;
+        if (stageWidth !== clientWidth || stageHeight !== clientHeight) {
+            stageWidth = clientWidth;
+            stageHeight = clientHeight;
+            renderer.setSize(stageWidth, stageHeight, false);
+        }
+        camera.aspect = stageWidth / stageHeight;
         camera.zoom = zoom;
         camera.updateProjectionMatrix();
-        const frameWidth = Math.max(3, width + .9);
-        const frameHeight = Math.max(2.5, centreY + height * .65);
+        const frameWidth = Math.max(2.55, width + .58);
+        const frameHeight = Math.max(1.95, centreY + height * .64);
         const span = 2 * Math.tan(camera.fov * Math.PI / 360);
         const distance = Math.max(frameHeight, frameWidth / camera.aspect) / span;
         const yaw = angle * Math.PI / 180;
-        camera.position.set(distance * Math.sin(yaw) - .05, 1.46, distance * Math.cos(yaw));
-        const framingY = Math.max(1.13, centreY - .51);
-        camera.lookAt(-.05, framingY + (centreY - framingY) * Math.min(1, zoom - 1), 0);
+        camera.position.set(distance * Math.sin(yaw), .89, distance * Math.cos(yaw));
+        const framingY = Math.max(.70, centreY * .61);
+        camera.lookAt(0, framingY + (centreY - framingY) * Math.min(1, zoom - 1), 0);
         renderer.render(scene, camera);
     }
 
@@ -196,9 +171,8 @@ export function createArtworkRoom(
             scene.traverse(object => {
                 if (object instanceof Mesh) object.geometry.dispose();
             });
-            for (const material of [...Object.values(materials), ...boards, artImage.material]) material.dispose();
-            texture.dispose();
-            woodGrain?.dispose();
+            for (const surface of [...Object.values(materials), artImage.material]) surface.dispose();
+            for (const map of [plaster, walnut, oak, texture]) map?.dispose();
             daylight.shadow.dispose();
             renderer.dispose();
             renderer.forceContextLoss();

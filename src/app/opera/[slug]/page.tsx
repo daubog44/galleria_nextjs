@@ -1,35 +1,16 @@
-import { cache } from 'react';
 import { notFound, permanentRedirect } from 'next/navigation';
-import type { Metadata } from 'next';
-import { getPainting } from '@/app/actions';
 import PaintingDetail from '@/components/PaintingDetail';
 import { JsonLd } from '@/components/JsonLd';
 import { db } from '@/db';
 import { paintings } from '@/db/schema';
 import { paintingPath } from '@/lib/public-paths';
-import { paintingDisplayTitle, paintingSearchTitle } from '@/lib/painting-title';
-import { artworkMeasurements, artworkStatus } from '@/lib/painting-commerce';
-import { absoluteUrl, ARTIST_NAME, pageMetadata, paintingDescription, publicImageUrl } from '@/lib/seo';
+import { paintingDisplayTitle } from '@/lib/painting-title';
+import { artworkMeasurements } from '@/lib/painting-commerce';
+import { absoluteUrl, ARTIST_NAME, paintingDescription, publicImageUrl } from '@/lib/seo';
 
-const getPublicPainting = cache(getPainting);
+import { getPublicPainting, paintingMetadata } from '@/lib/painting-seo';
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-    const { slug } = await params;
-    const painting = await getPublicPainting(slug);
-    if (!painting) return {};
-    const status = artworkStatus(painting);
-    const description = painting.seoDescription?.trim() || paintingDescription(painting) || 'Dipinto di Gianmario Ferrari nella Galleria Gianmi.';
-    const availability = status === 'available' ? ' Opera disponibile. Contatta direttamente l’artista per acquistarla.'
-        : status === 'commission' ? ' Per una commissione, contatta direttamente l’artista.' : '';
-
-    return pageMetadata({
-        path: paintingPath(painting),
-        title: paintingSearchTitle(painting),
-        description: description + availability,
-        image: painting.imageUrl,
-        imageAlt: painting.seoAltText?.trim() || paintingDisplayTitle(painting),
-    });
-}
+export const generateMetadata = paintingMetadata;
 
 export async function generateStaticParams() {
     const allPaintings = await db.select({ id: paintings.id, slug: paintings.slug }).from(paintings);

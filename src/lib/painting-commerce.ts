@@ -34,9 +34,12 @@ export function artworkInquiryMessage(title: string, url: string, dimensions?: s
     return `${request}\n\n${url}`;
 }
 
-export function studioVisitMessage(title?: string, url?: string) {
-    const interest = title ? ` per vedere l’opera «${title}»` : '';
-    return `Buongiorno Gianmi, vorrei concordare una visita in studio a Borghetto Lodigiano${interest}. Quando sarebbe possibile?${url ? `\n\n${url}` : ''}`;
+export type StudioVisitArtwork = { title: string; url: string; dimensions?: string };
+
+export function studioVisitMessage(artwork?: StudioVisitArtwork) {
+    const dimensions = artwork?.dimensions ? ` (${artwork.dimensions})` : '';
+    const interest = artwork ? ` per vedere l’opera «${artwork.title}»${dimensions}` : '';
+    return `Buongiorno Gianmi, vorrei concordare una visita in studio a Borghetto Lodigiano${interest}. Quando sarebbe possibile?${artwork ? `\n\n${artwork.url}` : ''}`;
 }
 
 export function contactEmailHref(email: string) {

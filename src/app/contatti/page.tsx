@@ -132,7 +132,10 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
                         ))}
                     </ul>
                     <div className="gallery-purchase-actions mt-6">
-                        <a href={studioVisitHref(studio, artwork ? artworkTitle : undefined, artwork ? absoluteUrl(artworkPath) : undefined)}
+                        <a href={studioVisitHref(studio, artwork ? {
+                            title: artworkTitle, url: absoluteUrl(artworkPath),
+                            dimensions: measurements ? formatArtworkMeasurements(measurements) : undefined,
+                        } : undefined)}
                             className="gallery-text-link" target={studio.whatsapp ? '_blank' : undefined}
                             rel={studio.whatsapp ? 'noopener noreferrer' : undefined} data-umami-event="visita-studio">
                             <CalendarDays aria-hidden="true" size={17} /> Prenota una visita in studio

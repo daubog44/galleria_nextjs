@@ -1,7 +1,7 @@
 'use client';
 
 import { getImageProps } from 'next/image';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import GalleryWall from './GalleryWall';
 import { galleryImageSizes, type GalleryPage, type GalleryPainting } from '@/lib/gallery-page';
@@ -36,19 +36,10 @@ export default function Gallery({ initialPaintings, initialHasMore }: GalleryPro
     const [isLoading, setIsLoading] = useState(false);
     const [loadError, setLoadError] = useState(false);
     const wall = useRef<HTMLUListElement>(null);
-    const firstNewArtwork = useRef<number | null>(null);
+    const [announcement, setAnnouncement] = useState('');
     const loadMore = useRef<HTMLButtonElement>(null);
     const loading = useRef(false);
     const preparedPage = useRef<{ page: number; result: Promise<GalleryPage | null> } | null>(null);
-
-    useEffect(() => {
-        const index = firstNewArtwork.current;
-        if (index === null || paintings.length <= index) return;
-        firstNewArtwork.current = null;
-        if (document.activeElement === loadMore.current || document.activeElement === document.body) {
-            wall.current?.children.item(index)?.querySelector('a')?.focus();
-        }
-    }, [paintings.length]);
 
     const preparePage = useCallback((nextPage: number, warmImages: boolean) => {
         if (preparedPage.current?.page === nextPage) return preparedPage.current.result;
@@ -81,10 +72,15 @@ export default function Gallery({ initialPaintings, initialHasMore }: GalleryPro
         return () => observer.disconnect();
     }, [hasMore, isLoading, loadError, page, preparePage]);
 
-    const loadMorePaintings = async () => {
+    const loadMorePaintings = async (event: MouseEvent<HTMLButtonElement>) => {
         if (loading.current) return;
+        const fromKeyboard = event.detail === 0;
+        const button = event.currentTarget;
+        const pageStyle = document.body.style;
+        let previousAnchor: string | undefined;
         loading.current = true;
         setIsLoading(true);
+        setAnnouncement('Caricamento delle opere…');
         setLoadError(false);
         try {
             const nextPage = page + 1;
@@ -97,7 +93,10 @@ export default function Gallery({ initialPaintings, initialHasMore }: GalleryPro
 
             const existing = new Set(paintings.map(painting => painting.id));
             const newItems = next.data.filter(painting => !existing.has(painting.id));
-            if (newItems.length) firstNewArtwork.current = paintings.length;
+            // The controls and footer move down during each batch. Keep the viewport on the existing works.
+            if (!fromKeyboard && document.activeElement === button) button.blur();
+            previousAnchor = pageStyle.overflowAnchor;
+            pageStyle.overflowAnchor = 'none';
             for (let offset = 0; offset < newItems.length; offset += 3) {
                 if (offset > 0) await nextPaint();
                 const batch = newItems.slice(offset, offset + 3);
@@ -105,9 +104,15 @@ export default function Gallery({ initialPaintings, initialHasMore }: GalleryPro
             }
             setPage(nextPage);
             setHasMore(next.hasMore);
+            await nextPaint();
+            if (fromKeyboard && newItems.length && (!button.isConnected || document.activeElement === button)) {
+                wall.current?.children.item(paintings.length)?.querySelector('a')?.focus({ preventScroll: true });
+            }
+            setAnnouncement(newItems.length ? `${newItems.length} nuove opere caricate.` : 'Tutte le opere sono già visibili.');
         } catch {
             setLoadError(true);
         } finally {
+            if (previousAnchor !== undefined) pageStyle.overflowAnchor = previousAnchor;
             loading.current = false;
             setIsLoading(false);
         }
@@ -119,12 +124,12 @@ export default function Gallery({ initialPaintings, initialHasMore }: GalleryPro
 
             {initialHasMore && (
                 <div className="gallery-actions">
-                    <span className="sr-only" role="status">{isLoading ? 'Caricamento delle opere…' : ''}</span>
+                    <span className="sr-only" role="status">{loadError ? '' : announcement}</span>
                     {loadError && <p role="status">Caricamento interrotto.</p>}
                     <div>
                         {hasMore && (
                             <button ref={loadMore} className="gallery-primary-link" type="button" aria-controls="gallery-works"
-                                onClick={loadMorePaintings} disabled={isLoading}>
+                                onClick={loadMorePaintings} aria-disabled={isLoading}>
                                 {isLoading ? 'Caricamento…' : loadError ? 'Riprova' : 'Carica altre opere'}
                             </button>
                         )}

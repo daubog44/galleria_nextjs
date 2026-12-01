@@ -280,7 +280,7 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
   gap: .25rem 1.25rem;
 }
 
-.gallery-actions button:disabled {
+.gallery-actions button[aria-disabled="true"] {
   opacity: .6;
 }
 
@@ -484,17 +484,21 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
   align-items: center;
   justify-content: center;
   gap: .45rem;
-  padding-inline: .55rem;
+  min-width: 7rem;
+  padding-inline: .75rem;
   color: var(--gallery-accent);
   font-size: .92rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-.artwork-view-switch button:is(:hover, [aria-pressed="true"]) {
+.artwork-view-switch button:hover {
   background: var(--gallery-surface);
-  text-decoration: underline;
-  text-underline-offset: .26em;
+}
+
+.artwork-view-switch button[aria-pressed="true"] {
+  color: var(--gallery-paper);
+  background: var(--gallery-ink);
 }
 
 .artwork-room-preview {
@@ -527,18 +531,21 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
 }
 
-.artwork-room-loading {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  font-size: .85rem;
+.artwork-room-viewport canvas:active {
+  cursor: grabbing;
+}
+
+.artwork-room-viewport[data-ready="false"] canvas {
+  visibility: hidden;
 }
 
 .artwork-interior-viewport {
+  position: absolute;
+  inset: 0;
   display: grid;
   align-items: center;
   justify-items: center;
@@ -574,9 +581,10 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
   font-size: .83rem;
 }
 
-.artwork-interior-caption {
-  padding-block: .7rem;
-  text-wrap: pretty;
+.artwork-scene-controls {
+  min-height: 3.1rem;
+  justify-content: flex-start;
+  column-gap: clamp(.55rem, 2vw, 1.5rem);
 }
 
 .artwork-photo-controls {
@@ -610,7 +618,9 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
 }
 
 .artwork-room-scale {
+  margin-inline-start: auto;
   padding-block: .45rem;
+  text-wrap: pretty;
 }
 
 .artwork-room-angle {
@@ -629,13 +639,6 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
 
 .artwork-room-angle input:focus-visible {
   outline-offset: 0;
-}
-
-.artwork-room-message {
-  padding: .5rem .85rem;
-  color: var(--gallery-muted);
-  background: var(--gallery-paper);
-  font-size: .8rem;
 }
 
 .artwork-details {
@@ -699,7 +702,22 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
 }
 
 .artwork-original {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.1rem;
   margin-block-start: .45rem;
+}
+
+.artwork-original button {
+  cursor: pointer;
+}
+
+.artwork-copy-fallback {
+  display: block;
+  width: min(100%, 22rem);
+  padding: .35rem .55rem;
+  border: 1px solid var(--gallery-rule);
+  font-size: .85rem;
 }
 
 .artwork-actions {
@@ -734,23 +752,6 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
 }
 
 @media (max-width: 47.99rem) {
-  .artwork-view .artwork-stage--interior {
-    height: auto;
-  }
-
-  .artwork-stage--interior .artwork-room-preview {
-    position: relative;
-    grid-template-rows: auto auto;
-  }
-
-  .artwork-interior-viewport {
-    container-type: normal;
-  }
-
-  .artwork-interior-photo {
-    width: 100%;
-  }
-
   .artwork-view--page .artwork-details {
     padding-inline: var(--gallery-gutter);
   }
@@ -763,8 +764,9 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
     width: 100%;
   }
 
-  .artwork-room-controls:not(.artwork-photo-controls) .artwork-room-scale {
+  .artwork-scene-controls .artwork-room-scale {
     flex-basis: 100%;
+    margin-inline-start: 0;
     padding-top: 0;
   }
 }

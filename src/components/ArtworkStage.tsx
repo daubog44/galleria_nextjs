@@ -1,13 +1,14 @@
 'use client';
 
-import { Box, Image as ImageIcon, Minus, Plus, Sofa } from 'lucide-react';
+import { Box, Image as ImageIcon, Minus, Plus } from 'lucide-react';
 import Image from 'next/image';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import type { createArtworkRoom } from './artwork-room';
 
 type ArtworkRoom = ReturnType<typeof createArtworkRoom>;
 type Dimensions = { width: number; height: number };
-const initialAngle = 12;
+const backdrop = '/studio-preview.webp';
+const maxAngle = 24;
 const maxZoom = 3;
 const zoomStep = .5;
 
@@ -70,18 +71,39 @@ function PhotoPreview({ children }: { children: ReactNode }) {
     );
 }
 
-function RoomPreview({
-    textureUrl, dimensions, title, onUnavailable,
-}: {
+function StillInterior({ textureUrl, dimensions, title }: {
     textureUrl: string;
     dimensions: Dimensions | null;
     title: string;
-    onUnavailable: () => void;
+}) {
+    const scale = dimensions && dimensions.width <= 170 && dimensions.height <= 120 ? dimensions : null;
+    return (
+        <div className="artwork-interior-viewport">
+            <div className="artwork-interior-photo">
+                <Image src={backdrop} alt="" fill unoptimized className="object-contain" />
+                <div className="artwork-interior-work" style={scale ? {
+                    width: `${scale.width * .78 / 1.8}%`,
+                    height: `${scale.height * .78 / (1.8 * .75)}%`,
+                } : undefined}>
+                    <Image src={textureUrl} alt={`«${title}» in un interno simulato`} fill unoptimized className="object-contain" />
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function RoomPreview({ textureUrl, dimensions, title }: {
+    textureUrl: string;
+    dimensions: Dimensions | null;
+    title: string;
 }) {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const roomRef = useRef<ArtworkRoom | null>(null);
-    const [ready, setReady] = useState(false);
+    const drag = useRef<{ id: number; x: number; angle: number } | null>(null);
+    const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
     const [zoom, setZoom] = useState(1);
+    const [angle, setAngle] = useState(0);
+    const hint = useId();
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -91,18 +113,21 @@ function RoomPreview({
         const image = new window.Image();
         image.crossOrigin = 'anonymous';
         image.src = textureUrl;
+        const interior = new window.Image();
+        interior.src = backdrop;
+
         const onContextLost = (event: Event) => {
             event.preventDefault();
-            onUnavailable();
+            setStatus('fallback');
         };
         canvas.addEventListener('webglcontextlost', onContextLost);
 
-        void Promise.all([import('./artwork-room'), image.decode()]).then(([engine]) => {
+        void Promise.all([import('./artwork-room'), image.decode(), interior.decode()]).then(([engine]) => {
             if (disposed) return;
-            roomRef.current = engine.createArtworkRoom(canvas, image, dimensions, initialAngle);
-            setReady(true);
+            roomRef.current = engine.createArtworkRoom(canvas, image, interior, dimensions);
+            setStatus('ready');
         }).catch(() => {
-            if (!disposed) onUnavailable();
+            if (!disposed) setStatus('fallback');
         });
 
         return () => {
@@ -111,110 +136,91 @@ function RoomPreview({
             roomRef.current?.dispose();
             roomRef.current = null;
         };
-    }, [textureUrl, dimensions, onUnavailable]);
+    }, [textureUrl, dimensions]);
 
+    function changeAngle(value: number) {
+        const next = Math.max(-maxAngle, Math.min(maxAngle, Math.round(value)));
+        roomRef.current?.setAngle(next);
+        setAngle(next);
+    }
+
+    function startDrag(event: PointerEvent<HTMLCanvasElement>) {
+        if (status !== 'ready' || event.button !== 0 || !event.isPrimary) return;
+        drag.current = { id: event.pointerId, x: event.clientX, angle };
+        event.currentTarget.setPointerCapture(event.pointerId);
+    }
+
+    function moveDrag(event: PointerEvent<HTMLCanvasElement>) {
+        const start = drag.current;
+        if (start?.id === event.pointerId) changeAngle(start.angle - (event.clientX - start.x) / 5);
+    }
+
+    const ready = status === 'ready';
     return (
         <div className="artwork-room-preview">
-            <div className="artwork-room-viewport">
+            <div className="artwork-room-viewport" data-ready={ready}>
+                {!ready && <StillInterior textureUrl={textureUrl} dimensions={dimensions} title={title} />}
                 <canvas
                     ref={canvasRef}
                     role="img"
-                    aria-label={`Anteprima di «${title}» appeso alla parete sopra una madia`}
+                    aria-hidden={!ready}
+                    aria-label={`«${title}» appeso alla parete sopra una madia in noce`}
+                    aria-describedby={ready ? hint : undefined}
+                    onPointerDown={startDrag}
+                    onPointerMove={moveDrag}
+                    onLostPointerCapture={() => { drag.current = null; }}
                 />
-                {!ready && <p className="artwork-room-loading" role="status">Caricamento dell’anteprima 3D…</p>}
             </div>
-            <div className="artwork-room-controls">
-                <label className="artwork-room-angle">
-                    Angolazione
-                    <input
-                        type="range"
-                        aria-label="Angolazione in gradi"
-                        min={-28}
-                        max={28}
-                        defaultValue={initialAngle}
-                        disabled={!ready}
-                        onChange={event => roomRef.current?.setAngle(event.currentTarget.valueAsNumber)}
-                    />
-                </label>
-                <ZoomControls value={zoom} disabled={!ready} onChange={value => {
-                    roomRef.current?.setZoom(value);
-                    setZoom(value);
-                }} />
-                <p className="artwork-room-scale">{dimensions
-                    ? `Misure di catalogo · ${dimensions.width} × ${dimensions.height} cm`
-                    : 'Dimensioni indicative'}</p>
+            <div className="artwork-room-controls artwork-scene-controls">
+                {ready && (
+                    <>
+                        <label className="artwork-room-angle">
+                            Angolo
+                            <input type="range" aria-label="Angolazione in gradi" min={-maxAngle} max={maxAngle} value={angle}
+                                onChange={event => changeAngle(event.currentTarget.valueAsNumber)} />
+                        </label>
+                        <ZoomControls value={zoom} onChange={value => {
+                            roomRef.current?.setZoom(value);
+                            setZoom(value);
+                        }} />
+                    </>
+                )}
+                <p className="artwork-room-scale" id={hint}>
+                    {ready && <span>Trascina per ruotare · </span>}
+                    {status === 'fallback' && <span>Anteprima fissa · </span>}
+                    {dimensions ? `Misure di catalogo · ${dimensions.width} × ${dimensions.height} cm` : 'Proporzioni indicative'}
+                </p>
+                {status === 'loading' && <p className="sr-only" role="status">Caricamento della vista 3D…</p>}
             </div>
         </div>
     );
 }
 
-export default function ArtworkStage({
-    imageUrl, textureUrl, dimensions, title, paintingId, children,
-}: {
-    imageUrl: string;
+export default function ArtworkStage({ textureUrl, dimensions, title, paintingId, children }: {
     textureUrl: string;
     dimensions: Dimensions | null;
     title: string;
     paintingId: number;
     children: ReactNode;
 }) {
-    const [view, setView] = useState<'photo' | 'interior' | '3d'>('photo');
-    const [unavailable, setUnavailable] = useState(false);
-    const scale = dimensions && dimensions.width <= 170 && dimensions.height <= 120 ? dimensions : null;
-
-    function showView(next: typeof view) {
-        setUnavailable(false);
-        setView(next);
-    }
-
-    const showFallback = useCallback(() => {
-        setView('photo');
-        setUnavailable(true);
-    }, []);
+    const [view, setView] = useState<'photo' | '3d'>('photo');
+    const viewport = useId();
 
     return (
-        <div className={view === 'interior' ? 'artwork-stage artwork-stage--interior' : 'artwork-stage'}>
+        <div className="artwork-stage">
             <div className="artwork-view-switch" role="group" aria-label="Visualizzazione dell’opera">
-                <button type="button" aria-pressed={view === 'photo'} onClick={() => showView('photo')}>
+                <button type="button" aria-pressed={view === 'photo'} aria-controls={viewport} onClick={() => setView('photo')}>
                     <ImageIcon aria-hidden="true" size={17} /> Foto
                 </button>
-                <button type="button" aria-pressed={view === 'interior'} onClick={() => showView('interior')}>
-                    <Sofa aria-hidden="true" size={17} /> Ambientata
-                </button>
-                <button
-                    type="button"
-                    aria-label="In un interno 3D"
-                    aria-pressed={view === '3d'}
-                    onClick={() => showView('3d')}
-                    data-umami-event="anteprima-3d"
-                    data-umami-event-opera={paintingId}
-                >
+                <button type="button" aria-pressed={view === '3d'} aria-controls={viewport} onClick={() => setView('3d')}
+                    data-umami-event="anteprima-3d" data-umami-event-opera={paintingId}>
                     <Box aria-hidden="true" size={17} /> Vista 3D
                 </button>
             </div>
-            <div className="artwork-visual">
-                {view === '3d' ? (
-                    <RoomPreview textureUrl={textureUrl} dimensions={dimensions} title={title} onUnavailable={showFallback} />
-                ) : view === 'interior' ? (
-                    <figure className="artwork-room-preview">
-                        <div className="artwork-interior-viewport">
-                            <div className="artwork-interior-photo">
-                                <Image src="/studio-preview.webp" alt="" fill sizes="(max-width: 800px) 100vw, 65vw" className="object-contain" />
-                                <div className="artwork-interior-work" style={scale ? {
-                                    width: `${scale.width * .78 / 1.8}%`,
-                                    height: `${scale.height * .78 / (1.8 * .75)}%`,
-                                } : undefined}>
-                                    <Image src={imageUrl} alt={`«${title}» in un interno simulato`} fill sizes="(max-width: 800px) 36vw, 30vw" className="object-contain" />
-                                </div>
-                            </div>
-                        </div>
-                        <figcaption className="artwork-room-controls artwork-interior-caption">
-                            Interno simulato · {scale ? 'Proporzioni basate sulle misure di catalogo' : 'Proporzioni indicative'}
-                        </figcaption>
-                    </figure>
-                ) : <PhotoPreview>{children}</PhotoPreview>}
+            <div className="artwork-visual" id={viewport}>
+                {view === '3d' ? <RoomPreview textureUrl={textureUrl} dimensions={dimensions} title={title} />
+                    : <PhotoPreview>{children}</PhotoPreview>}
             </div>
-            {unavailable && <p className="artwork-room-message" role="status">Anteprima 3D non disponibile. Puoi continuare a vedere la foto dell’opera.</p>}
         </div>
     );
 }
