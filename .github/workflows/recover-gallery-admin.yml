@@ -1,0 +1,47 @@
+name: Gallery admin recovery preflight
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths: ['.github/workflows/recover-gallery-admin.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    if: github.repository == 'daubog44/galleria_nextjs' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/recover-gallery-admin-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the existing VPS connection without changing data
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.HOST_IP }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$DEPLOY_HOST" = "80.211.131.59"
+          test -n "$SSH_PRIVATE_KEY"
+          key_file=$(mktemp)
+          known_hosts_file=$(mktemp)
+          trap 'rm -f "$key_file" "$known_hosts_file"' EXIT
+          chmod 600 "$key_file" "$known_hosts_file"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          printf '%s\n' '80.211.131.59 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBAineGVUgJCfLN3jpCleEMP6/zoSZUz4K96HD4hFLh1' > "$known_hosts_file"
+          ssh -i "$key_file" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts_file" -o ConnectTimeout=15 root@80.211.131.59 'bash -se' <<'REMOTE'
+          set -euo pipefail
+          test "$(hostname)" = "galleria"
+          docker ps --format '{{.Names}} {{.Status}}'
+          docker exec -i app node --input-type=commonjs <<'NODE'
+          const postgres = require('postgres');
+          const sql = postgres(process.env.DATABASE_URL, {max:1, connect_timeout:10});
+          (async () => {
+            try {
+              const db = await sql.unsafe('select current_database() as name');
+              if(db[0].name !== 'galleria') throw new Error('Unexpected database');
+              const admin = await sql.unsafe('select count(*)::int as n from users where username = $1', ['admin']);
+              const paintings = await sql.unsafe('select count(*)::int as n from paintings');
+              if(admin[0].n !== 1) throw new Error('Expected exactly one admin');
+              console.log('GALLERY_RECOVERY_DIAGNOSTIC ' + JSON.stringify({database:db[0].name,adminCount:admin[0].n,paintingsCount:paintings[0].n,bcryptAvailable:typeof require('bcryptjs').hash === 'function'}));
+            } finally { await sql.end(); }
+          })().catch(e => { console.error('Preflight failed', e.code || e.name); process.exitCode = 1; });
+          NODE
+          REMOTE
