@@ -7,7 +7,6 @@ import Footer from "@/components/Footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import Script from "next/script";
 import BackToTop from "@/components/BackToTop";
-import { Toaster } from 'sonner';
 import InstallPrompt from '@/components/InstallPrompt';
 import { artistIdentity, SITE_NAME } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
@@ -56,13 +55,12 @@ export default async function RootLayout({
                     <Footer />
                     <BackToTop />
                     <InstallPrompt siteTitle={setting.navbarTitle || undefined} />
-                    <Toaster richColors position="top-center" />
                 </ThemeProvider>
                 {process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL && process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID && (
                     <Script
                         src={process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL}
                         data-website-id={process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID}
-                        strategy="afterInteractive"
+                        strategy="lazyOnload"
                     />
                 )}
             </body>

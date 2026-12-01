@@ -4,7 +4,7 @@ import { getImageProps } from 'next/image';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
 import GalleryWall from './GalleryWall';
-import { galleryImageSizes, type GalleryPage, type GalleryPainting } from '@/lib/gallery-page';
+import { galleryImageQuality, galleryImageSizes, type GalleryPage, type GalleryPainting } from '@/lib/gallery-page';
 
 interface GalleryProps {
     initialPaintings: GalleryPainting[];
@@ -14,7 +14,7 @@ interface GalleryProps {
 function warmGalleryImages(paintings: GalleryPainting[]) {
     const count = window.matchMedia('(min-width: 64rem)').matches ? 3 : 2;
     for (const painting of paintings.slice(0, count)) {
-        const { props } = getImageProps({ src: painting.imageUrl, alt: '', fill: true, sizes: galleryImageSizes });
+        const { props } = getImageProps({ src: painting.imageUrl, alt: '', fill: true, sizes: galleryImageSizes, quality: galleryImageQuality });
         const thumbnail = new window.Image();
         thumbnail.fetchPriority = 'low';
         thumbnail.sizes = galleryImageSizes;
@@ -120,7 +120,7 @@ export default function Gallery({ initialPaintings, initialHasMore }: GalleryPro
 
     return (
         <>
-            <GalleryWall paintings={paintings} eager ref={wall} />
+            <GalleryWall paintings={paintings} eager deferThumbnails ref={wall} />
 
             {initialHasMore && (
                 <div className="gallery-actions">

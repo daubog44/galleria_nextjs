@@ -1,4 +1,5 @@
 import AdminSidebar from '@/components/admin/AdminSidebar';
+import { Toaster } from 'sonner';
 
 import { Metadata } from 'next';
 
@@ -16,6 +17,7 @@ export default function AdminLayout({
 }) {
     return (
         <div className="min-h-screen bg-gray-100 dark:bg-neutral-900 flex flex-col md:flex-row">
+            <Toaster richColors position="top-center" />
             <AdminSidebar />
 
             {/* Main Content */}

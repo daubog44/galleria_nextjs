@@ -55,14 +55,12 @@ export default function InstallPrompt({ siteTitle }: InstallPromptProps) {
         };
     }, []);
 
-    // Register basic service worker
     useEffect(() => {
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker
-                .register('/sw.js')
-                .then((registration) => console.log('Scope: ', registration.scope))
-                .catch((err) => console.log('SW Registration failed: ', err));
-        }
+        if (!('serviceWorker' in navigator)) return;
+        const register = () => { void navigator.serviceWorker.register('/sw.js').catch(() => undefined); };
+        if (document.readyState === 'complete') register();
+        else window.addEventListener('load', register, { once: true });
+        return () => window.removeEventListener('load', register);
     }, []);
 
     const handleDismiss = () => {

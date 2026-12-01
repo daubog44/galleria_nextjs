@@ -63,7 +63,7 @@ export default function Navbar({ siteTitle = 'Galleria Ermetica' }: { siteTitle?
     return (
         <nav aria-label="Navigazione principale" className="site-nav sticky top-0 z-40 border-b">
             <div className="gallery-shell flex h-16 items-center justify-between gap-3 md:h-[4.5rem]">
-                <Link href="/" className="min-w-0 font-serif text-[1.7rem] font-semibold leading-none text-balance" onClick={() => setIsOpen(false)}>
+                <Link href="/" prefetch={false} className="min-w-0 font-serif text-[1.7rem] font-semibold leading-none text-balance" onClick={() => setIsOpen(false)}>
                     {titleParts.join(' ')}{lastWord && <> <span className="gallery-nav-brand-accent">{lastWord}</span></>}
                 </Link>
 
