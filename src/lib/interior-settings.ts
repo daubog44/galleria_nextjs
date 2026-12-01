@@ -1,22 +1,36 @@
 export const interiorRooms = {
-    sideboard: 'Parete con madia',
-    living: 'Salotto',
-    studio: 'Studio',
+    sideboard: { name: 'Parete con madia', image: 'madia', width: 3.40, x: .50, hangingLine: .63 },
+    living: { name: 'Salotto', image: 'salotto', width: 3.35, x: .50, hangingLine: .60 },
+    studio: { name: 'Studio', image: 'studio', width: 3.15, x: .55, hangingLine: .64 },
 } as const;
 
 export const interiorPalettes = {
-    walnut: { name: 'Calce e noce', wall: '#e5d6bd', floor: '#e7cdb3', wood: '#a28365', fabric: '#d8c8a9', accent: '#875e49' },
-    natural: { name: 'Gesso e rovere', wall: '#eae6db', floor: '#efdbba', wood: '#c4a372', fabric: '#d9d4c9', accent: '#687666' },
-    sage: { name: 'Salvia e lino', wall: '#a1ac94', floor: '#ddceb7', wood: '#9e7857', fabric: '#e0cfb4', accent: '#34584a' },
-    slate: { name: 'Ardesia e cuoio', wall: '#566371', floor: '#b8a489', wood: '#775740', fabric: '#b98563', accent: '#dbc7a8' },
+    walnut: { name: 'Calce', wall: '#e5d6bd' },
+    natural: { name: 'Gesso', wall: '#f1ede4' },
+    sage: { name: 'Salvia', wall: '#a1ac94' },
+    slate: { name: 'Ardesia', wall: '#566371' },
 } as const;
 
 export type Dimensions = { width: number; height: number };
+export type InteriorRoom = keyof typeof interiorRooms;
 export type InteriorSettings = {
-    room: keyof typeof interiorRooms;
+    room: InteriorRoom;
     palette: keyof typeof interiorPalettes;
     wall: string | null;
-    measurements: Dimensions | null;
 };
 
-export const defaultInterior: InteriorSettings = { room: 'sideboard', palette: 'walnut', wall: null, measurements: null };
+export const defaultInterior: InteriorSettings = { room: 'sideboard', palette: 'walnut', wall: null };
+export const interiorAspect = 4 / 3;
+
+export function roomImage(room: InteriorRoom, wall = false) {
+    return `/interiors/${interiorRooms[room].image}${wall ? '-wall' : ''}.webp`;
+}
+
+export function paintingInRoom(room: InteriorRoom, dimensions: Dimensions | null, photoAspect: number) {
+    const { width: roomWidth, x, hangingLine } = interiorRooms[room];
+    const roomHeight = roomWidth / interiorAspect;
+    const width = dimensions ? dimensions.width / 100 : Math.min(.95, .83 * photoAspect);
+    const height = dimensions ? dimensions.height / 100 : Math.min(.83, .95 / photoAspect);
+    const centre = Math.max(height / roomHeight / 2 + .03, Math.min(.42, hangingLine - height / roomHeight / 2));
+    return { width, height, roomHeight, roomWidth, centre, x };
+}

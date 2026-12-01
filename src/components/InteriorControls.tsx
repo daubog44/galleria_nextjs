@@ -1,76 +1,82 @@
 'use client';
 
-import { useId, type FormEvent } from 'react';
-import { defaultInterior, interiorPalettes, interiorRooms, type Dimensions, type InteriorSettings } from '@/lib/interior-settings';
+import { SlidersHorizontal } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { defaultInterior, interiorPalettes, interiorRooms, type InteriorSettings } from '@/lib/interior-settings';
 
-export default function InteriorControls({ settings, dimensions, disabled, onChange }: {
+export default function InteriorControls({ settings, disabled, angle, maxAngle, onChange, onAngleChange }: {
     settings: InteriorSettings;
-    dimensions: Dimensions | null;
     disabled: boolean;
+    angle: number;
+    maxAngle: number;
     onChange: (settings: InteriorSettings) => void;
+    onAngleChange: (angle: number) => void;
 }) {
     const id = useId();
-    const palette = interiorPalettes[settings.palette];
-    const colour = settings.wall || palette.wall;
+    const [open, setOpen] = useState(false);
+    const trigger = useRef<HTMLButtonElement>(null);
+    const controls = useRef<HTMLDivElement>(null);
+    const colour = settings.wall || interiorPalettes[settings.palette].wall;
 
-    function applyMeasurements(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        const form = new FormData(event.currentTarget);
-        const width = Number(form.get('width'));
-        const height = Number(form.get('height'));
-        if (width >= 1 && width <= 300 && height >= 1 && height <= 300) {
-            onChange({ ...settings, measurements: { width, height } });
+    function choose(next: InteriorSettings) {
+        onChange(next);
+        if (window.matchMedia('(max-width: 48rem) and (pointer: coarse)').matches) {
+            setOpen(false);
+            trigger.current?.focus();
         }
     }
 
+    useEffect(() => {
+        if (!open) return;
+        function closeOutside(event: PointerEvent) {
+            if (event.target instanceof Node && !controls.current?.contains(event.target)) setOpen(false);
+        }
+        document.addEventListener('pointerdown', closeOutside);
+        return () => document.removeEventListener('pointerdown', closeOutside);
+    }, [open]);
+
     return (
-        <section className="interior-options" aria-labelledby={id}>
-            <div className="interior-heading">
-                <h3 id={id}>Allestimento</h3>
-                <button type="button" className="gallery-text-link" disabled={disabled || settings === defaultInterior}
-                    onClick={() => onChange(defaultInterior)}>Ripristina</button>
+        <div className="interior-control" ref={controls} onKeyDown={event => {
+            if (event.key !== 'Escape' || !open) return;
+            event.stopPropagation();
+            setOpen(false);
+            trigger.current?.focus();
+        }}>
+            <button type="button" className="interior-trigger" ref={trigger} aria-expanded={open && !disabled}
+                aria-controls={id} disabled={disabled} onClick={() => setOpen(!open)}>
+                <SlidersHorizontal aria-hidden="true" size={17} /> Allestimento
+            </button>
+            <div className="interior-options" id={id} hidden={!open || disabled}>
+                <label className="interior-field">
+                    <span>Ambiente</span>
+                    <select aria-label="Ambiente" value={settings.room} onChange={event => choose({ ...settings, room: event.target.value as InteriorSettings['room'] })}>
+                        {Object.entries(interiorRooms).map(([key, room]) => <option key={key} value={key}>{room.name}</option>)}
+                    </select>
+                </label>
+                <fieldset className="interior-swatches">
+                    <legend>Palette parete</legend>
+                    <div className="interior-swatches-row">
+                        {Object.entries(interiorPalettes).map(([key, option]) => (
+                            <button key={key} type="button" aria-label={option.name} title={option.name}
+                                aria-pressed={!settings.wall && settings.palette === key}
+                                onClick={() => choose({ ...settings, palette: key as InteriorSettings['palette'], wall: null })}>
+                                <span style={{ backgroundColor: option.wall }} />
+                            </button>
+                        ))}
+                        <input type="color" aria-label="Colore parete personalizzato" title="Colore parete personalizzato"
+                            value={colour} onChange={event => onChange({ ...settings, wall: event.target.value })} />
+                    </div>
+                </fieldset>
+                <div className="interior-options-footer">
+                    <label className="artwork-room-angle">
+                        Angolo
+                        <input type="range" aria-label="Angolazione in gradi" min={-maxAngle} max={maxAngle} value={angle}
+                            onChange={event => onAngleChange(event.currentTarget.valueAsNumber)} />
+                    </label>
+                    <button type="button" className="gallery-text-link" disabled={settings === defaultInterior && angle === 0}
+                        onClick={() => { onChange(defaultInterior); onAngleChange(0); }}>Ripristina</button>
+                </div>
             </div>
-            <fieldset className="interior-fields" disabled={disabled} aria-label="Ambiente e colori">
-                <div className="interior-field">
-                    <label htmlFor={`${id}-room`}>Ambiente</label>
-                    <select id={`${id}-room`} value={settings.room} onChange={event => onChange({ ...settings, room: event.target.value as InteriorSettings['room'] })}>
-                        {Object.entries(interiorRooms).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
-                    </select>
-                </div>
-                <div className="interior-field">
-                    <label htmlFor={`${id}-palette`}>Palette</label>
-                    <select id={`${id}-palette`} value={settings.palette} onChange={event => onChange({ ...settings, palette: event.target.value as InteriorSettings['palette'], wall: null })}>
-                        {Object.entries(interiorPalettes).map(([key, option]) => <option key={key} value={key}>{option.name}</option>)}
-                    </select>
-                </div>
-                <div className="interior-field">
-                    <label htmlFor={`${id}-wall`}>Colore parete</label>
-                    <span className="interior-colour-control">
-                        <input id={`${id}-wall`} type="color" value={colour} onChange={event => onChange({ ...settings, wall: event.target.value })} />
-                        <span aria-hidden="true">{colour.toUpperCase()}</span>
-                    </span>
-                </div>
-            </fieldset>
-            {!dimensions && (
-                <details className="interior-measurements">
-                    <summary>Misure per l’anteprima</summary>
-                    <form onSubmit={applyMeasurements}>
-                        <fieldset className="interior-fields" disabled={disabled} aria-label="Misure del quadro">
-                            <label className="interior-field">
-                                <span>Larghezza (cm)</span>
-                                <input name="width" type="number" min={1} max={300} step="any"
-                                    key={settings.measurements?.width || 'width'} defaultValue={settings.measurements?.width} required />
-                            </label>
-                            <label className="interior-field">
-                                <span>Altezza (cm)</span>
-                                <input name="height" type="number" min={1} max={300} step="any"
-                                    key={settings.measurements?.height || 'height'} defaultValue={settings.measurements?.height} required />
-                            </label>
-                            <button type="submit" className="gallery-text-link">Applica misure</button>
-                        </fieldset>
-                    </form>
-                </details>
-            )}
-        </section>
+        </div>
     );
 }

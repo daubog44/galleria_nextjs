@@ -132,8 +132,10 @@ export default function NewPaintingPage() {
                                         type="number"
                                         name="width"
                                         id="width"
-                                        step="0.1"
+                                        inputMode="decimal"
+                                        step="any"
                                         min="0"
+                                        aria-describedby="artwork-size-hint"
                                         className="block w-full rounded-lg border-gray-300 dark:border-neutral-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:bg-neutral-800 dark:text-white py-3 px-4 transition-colors"
                                         placeholder="0.0"
                                     />
@@ -147,12 +149,17 @@ export default function NewPaintingPage() {
                                         type="number"
                                         name="height"
                                         id="height"
-                                        step="0.1"
+                                        inputMode="decimal"
+                                        step="any"
                                         min="0"
+                                        aria-describedby="artwork-size-hint"
                                         className="block w-full rounded-lg border-gray-300 dark:border-neutral-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:bg-neutral-800 dark:text-white py-3 px-4 transition-colors"
                                         placeholder="0.0"
                                     />
                                 </div>
+                                <p id="artwork-size-hint" className="text-sm text-gray-700 dark:text-gray-300 sm:col-span-3">
+                                    Inserisci entrambe le misure del quadro per mostrarlo in scala nella vista 3D.
+                                </p>
                             </div>
 
                             <div>
