@@ -17,7 +17,9 @@ interface Painting {
     imageSize: { width: number; height: number } | null;
 }
 
-export default function PaintingCard({ painting }: { painting: Painting }) {
+const imageSizes = '(max-width: 639px) 96vw, (max-width: 1023px) 47vw, (max-width: 1400px) 32vw, 440px';
+
+export default function PaintingCard({ painting, eager = false }: { painting: Painting; eager?: boolean }) {
     const title = paintingDisplayTitle(painting);
     const price = publicPaintingPrice(painting.price);
     const status = painting.sold ? 'Venduto' : price === null ? null : formatPaintingPrice(price);
@@ -32,12 +34,14 @@ export default function PaintingCard({ painting }: { painting: Painting }) {
                     alt={painting.seoAltText || title}
                     fill
                     className="object-contain"
-                    sizes="auto, (max-width: 639px) 94vw, (max-width: 1023px) 46vw, (max-width: 1280px) 55vw, 720px"
+                    sizes={eager ? imageSizes : `auto, ${imageSizes}`}
+                    loading={eager ? 'eager' : undefined}
+                    fetchPriority={eager ? 'high' : undefined}
                 />
             </div>
             <div className="gallery-card-caption">
                 <div>
-                    <h3 className="gallery-card-title text-balance">{title}</h3>
+                    <h2 className="gallery-card-title">{title}</h2>
                     {status && <p className="gallery-card-status">{status}</p>}
                 </div>
                 <ArrowUpRight aria-hidden="true" size={19} />
