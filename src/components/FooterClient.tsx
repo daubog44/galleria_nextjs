@@ -3,6 +3,7 @@
 import { contactEmailHref } from '@/lib/painting-commerce';
 
 import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 import { Mail, Phone, Instagram, Facebook, MessageCircle, Twitter, Linkedin, Youtube, Globe } from 'lucide-react';
 
 const ICONS = {
@@ -77,6 +78,7 @@ export default function FooterClient({ settings, links }: { settings: any, links
                 <p className="leading-relaxed">
                     Questo sito utilizza <a href="https://umami.is" target="_blank" rel="noopener noreferrer" className="gallery-accent underline">Umami Analytics</a> per statistiche anonime nel pieno rispetto della privacy (nessuna raccolta di IP, nessuna condivisione dati con terze parti).
                 </p>
+                <Link href="/cookie-policy" className="gallery-text-link">Informativa sui cookie</Link>
             </div>
         </footer>
     );

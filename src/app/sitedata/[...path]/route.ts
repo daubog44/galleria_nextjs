@@ -38,6 +38,7 @@ export async function GET(
         return new NextResponse(new Uint8Array(content), {
             headers: {
                 'Content-Type': contentType,
+                ...(ext === '.md' ? { 'X-Robots-Tag': 'noindex' } : {}),
                 'Cache-Control': key.startsWith('paintings/')
                     ? 'public, max-age=31536000, immutable'
                     : 'public, max-age=3600',

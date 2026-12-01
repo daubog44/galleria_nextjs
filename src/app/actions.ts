@@ -2,7 +2,7 @@
 
 import { db } from "@/db";
 import { paintings } from "@/db/schema";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { getArtworkImageSizes } from '@/lib/painting-images';
 import { siteFileKey } from '@/lib/site-files';
 
@@ -53,6 +53,15 @@ export async function getPaintings(page: number, limit: number) {
         return { data: [], hasMore: false, error: true };
     }
 }
+
+export const getPaintingCount = unstable_cache(
+    async () => {
+        const [result] = await db.select({ total: count() }).from(paintings);
+        return result.total;
+    },
+    ['public-painting-count'],
+    { tags: ['paintings'] },
+);
 
 export const getAvailablePaintings = unstable_cache(
     async (limit: number) => withArtworkImageSizes(await db.select(publicArtworkColumns).from(paintings)
