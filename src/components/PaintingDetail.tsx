@@ -4,19 +4,18 @@ import { ArrowDownLeft, ArrowUpRight, Maximize } from 'lucide-react';
 import type { getPainting } from '@/app/actions';
 import { paintingDescription } from '@/lib/seo';
 import { paintingDisplayTitle } from '@/lib/painting-title';
+import { formatPaintingPrice, publicPaintingPrice } from '@/lib/painting-commerce';
+import { paintingInquiryPath } from '@/lib/public-paths';
 
 interface PaintingDetailProps {
     painting: NonNullable<Awaited<ReturnType<typeof getPainting>>>;
     isModal?: boolean;
 }
 
-const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
-
 export default function PaintingDetail({ painting, isModal = false }: PaintingDetailProps) {
     const title = paintingDisplayTitle(painting);
     const description = paintingDescription(painting);
-    const price = painting.price !== null && Number.isFinite(painting.price) && painting.price >= 0
-        ? euro.format(painting.price) : null;
+    const price = publicPaintingPrice(painting.price);
     const Heading = isModal ? 'h2' : 'h1';
 
     return (
@@ -48,14 +47,14 @@ export default function PaintingDetail({ painting, isModal = false }: PaintingDe
                         <p className="artwork-price">Opera venduta</p>
                     ) : (
                         <>
-                            <p className="artwork-price">{price ?? 'Prezzo su richiesta'}</p>
+                            <p className="artwork-price">{price === null ? 'Prezzo su richiesta' : formatPaintingPrice(price)}</p>
                             {painting.externalLink ? (
-                                <a href={painting.externalLink} target="_blank" rel="noopener noreferrer" className="gallery-primary-link">
+                                <a href={painting.externalLink} target="_blank" rel="noopener noreferrer" className="gallery-primary-link" data-umami-event="acquisto-opera" data-umami-event-opera={painting.id}>
                                     Acquista <ArrowUpRight aria-hidden="true" size={18} />
                                 </a>
                             ) : (
-                                <Link href="/contatti" className="gallery-primary-link">
-                                    Chiedi informazioni <ArrowUpRight aria-hidden="true" size={18} />
+                                <Link href={paintingInquiryPath(painting)} className="gallery-primary-link" data-umami-event="richiesta-opera" data-umami-event-opera={painting.id}>
+                                    Chiedi disponibilità <ArrowUpRight aria-hidden="true" size={18} />
                                 </Link>
                             )}
                         </>

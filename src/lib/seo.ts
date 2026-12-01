@@ -31,15 +31,18 @@ export function publicImageUrl(image?: string | null) {
     }
 }
 
-export function pageMetadata({ path, title, description, image, article }: {
+export function pageMetadata({ path, title, description, image, imageAlt, article }: {
     path: string;
     title: string;
     description: string;
     image?: string | null;
+    imageAlt?: string | null;
     article?: { date?: string | null; author?: string | null };
 }): Metadata {
     const url = absoluteUrl(path);
-    const images = [publicImageUrl(image) || absoluteUrl('/sitedata/autore_foto.jpg')];
+    const imageUrl = publicImageUrl(image);
+    const images = imageUrl && imageAlt ? [{ url: imageUrl, alt: imageAlt }]
+        : [imageUrl || absoluteUrl('/sitedata/autore_foto.jpg')];
 
     return {
         title,

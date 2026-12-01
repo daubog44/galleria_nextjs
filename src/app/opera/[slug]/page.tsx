@@ -8,6 +8,7 @@ import { db } from '@/db';
 import { paintings } from '@/db/schema';
 import { paintingPath } from '@/lib/public-paths';
 import { paintingDisplayTitle, paintingSearchTitle } from '@/lib/painting-title';
+import { publicPaintingPrice } from '@/lib/painting-commerce';
 import { absoluteUrl, ARTIST_NAME, pageMetadata, paintingDescription, publicImageUrl, SITE_NAME } from '@/lib/seo';
 
 const getPublicPainting = cache(getPainting);
@@ -22,6 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         title: paintingSearchTitle(painting),
         description: painting.seoDescription?.trim() || paintingDescription(painting) || "Dipinto di Gianmario Ferrari nella Galleria Gianmi.",
         image: painting.imageUrl,
+        imageAlt: painting.seoAltText?.trim() || paintingDisplayTitle(painting),
     });
 }
 
@@ -51,17 +53,27 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         image,
         url,
         creator: { '@type': 'Person', '@id': absoluteUrl('/biografia#artista'), name: ARTIST_NAME, alternateName: 'Gianmi' },
+        ...(painting.width && painting.height ? { width: `${painting.width} cm`, height: `${painting.height} cm` } : {}),
     };
-    const price = painting.price;
-    const hasVisiblePrice = !painting.sold && price !== null && Number.isFinite(price) && price >= 0;
+    const price = publicPaintingPrice(painting.price);
+    const breadcrumb = {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Galleria', item: absoluteUrl('/') },
+            { '@type': 'ListItem', position: 2, name, item: url },
+        ],
+    };
 
     return (
         <>
             <JsonLd data={artwork} />
-            {hasVisiblePrice && image && <JsonLd data={{
+            <JsonLd data={breadcrumb} />
+            {!painting.sold && price !== null && image && <JsonLd data={{
                 '@context': 'https://schema.org',
                 '@type': 'Product',
                 name,
+                description: artwork.description,
                 image,
                 url,
                 offers: {

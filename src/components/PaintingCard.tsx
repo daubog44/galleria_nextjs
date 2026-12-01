@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { paintingPath } from '@/lib/public-paths';
 import { paintingDisplayTitle } from '@/lib/painting-title';
+import { formatPaintingPrice, publicPaintingPrice } from '@/lib/painting-commerce';
 
 interface Painting {
     id: number;
@@ -15,12 +16,10 @@ interface Painting {
     slug: string | null;
 }
 
-const priceFormat = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
-
 export default function PaintingCard({ painting }: { painting: Painting }) {
     const title = paintingDisplayTitle(painting);
-    const price = painting.price !== null && Number.isFinite(painting.price) && painting.price >= 0
-        ? priceFormat.format(painting.price) : 'Prezzo su richiesta';
+    const price = publicPaintingPrice(painting.price);
+    const status = painting.sold ? 'Venduto' : price === null ? null : formatPaintingPrice(price);
 
     return (
         <Link href={paintingPath(painting)} scroll={false} className="gallery-card">
@@ -33,12 +32,12 @@ export default function PaintingCard({ painting }: { painting: Painting }) {
                     sizes="(max-width: 639px) 92vw, (max-width: 1023px) 45vw, 30vw"
                 />
             </div>
-            <div className="flex items-start justify-between gap-4 pt-3">
+            <div className="gallery-card-caption">
                 <div>
                     <h3 className="gallery-card-title text-balance">{title}</h3>
-                    <p className="gallery-card-status">{painting.sold ? 'Venduto' : price}</p>
+                    {status && <p className="gallery-card-status">{status}</p>}
                 </div>
-                <ArrowUpRight aria-hidden="true" size={20} className="mt-1 shrink-0" />
+                <ArrowUpRight aria-hidden="true" size={19} />
             </div>
         </Link>
     );

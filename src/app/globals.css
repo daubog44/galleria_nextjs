@@ -18,14 +18,14 @@
 
 
 :root.dark {
-  --gallery-paper: #211c18;
-  --gallery-surface: #2a231d;
-  --gallery-frame: #342b22;
-  --gallery-ink: #f8efe2;
-  --gallery-muted: #c9b8a5;
-  --gallery-rule: #574a3d;
-  --gallery-accent: #edbd90;
-  --gallery-overlay: rgb(12 9 7 / .82);
+  --gallery-paper: #151619;
+  --gallery-surface: #1b1c20;
+  --gallery-frame: #202126;
+  --gallery-ink: #f4f4f5;
+  --gallery-muted: #c1c3c9;
+  --gallery-rule: #373941;
+  --gallery-accent: #bdd2ef;
+  --gallery-overlay: rgb(9 10 12 / .84);
 }
 
 @theme inline {
@@ -161,7 +161,6 @@ button.gallery-text-link:enabled {
 .gallery-card-image {
   position: relative;
   overflow: hidden;
-  background: var(--gallery-frame);
 }
 
 .gallery-feature-image {
@@ -169,7 +168,7 @@ button.gallery-text-link:enabled {
 }
 
 .gallery-feature-image img {
-  padding: clamp(.4rem, 1.2vw, 1rem);
+  object-position: center bottom;
 }
 
 .gallery-feature-caption {
@@ -196,11 +195,35 @@ button.gallery-text-link:enabled {
 }
 
 .gallery-card-image {
-  aspect-ratio: 6 / 5;
+  aspect-ratio: 5 / 4;
 }
 
 .gallery-card-image img {
-  padding: .4rem;
+  object-position: center bottom;
+}
+
+.gallery-card-caption {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem;
+  min-height: 3.25rem;
+  padding-block: .8rem;
+  border-bottom: 1px solid var(--gallery-rule);
+}
+
+.gallery-card-caption > svg {
+  flex: none;
+  margin-top: .18rem;
+  color: var(--gallery-accent);
+}
+
+.gallery-catalog-note {
+  max-width: 46ch;
+  margin-top: .5rem;
+  color: var(--gallery-muted);
+  font-size: .9rem;
+  line-height: 1.6;
 }
 
 .gallery-card-title {
@@ -466,6 +489,22 @@ button.gallery-text-link:enabled {
   color: var(--gallery-muted);
   font-size: .9rem;
   overflow-wrap: anywhere;
+}
+
+.gallery-inquiry {
+  display: flex;
+  align-items: center;
+  gap: clamp(.8rem, 3vw, 1.5rem);
+  margin-bottom: 1.5rem;
+  padding-block: .75rem 1.25rem;
+  border-bottom: 1px solid var(--gallery-rule);
+}
+
+.gallery-inquiry-image {
+  position: relative;
+  width: clamp(4rem, 14vw, 8rem);
+  aspect-ratio: 1;
+  flex: none;
 }
 
 .gallery-review {
