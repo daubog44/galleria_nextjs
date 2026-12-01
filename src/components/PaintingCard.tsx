@@ -4,22 +4,9 @@ import { ArrowUpRight } from 'lucide-react';
 import { paintingPath } from '@/lib/public-paths';
 import { paintingDisplayTitle } from '@/lib/painting-title';
 import { formatPaintingPrice, publicPaintingPrice } from '@/lib/painting-commerce';
+import { galleryImageSizes, type GalleryPainting } from '@/lib/gallery-page';
 
-interface Painting {
-    id: number;
-    title: string | null;
-    imageUrl: string;
-    price: number | null;
-    sold: boolean;
-    seoAltText: string | null;
-    seoTitle: string | null;
-    slug: string | null;
-    imageSize: { width: number; height: number } | null;
-}
-
-const imageSizes = '(max-width: 639px) 96vw, (max-width: 1023px) 47vw, (max-width: 1400px) 32vw, 440px';
-
-export default function PaintingCard({ painting, eager = false }: { painting: Painting; eager?: boolean }) {
+export default function PaintingCard({ painting, eager = false }: { painting: GalleryPainting; eager?: boolean }) {
     const title = paintingDisplayTitle(painting);
     const price = publicPaintingPrice(painting.price);
     const status = painting.sold ? 'Venduto' : price === null ? null : formatPaintingPrice(price);
@@ -34,7 +21,7 @@ export default function PaintingCard({ painting, eager = false }: { painting: Pa
                     alt={painting.seoAltText || title}
                     fill
                     className="object-contain"
-                    sizes={eager ? imageSizes : `auto, ${imageSizes}`}
+                    sizes={galleryImageSizes}
                     loading={eager ? 'eager' : undefined}
                     fetchPriority={eager ? 'high' : undefined}
                 />

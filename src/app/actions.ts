@@ -62,7 +62,7 @@ export const getPainting = unstable_cache(
 import { settings, externalLinks } from "@/db/schema";
 
 export const getSettings = unstable_cache(
-    async () => {
+    async (): Promise<Partial<typeof settings.$inferSelect>> => {
         try {
             const res = await db.select().from(settings).limit(1);
             return res[0] || {};

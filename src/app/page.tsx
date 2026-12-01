@@ -2,21 +2,27 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import Gallery from '@/components/Gallery';
 import { JsonLd } from '@/components/JsonLd';
+import { galleryPainting } from '@/lib/gallery-page';
 import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
 import { paintingDisplayTitle } from '@/lib/painting-title';
 import { absoluteUrl, ARTIST_NAME, getPageSeo, pageMetadata, SITE_NAME } from '@/lib/seo';
 import { getPaintings } from './actions';
 
 const localTitle = 'Galleria d’arte online nel Lodigiano | Gianmi';
-const defaultDescription = 'Scopri la galleria d’arte online di Gianmario Ferrari, pittore di Borghetto Lodigiano. Guarda i dipinti e chiedi disponibilità direttamente all’artista.';
+const defaultDescription = 'Dipinti astratti, geometrici e figurativi di Gianmario Ferrari (Gianmi), pittore di Borghetto Lodigiano. Sfoglia le opere e chiedi disponibilità.';
 const legacyTitle = "Gianmario Ferrari (Gianmi) Pittore | Galleria d'Arte Ufficiale";
+const legacyDescription = 'Scopri la pittura ermetica e istintiva di Gianmario Ferrari (Gianmi), artista autodidatta di Borghetto Lodigiano. Esplora la galleria ufficiale delle sue opere più recenti.';
+
+function homeDescription(description?: string | null) {
+    return description && description !== legacyDescription ? description : defaultDescription;
+}
 
 export async function generateMetadata() {
     const [seo, { data }] = await Promise.all([getPageSeo('home'), getPaintings(1, GALLERY_PAGE_SIZE)]);
     return pageMetadata({
         path: '/',
         title: seo?.title && seo.title !== legacyTitle ? seo.title : localTitle,
-        description: seo?.description || defaultDescription,
+        description: homeDescription(seo?.description),
         image: data[0]?.imageUrl,
         imageAlt: data[0] ? data[0].seoAltText || paintingDisplayTitle(data[0]) : undefined,
     });
@@ -32,7 +38,7 @@ export default async function Home() {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
         name: SITE_NAME,
-        description: seo?.description || defaultDescription,
+        description: homeDescription(seo?.description),
         url: absoluteUrl('/'),
         inLanguage: 'it',
         creator: { '@type': 'Person', '@id': absoluteUrl('/biografia#artista'), name: ARTIST_NAME, alternateName: 'Gianmi' },
@@ -47,7 +53,7 @@ export default async function Home() {
                     <p>{introduction}</p>
                 </header>
                 {data.length > 0 && (
-                    <Gallery initialPaintings={data} initialHasMore={hasMore} pageSize={GALLERY_PAGE_SIZE} />
+                    <Gallery initialPaintings={data.map(galleryPainting)} initialHasMore={hasMore} />
                 )}
             </section>
 
@@ -55,9 +61,10 @@ export default async function Home() {
                 <h2 id="lodigiano-title" className="gallery-section-title">Gianmi e il Lodigiano</h2>
                 <div>
                     <p>Galleria Gianmi raccoglie i dipinti di Gianmario Ferrari, nato a Borghetto Lodigiano. Il suo percorso si intreccia con quello delle arti visive nella provincia di Lodi. Nel 2014 ha presentato la mostra <em>Oltre il muro</em> al Cesaris di Casalpusterlengo.</p>
+                    <p className="mt-3">Il catalogo riunisce composizioni geometriche, dipinti astratti e opere figurative. Dalla scheda di un quadro puoi chiedere all’artista prezzo, disponibilità e modalità di consegna.</p>
                     <div className="gallery-local-links">
                         <Link href="/biografia" className="gallery-text-link">Il percorso dell’artista <ArrowUpRight aria-hidden="true" size={17} /></Link>
-                        <Link href="/stile/oltre-il-muro-della-cronaca" className="gallery-text-link">Leggi di «Oltre il muro» <ArrowUpRight aria-hidden="true" size={17} /></Link>
+                        <Link href="/stile#rassegna-stampa" className="gallery-text-link">Mostre e rassegna stampa <ArrowUpRight aria-hidden="true" size={17} /></Link>
                     </div>
                 </div>
             </section>

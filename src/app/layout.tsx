@@ -9,7 +9,9 @@ import Script from "next/script";
 import BackToTop from "@/components/BackToTop";
 import { Toaster } from 'sonner';
 import InstallPrompt from '@/components/InstallPrompt';
-import { SITE_NAME } from '@/lib/seo';
+import { artistIdentity, SITE_NAME } from '@/lib/seo';
+import { JsonLd } from '@/components/JsonLd';
+import { getSettings } from '@/app/actions';
 
 const montserrat = Montserrat({
     subsets: ["latin"],
@@ -32,11 +34,6 @@ export const metadata: Metadata = {
     },
 };
 
-import { db } from "@/db";
-import { settings } from "@/db/schema";
-
-// ... existing imports
-
 export default async function RootLayout({
     children,
     modal,
@@ -44,12 +41,12 @@ export default async function RootLayout({
     children: React.ReactNode;
     modal: React.ReactNode;
 }>) {
-    const currentSettings = await db.select().from(settings).limit(1);
-    const setting = currentSettings[0] || {};
+    const setting = await getSettings();
 
     return (
         <html lang="it" suppressHydrationWarning>
             <body className={`${montserrat.variable} ${cormorant.variable} font-sans antialiased flex flex-col min-h-screen`}>
+                <JsonLd data={{ '@context': 'https://schema.org', ...artistIdentity(setting.email) }} />
                 <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
                     <Navbar siteTitle={setting.navbarTitle || undefined} />
                     <main className="flex-grow">

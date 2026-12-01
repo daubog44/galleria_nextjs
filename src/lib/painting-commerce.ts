@@ -8,8 +8,12 @@ export function formatPaintingPrice(price: number) {
     return euro.format(price);
 }
 
+export function contactEmailHref(email: string) {
+    return `mailto:${encodeURIComponent(email).replace('%40', '@')}`;
+}
+
 export function artworkInquiryEmail(email: string, title: string, message: string) {
-    return `mailto:${email}?subject=${encodeURIComponent(`Informazioni sull’opera ${title}`)}&body=${encodeURIComponent(message)}`;
+    return `${contactEmailHref(email)}?subject=${encodeURIComponent(`Informazioni sull’opera ${title}`)}&body=${encodeURIComponent(message)}`;
 }
 
 export function artworkInquiryWhatsApp(href: string, message: string) {

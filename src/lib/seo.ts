@@ -8,6 +8,26 @@ import { getSiteUrl } from './utils';
 export const SITE_NAME = 'Galleria Gianmi';
 export const ARTIST_NAME = 'Gianmario Ferrari';
 
+export function publicContactEmail(value?: string | null) {
+    const email = value?.trim();
+    return email && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@(?:[a-z0-9-]+\.)+[a-z0-9-]{2,}$/i.test(email) ? email : undefined;
+}
+
+export function artistIdentity(contact?: string | null) {
+    const email = publicContactEmail(contact);
+    return {
+        '@type': 'Person',
+        '@id': absoluteUrl('/biografia#artista'),
+        name: ARTIST_NAME,
+        alternateName: 'Gianmi',
+        url: absoluteUrl('/biografia'),
+        ...(email ? {
+            email,
+            contactPoint: { '@type': 'ContactPoint', email, url: absoluteUrl('/contatti'), availableLanguage: 'it' },
+        } : {}),
+    };
+}
+
 export function paintingDescription(painting: {
     description: string | null;
     seoAltText: string | null;

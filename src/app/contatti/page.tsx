@@ -4,19 +4,25 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowUpRight, Mail, Phone, Instagram, Facebook, MessageCircle, Twitter, Linkedin, Youtube, Globe } from 'lucide-react';
 
-import { absoluteUrl, ARTIST_NAME, getPageSeo, pageMetadata, SITE_NAME } from '@/lib/seo';
+import { absoluteUrl, artistIdentity, getPageSeo, pageMetadata, publicContactEmail, SITE_NAME } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { getSettings, getExternalLinks, getPainting } from "@/app/actions";
-import { artworkInquiryEmail, artworkInquiryWhatsApp } from '@/lib/painting-commerce';
+import { artworkInquiryEmail, artworkInquiryWhatsApp, contactEmailHref } from '@/lib/painting-commerce';
 import { paintingPath } from '@/lib/public-paths';
 import { paintingDisplayTitle } from '@/lib/painting-title';
 
 export async function generateMetadata(): Promise<Metadata> {
-    const seo = await getPageSeo('contact');
+    const [seo, setting] = await Promise.all([getPageSeo('contact'), getSettings()]);
+    const email = publicContactEmail(setting.email);
+    const description = seo?.description && seo.description !== "Contatta direttamente il pittore Gianmario Ferrari (Gianmi). Richiedi informazioni su opere, mostre o commissioni personali. Scopri l'arte istintiva ed ermetica."
+        ? seo.description : 'Scrivi a Gianmario Ferrari (Gianmi) per disponibilità, prezzi e acquisto dei dipinti.';
     return pageMetadata({
         path: '/contatti',
-        title: seo?.title || `Contatti | ${SITE_NAME}`,
-        description: seo?.description || 'Contatta Gianmario Ferrari per informazioni sulle opere e sugli acquisti.',
+        title: seo?.title && seo.title !== 'Contatti Gianmario Ferrari (Gianmi) | Richieste e Opere a Lodi'
+            ? seo.title : `Contatti e acquisto dipinti | ${SITE_NAME}`,
+        description: email && !description.toLowerCase().includes(email.toLowerCase())
+            ? `Email: ${email}. ${description}`
+            : description,
     });
 }
 
@@ -38,14 +44,15 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
     const [setting, links, seo, painting] = await Promise.all([
         getSettings(), getExternalLinks(), getPageSeo('contact'), identifier ? getPainting(identifier) : null,
     ]);
-    const { email, phone }: { email?: string | null; phone?: string | null } = setting;
+    const email = publicContactEmail(setting.email);
+    const { phone } = setting;
     const artwork = painting && !painting.sold ? painting : null;
     const artworkTitle = artwork ? paintingDisplayTitle(artwork) : '';
     const artworkPath = artwork ? paintingPath(artwork) : '';
     const message = artwork ? `Buongiorno, vorrei sapere se l’opera «${artworkTitle}» è disponibile e ricevere informazioni su prezzo e consegna.\n\n${absoluteUrl(artworkPath)}` : '';
 
     const contacts = [
-        ...(email ? [{ href: artwork ? artworkInquiryEmail(email, artworkTitle, message) : `mailto:${email}`, label: 'Email', value: email, Icon: Mail, external: false, channel: 'email' }] : []),
+        ...(email ? [{ href: artwork ? artworkInquiryEmail(email, artworkTitle, message) : contactEmailHref(email), label: 'Email', value: email, Icon: Mail, external: false, channel: 'email' }] : []),
         ...(phone ? [{ href: `tel:${phone}`, label: 'Telefono', value: phone, Icon: Phone, external: false, channel: 'telefono' }] : []),
         ...links.map(link => {
             const whatsappHref = artwork ? artworkInquiryWhatsApp(link.url, message) : null;
@@ -71,10 +78,7 @@ export default async function Contact({ searchParams }: { searchParams: Promise<
         url: absoluteUrl('/contatti'),
         inLanguage: 'it',
         mainEntity: {
-            '@type': 'Person',
-            '@id': absoluteUrl('/biografia#artista'),
-            name: ARTIST_NAME,
-            email,
+            ...artistIdentity(email),
             telephone: phone,
             sameAs: links.map(l => l.url)
         }

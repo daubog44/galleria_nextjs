@@ -9,7 +9,8 @@ import { ArrowRight } from 'lucide-react';
 import { db } from "@/db";
 import { biography } from "@/db/schema";
 
-import { absoluteUrl, ARTIST_NAME, getPageSeo, pageMetadata, SITE_NAME } from '@/lib/seo';
+import { absoluteUrl, artistIdentity, ARTIST_NAME, getPageSeo, pageMetadata, SITE_NAME } from '@/lib/seo';
+import { pressSources } from '@/lib/press-sources';
 import { JsonLd } from '@/components/JsonLd';
 import ReactMarkdown from 'react-markdown';
 
@@ -68,14 +69,16 @@ export default async function Biography() {
         url: absoluteUrl('/biografia'),
         inLanguage: 'it',
         mainEntity: {
-            '@type': 'Person',
-            '@id': absoluteUrl('/biografia#artista'),
-            name: ARTIST_NAME,
-            alternateName: 'Gianmi',
+            ...artistIdentity(),
             birthPlace: { '@type': 'Place', name: 'Borghetto Lodigiano, Lodi, Italia' },
             description: seo?.description || 'Biografia dell\'artista',
             image: absoluteUrl(imageUrl),
-            url: absoluteUrl('/biografia'),
+            subjectOf: pressSources.map(source => ({
+                '@type': 'CreativeWork',
+                name: source.title,
+                url: source.url,
+                publisher: { '@type': 'Organization', name: source.publication },
+            })),
         }
     };
 
@@ -112,6 +115,7 @@ export default async function Biography() {
                                 <ArrowRight aria-hidden="true" size={17} />
                             </Link>
                             <Link href="/#lodigiano" className="gallery-text-link">Gianmi e il Lodigiano</Link>
+                            <Link href="/stile#rassegna-stampa" className="gallery-text-link">Mostre e rassegna stampa</Link>
                         </div>
                     </div>
                 </div>

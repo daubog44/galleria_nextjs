@@ -5,7 +5,9 @@ import { db } from '@/db';
 import { users, settings } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { compare, hash } from 'bcryptjs';
-import { revalidatePath, revalidateTag } from 'next/cache';
+import { revalidatePath, revalidateTag, updateTag } from 'next/cache';
+import { requireAdminSession } from '@/lib/admin-session';
+import { publicContactEmail } from '@/lib/seo';
 
 export type UpdatePasswordState = {
     error?: string;
@@ -69,7 +71,11 @@ export type UpdateContactInfoState = {
 } | undefined;
 
 export async function updateContactInfo(prevState: UpdateContactInfoState, formData: FormData): Promise<UpdateContactInfoState> {
-    const email = formData.get('email') as string;
+    await requireAdminSession();
+    const submittedEmail = formData.get('email');
+    const address = typeof submittedEmail === 'string' ? submittedEmail.trim() : '';
+    const email = publicContactEmail(address) ?? '';
+    if (address && !email) return { error: 'Inserisci un indirizzo email valido.' };
     const phone = formData.get('phone') as string;
     const navbarTitle = formData.get('navbarTitle') as string;
 
@@ -95,8 +101,10 @@ export async function updateContactInfo(prevState: UpdateContactInfoState, formD
                 .where(eq(settings.id, existingSettings[0].id));
         }
 
+        updateTag('settings');
         revalidatePath('/admin/settings');
         revalidatePath('/contatti');
+        revalidatePath('/llms.txt');
         revalidatePath('/', 'layout'); // Revalidate footer and navbar
         return { success: 'Impostazioni aggiornate con successo' };
     } catch (error) {
@@ -105,7 +113,6 @@ export async function updateContactInfo(prevState: UpdateContactInfoState, formD
     }
 }
 
-import { requireAdminSession } from '@/lib/admin-session';
 import { writeSiteFile } from '@/lib/site-files';
 import sharp from 'sharp';
 

@@ -4,6 +4,7 @@ import { cache } from 'react';
 import { getPaintings } from '@/app/actions';
 import GalleryWall from '@/components/GalleryWall';
 import PublicPageHeading from '@/components/PublicPageHeading';
+import { galleryPainting } from '@/lib/gallery-page';
 import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
 import { pageMetadata, SITE_NAME } from '@/lib/seo';
 
@@ -34,7 +35,7 @@ export default async function ArchivePage({ params }: { params: Promise<{ page: 
         <div className="gallery-page min-h-screen">
             <div className="gallery-shell pb-20">
                 <PublicPageHeading title="Le opere" subtitle={'Pagina ' + page} />
-                <GalleryWall paintings={data} eager />
+                <GalleryWall paintings={data.map(galleryPainting)} eager />
                 <nav aria-label="Pagine della galleria" className="mt-10 flex flex-wrap justify-between gap-4">
                     <Link className="gallery-text-link" href={page === 2 ? '/' : '/opere/' + (page - 1)}>Pagina precedente</Link>
                     {hasMore && <Link className="gallery-text-link" href={'/opere/' + (page + 1)}>Pagina successiva</Link>}

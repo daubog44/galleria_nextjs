@@ -1,57 +1,114 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { getImageProps } from 'next/image';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import GalleryWall from './GalleryWall';
-import { getPaintings } from '@/app/actions';
-type Painting = Awaited<ReturnType<typeof getPaintings>>['data'][number];
+import { galleryImageSizes, type GalleryPage, type GalleryPainting } from '@/lib/gallery-page';
 
 interface GalleryProps {
-    initialPaintings: Painting[];
+    initialPaintings: GalleryPainting[];
     initialHasMore: boolean;
-    pageSize: number;
 }
 
-export default function Gallery({ initialPaintings, initialHasMore, pageSize }: GalleryProps) {
-    const [paintings, setPaintings] = useState<Painting[]>(initialPaintings);
+function warmGalleryImages(paintings: GalleryPainting[]) {
+    const count = window.matchMedia('(min-width: 64rem)').matches ? 3 : 2;
+    for (const painting of paintings.slice(0, count)) {
+        const { props } = getImageProps({ src: painting.imageUrl, alt: '', fill: true, sizes: galleryImageSizes });
+        const thumbnail = new window.Image();
+        thumbnail.fetchPriority = 'low';
+        thumbnail.sizes = galleryImageSizes;
+        if (props.srcSet) thumbnail.srcset = props.srcSet;
+        thumbnail.src = props.src;
+    }
+}
+
+function nextPaint() {
+    return new Promise<void>(resolve => {
+        requestAnimationFrame(() => { requestAnimationFrame(() => resolve()); });
+    });
+}
+
+export default function Gallery({ initialPaintings, initialHasMore }: GalleryProps) {
+    const [paintings, setPaintings] = useState<GalleryPainting[]>(initialPaintings);
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(initialHasMore);
     const [isLoading, setIsLoading] = useState(false);
     const [loadError, setLoadError] = useState(false);
     const wall = useRef<HTMLUListElement>(null);
-    const previousCount = useRef(initialPaintings.length);
+    const firstNewArtwork = useRef<number | null>(null);
     const loadMore = useRef<HTMLButtonElement>(null);
+    const loading = useRef(false);
+    const preparedPage = useRef<{ page: number; result: Promise<GalleryPage | null> } | null>(null);
 
     useEffect(() => {
-        const firstNew = previousCount.current;
-        previousCount.current = paintings.length;
-        if (paintings.length > firstNew && (document.activeElement === loadMore.current || document.activeElement === document.body)) {
-            wall.current?.children.item(firstNew)?.querySelector('a')?.focus();
+        const index = firstNewArtwork.current;
+        if (index === null || paintings.length <= index) return;
+        firstNewArtwork.current = null;
+        if (document.activeElement === loadMore.current || document.activeElement === document.body) {
+            wall.current?.children.item(index)?.querySelector('a')?.focus();
         }
     }, [paintings.length]);
 
+    const preparePage = useCallback((nextPage: number, warmImages: boolean) => {
+        if (preparedPage.current?.page === nextPage) return preparedPage.current.result;
+
+        const result = fetch(`/api/opere/${nextPage}`)
+            .then(response => response.ok ? response.json() as Promise<GalleryPage> : null)
+            .catch(() => null);
+        const request = { page: nextPage, result };
+        preparedPage.current = request;
+
+        void result.then(next => {
+            if (preparedPage.current !== request) return;
+            if (!next) preparedPage.current = null;
+            else if (warmImages) warmGalleryImages(next.data);
+        }).catch(() => undefined);
+        return result;
+    }, []);
+
+    useEffect(() => {
+        const button = loadMore.current;
+        const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+        if (!button || !hasMore || loadError || isLoading || connection?.saveData || typeof IntersectionObserver === 'undefined') return;
+
+        const observer = new IntersectionObserver(([entry]) => {
+            if (!entry.isIntersecting) return;
+            observer.disconnect();
+            void preparePage(page + 1, true);
+        }, { rootMargin: '800px 0px' });
+        observer.observe(button);
+        return () => observer.disconnect();
+    }, [hasMore, isLoading, loadError, page, preparePage]);
+
     const loadMorePaintings = async () => {
-        if (isLoading) return;
+        if (loading.current) return;
+        loading.current = true;
         setIsLoading(true);
         setLoadError(false);
         try {
             const nextPage = page + 1;
-            const { data, hasMore: moreAvailable, error } = await getPaintings(nextPage, pageSize);
-            if (error) {
+            const next = await preparePage(nextPage, false);
+            preparedPage.current = null;
+            if (!next) {
                 setLoadError(true);
                 return;
             }
 
-            setPaintings((previous) => {
-                const seen = new Set(previous.map(painting => painting.id));
-                const newItems = data.filter(painting => !seen.has(painting.id));
-                return newItems.length ? [...previous, ...newItems] : previous;
-            });
+            const existing = new Set(paintings.map(painting => painting.id));
+            const newItems = next.data.filter(painting => !existing.has(painting.id));
+            if (newItems.length) firstNewArtwork.current = paintings.length;
+            for (let offset = 0; offset < newItems.length; offset += 3) {
+                if (offset > 0) await nextPaint();
+                const batch = newItems.slice(offset, offset + 3);
+                setPaintings(previous => [...previous, ...batch]);
+            }
             setPage(nextPage);
-            setHasMore(moreAvailable);
+            setHasMore(next.hasMore);
         } catch {
             setLoadError(true);
         } finally {
+            loading.current = false;
             setIsLoading(false);
         }
     };

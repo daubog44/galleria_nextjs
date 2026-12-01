@@ -1,5 +1,7 @@
 'use client';
 
+import { contactEmailHref } from '@/lib/painting-commerce';
+
 import { usePathname } from 'next/navigation';
 import { Mail, Phone, Instagram, Facebook, MessageCircle, Twitter, Linkedin, Youtube, Globe } from 'lucide-react';
 
@@ -63,7 +65,7 @@ export default function FooterClient({ settings, links }: { settings: any, links
                     {settings.email && (
                         <p className="flex items-center gap-2">
                             <Mail className="w-4 h-4" />
-                            <a href={`mailto:${settings.email}`} className="break-all hover:underline">
+                            <a href={contactEmailHref(settings.email)} className="break-all hover:underline">
                                 {settings.email}
                             </a>
                         </p>
