@@ -1,8 +1,8 @@
 import {
     ACESFilmicToneMapping, BoxGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight,
     LatheGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFShadowMap,
-    PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, Texture, Vector2, WebGLRenderer,
-} from 'three';
+    PerspectiveCamera, PlaneGeometry, Scene, SRGBColorSpace, Texture, Vector2, WebGPUCoordinateSystem, WebGPURenderer,
+} from 'three/webgpu';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 function photoTexture(photo: HTMLImageElement, [left, top, width, height]: [number, number, number, number]) {
@@ -20,20 +20,33 @@ function photoTexture(photo: HTMLImageElement, [left, top, width, height]: [numb
     return texture;
 }
 
-export function createArtworkRoom(
+export async function createArtworkRoom(
     canvas: HTMLCanvasElement,
     image: HTMLImageElement,
     backdrop: HTMLImageElement,
     dimensions: { width: number; height: number } | null,
+    signal: AbortSignal,
+    onUnavailable: () => void,
 ) {
-    const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
+    const renderer = new WebGPURenderer({
+        canvas, antialias: true, alpha: false, powerPreference: 'low-power',
+        forceWebGL: !('gpu' in navigator),
+    });
+    renderer.onDeviceLost = onUnavailable;
+    renderer.onError = onUnavailable;
+    try {
+        await renderer.init();
+        signal.throwIfAborted();
+    } catch (error) {
+        void renderer.dispose().catch(() => undefined);
+        throw error;
+    }
+
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
-    renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate = true;
 
     const scene = new Scene();
     scene.background = new Color('#bda887');
@@ -72,6 +85,8 @@ export function createArtworkRoom(
     daylight.position.set(-3.1, 4.2, 3.6);
     daylight.target.position.set(.1, 1, 0);
     daylight.castShadow = true;
+    daylight.shadow.autoUpdate = false;
+    daylight.shadow.needsUpdate = true;
     daylight.shadow.mapSize.set(1024, 1024);
     daylight.shadow.camera.left = -3.1;
     daylight.shadow.camera.right = 3.1;
@@ -116,7 +131,7 @@ export function createArtworkRoom(
     place(art, new BoxGeometry(width, height, .034), [0, 0, 0], materials.canvas);
     const texture = new Texture(image);
     texture.colorSpace = SRGBColorSpace;
-    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    texture.anisotropy = Math.min(4, renderer.getMaxAnisotropy());
     texture.needsUpdate = true;
     const artImage = new Mesh(
         new PlaneGeometry(width, height),
@@ -130,9 +145,9 @@ export function createArtworkRoom(
     let zoom = 1;
     let stageWidth = 0;
     let stageHeight = 0;
-    function render() {
+    function frameScene() {
         const stage = canvas.parentElement;
-        if (!stage || !stage.clientWidth || !stage.clientHeight) return;
+        if (signal.aborted || !stage?.clientWidth || !stage.clientHeight) return false;
         const { clientWidth, clientHeight } = stage;
         if (stageWidth !== clientWidth || stageHeight !== clientHeight) {
             stageWidth = clientWidth;
@@ -150,32 +165,56 @@ export function createArtworkRoom(
         camera.position.set(distance * Math.sin(yaw), .89, distance * Math.cos(yaw));
         const framingY = Math.max(.70, centreY * .61);
         camera.lookAt(0, framingY + (centreY - framingY) * Math.min(1, zoom - 1), 0);
-        renderer.render(scene, camera);
+        return true;
     }
 
-    const observer = new ResizeObserver(render);
-    if (canvas.parentElement) observer.observe(canvas.parentElement);
-    render();
+    let frame = 0;
+    function scheduleRender() {
+        if (frame || signal.aborted) return;
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            if (frameScene()) renderer.render(scene, camera);
+        });
+    }
+    const observer = new ResizeObserver(scheduleRender);
+    function dispose() {
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+        scene.traverse(object => {
+            if (object instanceof Mesh) object.geometry.dispose();
+        });
+        for (const surface of [...Object.values(materials), artImage.material]) surface.dispose();
+        for (const map of [plaster, walnut, oak, texture]) map?.dispose();
+        daylight.shadow.dispose();
+        void renderer.dispose().catch(() => undefined);
+    }
+
+    try {
+        if (!frameScene()) throw new Error('Vista 3D senza superficie di rendering.');
+        await renderer.compileAsync(scene, camera);
+        signal.throwIfAborted();
+        if (!frameScene()) throw new Error('Vista 3D senza superficie di rendering.');
+        renderer.render(scene, camera);
+        // WebGPU submits drawing asynchronously. Reveal the canvas once the first frame is complete.
+        const backend = renderer.backend as { device?: { queue: { onSubmittedWorkDone(): Promise<void> } } };
+        await backend.device?.queue.onSubmittedWorkDone();
+        signal.throwIfAborted();
+        if (canvas.parentElement) observer.observe(canvas.parentElement);
+    } catch (error) {
+        dispose();
+        throw error;
+    }
 
     return {
+        backend: renderer.coordinateSystem === WebGPUCoordinateSystem ? 'webgpu' as const : 'webgl2' as const,
         setAngle(value: number) {
             angle = value;
-            render();
+            scheduleRender();
         },
         setZoom(value: number) {
             zoom = value;
-            render();
+            scheduleRender();
         },
-        dispose() {
-            observer.disconnect();
-            scene.traverse(object => {
-                if (object instanceof Mesh) object.geometry.dispose();
-            });
-            for (const surface of [...Object.values(materials), artImage.material]) surface.dispose();
-            for (const map of [plaster, walnut, oak, texture]) map?.dispose();
-            daylight.shadow.dispose();
-            renderer.dispose();
-            renderer.forceContextLoss();
-        },
+        dispose,
     };
 }

@@ -543,6 +543,21 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
   visibility: hidden;
 }
 
+.artwork-room-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  color: var(--gallery-ink);
+  font-size: .9rem;
+  text-align: center;
+}
+
+.artwork-scene-controls[data-loading="true"] :is(.artwork-room-angle, .artwork-zoom-controls, .artwork-rotate-hint) {
+  visibility: hidden;
+}
+
 .artwork-interior-viewport {
   position: absolute;
   inset: 0;

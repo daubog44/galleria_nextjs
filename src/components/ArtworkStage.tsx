@@ -5,7 +5,7 @@ import Image from 'next/image';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import type { createArtworkRoom } from './artwork-room';
 
-type ArtworkRoom = ReturnType<typeof createArtworkRoom>;
+type ArtworkRoom = Awaited<ReturnType<typeof createArtworkRoom>>;
 type Dimensions = { width: number; height: number };
 const backdrop = '/studio-preview.webp';
 const maxAngle = 24;
@@ -100,7 +100,7 @@ function RoomPreview({ textureUrl, dimensions, title }: {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const roomRef = useRef<ArtworkRoom | null>(null);
     const drag = useRef<{ id: number; x: number; angle: number } | null>(null);
-    const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
+    const [status, setStatus] = useState<'loading' | 'fallback' | ArtworkRoom['backend']>('loading');
     const [zoom, setZoom] = useState(1);
     const [angle, setAngle] = useState(0);
     const hint = useId();
@@ -108,7 +108,8 @@ function RoomPreview({ textureUrl, dimensions, title }: {
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
-        let disposed = false;
+        const controller = new AbortController();
+        const { signal } = controller;
 
         const image = new window.Image();
         image.crossOrigin = 'anonymous';
@@ -116,23 +117,27 @@ function RoomPreview({ textureUrl, dimensions, title }: {
         const interior = new window.Image();
         interior.src = backdrop;
 
-        const onContextLost = (event: Event) => {
-            event.preventDefault();
+        const showFallback = () => {
+            if (signal.aborted) return;
+            controller.abort();
+            roomRef.current?.dispose();
+            roomRef.current = null;
             setStatus('fallback');
         };
-        canvas.addEventListener('webglcontextlost', onContextLost);
 
-        void Promise.all([import('./artwork-room'), image.decode(), interior.decode()]).then(([engine]) => {
-            if (disposed) return;
-            roomRef.current = engine.createArtworkRoom(canvas, image, interior, dimensions);
-            setStatus('ready');
-        }).catch(() => {
-            if (!disposed) setStatus('fallback');
-        });
+        void Promise.all([import('./artwork-room'), image.decode(), interior.decode()]).then(async ([engine]) => {
+            if (signal.aborted) return;
+            const room = await engine.createArtworkRoom(canvas, image, interior, dimensions, signal, showFallback);
+            if (signal.aborted) {
+                room.dispose();
+                return;
+            }
+            roomRef.current = room;
+            setStatus(room.backend);
+        }).catch(showFallback);
 
         return () => {
-            disposed = true;
-            canvas.removeEventListener('webglcontextlost', onContextLost);
+            controller.abort();
             roomRef.current?.dispose();
             roomRef.current = null;
         };
@@ -145,7 +150,7 @@ function RoomPreview({ textureUrl, dimensions, title }: {
     }
 
     function startDrag(event: PointerEvent<HTMLCanvasElement>) {
-        if (status !== 'ready' || event.button !== 0 || !event.isPrimary) return;
+        if (!roomRef.current || event.button !== 0 || !event.isPrimary) return;
         drag.current = { id: event.pointerId, x: event.clientX, angle };
         event.currentTarget.setPointerCapture(event.pointerId);
     }
@@ -155,11 +160,13 @@ function RoomPreview({ textureUrl, dimensions, title }: {
         if (start?.id === event.pointerId) changeAngle(start.angle - (event.clientX - start.x) / 5);
     }
 
-    const ready = status === 'ready';
+    const loading = status === 'loading';
+    const ready = status === 'webgpu' || status === 'webgl2';
     return (
         <div className="artwork-room-preview">
-            <div className="artwork-room-viewport" data-ready={ready}>
-                {!ready && <StillInterior textureUrl={textureUrl} dimensions={dimensions} title={title} />}
+            <div className="artwork-room-viewport" data-ready={ready} data-renderer={ready ? status : undefined}>
+                {loading && <p className="artwork-room-loading" role="status">Caricamento della vista 3D…</p>}
+                {status === 'fallback' && <StillInterior textureUrl={textureUrl} dimensions={dimensions} title={title} />}
                 <canvas
                     ref={canvasRef}
                     role="img"
@@ -171,26 +178,25 @@ function RoomPreview({ textureUrl, dimensions, title }: {
                     onLostPointerCapture={() => { drag.current = null; }}
                 />
             </div>
-            <div className="artwork-room-controls artwork-scene-controls">
-                {ready && (
+            <div className="artwork-room-controls artwork-scene-controls" data-loading={loading}>
+                {status !== 'fallback' && (
                     <>
                         <label className="artwork-room-angle">
                             Angolo
-                            <input type="range" aria-label="Angolazione in gradi" min={-maxAngle} max={maxAngle} value={angle}
+                            <input type="range" aria-label="Angolazione in gradi" min={-maxAngle} max={maxAngle} value={angle} disabled={!ready}
                                 onChange={event => changeAngle(event.currentTarget.valueAsNumber)} />
                         </label>
-                        <ZoomControls value={zoom} onChange={value => {
+                        <ZoomControls value={zoom} disabled={!ready} onChange={value => {
                             roomRef.current?.setZoom(value);
                             setZoom(value);
                         }} />
                     </>
                 )}
                 <p className="artwork-room-scale" id={hint}>
-                    {ready && <span>Trascina per ruotare · </span>}
+                    {status !== 'fallback' && <span className="artwork-rotate-hint">Trascina per ruotare · </span>}
                     {status === 'fallback' && <span>Anteprima fissa · </span>}
                     {dimensions ? `Misure di catalogo · ${dimensions.width} × ${dimensions.height} cm` : 'Proporzioni indicative'}
                 </p>
-                {status === 'loading' && <p className="sr-only" role="status">Caricamento della vista 3D…</p>}
             </div>
         </div>
     );
