@@ -1,4 +1,4 @@
-import Image from 'next/image';
+import Image, { getImageProps } from 'next/image';
 import Link from 'next/link';
 import { ArrowDownLeft, ArrowUpRight, Maximize } from 'lucide-react';
 import type { getPainting } from '@/app/actions';
@@ -6,6 +6,7 @@ import { paintingDescription } from '@/lib/seo';
 import { paintingDisplayTitle } from '@/lib/painting-title';
 import { formatPaintingPrice, publicPaintingPrice } from '@/lib/painting-commerce';
 import { paintingInquiryPath } from '@/lib/public-paths';
+import ArtworkStage from './ArtworkStage';
 
 interface PaintingDetailProps {
     painting: NonNullable<Awaited<ReturnType<typeof getPainting>>>;
@@ -17,19 +18,26 @@ export default function PaintingDetail({ painting, isModal = false }: PaintingDe
     const description = paintingDescription(painting);
     const price = publicPaintingPrice(painting.price);
     const Heading = isModal ? 'h2' : 'h1';
+    const dimensions = painting.width && painting.height
+        && Number.isFinite(painting.width) && Number.isFinite(painting.height)
+        && painting.width > 0 && painting.height > 0
+        ? { width: painting.width, height: painting.height }
+        : null;
+    const imageAlt = painting.seoAltText || title;
+    const { props: texture } = getImageProps({ src: painting.imageUrl, alt: imageAlt, width: 640, height: 640 });
 
     return (
         <div className={`artwork-view ${isModal ? 'artwork-view--modal' : 'gallery-page artwork-view--page'}`}>
-            <div className="artwork-stage">
+            <ArtworkStage textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id}>
                 <Image
                     src={painting.imageUrl}
-                    alt={painting.seoAltText || title}
+                    alt={imageAlt}
                     fill
                     sizes="(max-width: 767px) 100vw, (max-width: 1440px) 72vw, 1040px"
                     className="artwork-image"
                     priority
                 />
-            </div>
+            </ArtworkStage>
             <div className="artwork-details">
                 {!isModal && (
                     <Link href="/#opere" className="gallery-back-link">
@@ -38,8 +46,8 @@ export default function PaintingDetail({ painting, isModal = false }: PaintingDe
                 )}
                 <Heading className="artwork-title">{title}</Heading>
                 {description && <p className="artwork-description">{description}</p>}
-                {painting.width && painting.height && (
-                    <p className="artwork-dimensions">{painting.width} × {painting.height} cm</p>
+                {dimensions && (
+                    <p className="artwork-dimensions">{dimensions.width} × {dimensions.height} cm</p>
                 )}
 
                 <div className="artwork-actions">

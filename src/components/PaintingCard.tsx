@@ -29,7 +29,7 @@ export default function PaintingCard({ painting }: { painting: Painting }) {
                     alt={painting.seoAltText || title}
                     fill
                     className="object-contain"
-                    sizes="(max-width: 639px) 92vw, (max-width: 1023px) 45vw, 30vw"
+                    sizes="auto, (max-width: 639px) 92vw, (max-width: 1023px) 45vw, (max-width: 1280px) 55vw, 680px"
                 />
             </div>
             <div className="gallery-card-caption">

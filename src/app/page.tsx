@@ -79,7 +79,7 @@ export default async function Home() {
                     <div className="gallery-rule mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 border-t pt-5">
                         <div>
                             <h2 id="opere-title" className="gallery-section-title">Le opere</h2>
-                            <p className="gallery-catalog-note">Per acquistare un quadro, apri la scheda e chiedi all’artista disponibilità e prezzo.</p>
+                            <p className="gallery-catalog-note">Apri un quadro per vederlo in un interno 3D o chiedere all’artista disponibilità e prezzo.</p>
                         </div>
                         {hasMore && <Link className="gallery-text-link" href="/opere/2">Sfoglia il catalogo per pagine</Link>}
                     </div>

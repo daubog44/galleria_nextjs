@@ -34,7 +34,7 @@ export default async function ArchivePage({ params }: { params: Promise<{ page: 
         <div className="gallery-page min-h-screen">
             <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
                 <PublicPageHeading title="Le opere" subtitle={'Pagina ' + page} />
-                <div className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="gallery-hang">
                     {data.map(painting => <PaintingCard key={painting.id} painting={painting} />)}
                 </div>
                 <nav aria-label="Pagine della galleria" className="mt-10 flex flex-wrap justify-between gap-4">
