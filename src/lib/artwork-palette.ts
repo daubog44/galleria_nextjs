@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import sharp from 'sharp';
 import { readSiteFile, siteFileKey } from '@/lib/site-files';
+import { cachedJson } from '@/lib/blob-cache';
 
 export type ArtworkPalette = { colors: string[]; ground: string; blur?: string };
 
@@ -48,20 +49,23 @@ export const getArtworkPalette = unstable_cache(
     async (imageUrl: string): Promise<ArtworkPalette | null> => {
         const key = siteFileKey(imageUrl);
         if (!key) return null;
-        try {
-            const file = await readSiteFile(key);
-            if (!file) return null;
-            const image = sharp(file).rotate();
-            const [{ data, info }, tiny] = await Promise.all([
-                image.clone().resize(48, 48, { fit: 'inside' }).removeAlpha().raw().toBuffer({ resolveWithObject: true }),
-                // A tiny version of the painting, shown blurred while the real photo loads.
-                image.clone().resize(16, 16, { fit: 'inside' }).webp({ quality: 45 }).toBuffer(),
-            ]);
-            const palette = paletteFromPixels(data, info.channels);
-            return palette ? { ...palette, blur: `data:image/webp;base64,${tiny.toString('base64')}` } : null;
-        } catch {
-            return null;
-        }
+        // Computed once per image and kept in Blobs: builds no longer read every photo from the database.
+        return cachedJson(`palette-v2/${key}`, async () => {
+            try {
+                const file = await readSiteFile(key);
+                if (!file) return null;
+                const image = sharp(file).rotate();
+                const [{ data, info }, tiny] = await Promise.all([
+                    image.clone().resize(48, 48, { fit: 'inside' }).removeAlpha().raw().toBuffer({ resolveWithObject: true }),
+                    // A tiny version of the painting, shown blurred while the real photo loads.
+                    image.clone().resize(16, 16, { fit: 'inside' }).webp({ quality: 45 }).toBuffer(),
+                ]);
+                const palette = paletteFromPixels(data, info.channels);
+                return palette ? { ...palette, blur: `data:image/webp;base64,${tiny.toString('base64')}` } : null;
+            } catch {
+                return null;
+            }
+        });
     },
     ['artwork-palette-v2'],
     { tags: ['paintings'] },

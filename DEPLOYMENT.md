@@ -131,3 +131,14 @@ Ci sono tre livelli di protezione.
 3. **Copia dal pannello.** *Impostazioni → Esporta contenuti* scarica uno ZIP con opere, testi, rassegna stampa, impostazioni e immagini; *Importa* lo carica in un'altra istanza della galleria. Gli account admin non sono inclusi.
 
 Neon conserva inoltre la cronologia del database per il periodo previsto dal piano, utile per tornare indietro di poche ore o giorni dalla console.
+
+## Traffico verso Neon e cache delle immagini
+
+Le foto restano nella tabella `sitedata_files`, che è la fonte originale e finisce nei backup. Per non consumare il traffico mensile di Neon, ogni file, l'intestazione delle immagini e la palette dei colori vengono letti dal database una sola volta e poi conservati nello store Netlify Blobs `galleria-cache`, condiviso da produzione e anteprime e mantenuto tra un deploy e l'altro. Quando un file viene sostituito o cancellato dal pannello, le voci collegate nello store vengono rimosse. Le foto delle opere hanno inoltre `Netlify-CDN-Cache-Control: durable`.
+
+In locale lo store non è disponibile e tutto viene letto dal database di sviluppo.
+
+Per tenere basso il traffico:
+
+- preferisci i deploy dal push su `main` (build su Netlify, con accesso a Blobs) alle bozze costruite in locale con `scripts/deploy-serverless.sh`, che leggono dal database di produzione;
+- evita test automatici che scaricano ripetutamente tutte le immagini del sito.

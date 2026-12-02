@@ -42,6 +42,8 @@ export async function GET(
                 'Cache-Control': key.startsWith('paintings/')
                     ? 'public, max-age=31536000, immutable'
                     : 'public, max-age=3600',
+                // Keep artwork photos in Netlify's durable CDN cache, so repeated requests never reach the function.
+                ...(key.startsWith('paintings/') ? { 'Netlify-CDN-Cache-Control': 'public, durable, max-age=31536000, immutable' } : {}),
             },
         });
     } catch (error) {

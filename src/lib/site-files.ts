@@ -4,6 +4,7 @@ import path from 'node:path';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { siteFiles } from '@/db/schema';
+import { cachedBytes, forgetCached, siteFileCacheKeys } from '@/lib/blob-cache';
 
 const root = path.join(process.cwd(), 'public', 'sitedata');
 type StoreDb = Pick<typeof db, 'select' | 'insert' | 'delete'>;
@@ -28,11 +29,17 @@ function filePath(key: string) {
     return path.join(root, key);
 }
 
+async function readDatabaseFile(key: string, database: StoreDb) {
+    const [file] = await database.select({ content: siteFiles.content }).from(siteFiles).where(eq(siteFiles.key, key));
+    return file?.content;
+}
+
 export async function readSiteFile(key: string, database: StoreDb = db) {
     const filename = filePath(key);
     if (databaseSiteFiles) {
-        const [file] = await database.select({ content: siteFiles.content }).from(siteFiles).where(eq(siteFiles.key, key));
-        return file?.content;
+        // Inside a transaction read the database directly; otherwise read through the Blobs cache.
+        if (database !== db) return readDatabaseFile(key, database);
+        return cachedBytes(`file/${key}`, () => readDatabaseFile(key, db));
     }
     try {
         const actual = await fs.realpath(filename);
@@ -50,11 +57,23 @@ export async function readSiteFileImageHeaders(keys: string[]) {
     if (!keys.length) return headers;
 
     if (databaseSiteFiles) {
-        const files = await db.select({
-            key: siteFiles.key,
-            header: sql<Buffer>`substring(${siteFiles.content} from 1 for ${bytes})`,
-        }).from(siteFiles).where(inArray(siteFiles.key, keys));
-        for (const { key, header } of files) headers.set(key, header);
+        // Headers come from the Blobs cache; only the missing ones are read from the database, in one query.
+        const missing: string[] = [];
+        await Promise.all(keys.map(async key => {
+            const cached = await cachedBytes(`header/${key}`, async () => undefined);
+            if (cached) headers.set(key, cached);
+            else missing.push(key);
+        }));
+        if (missing.length) {
+            const files = await db.select({
+                key: siteFiles.key,
+                header: sql<Buffer>`substring(${siteFiles.content} from 1 for ${bytes})`,
+            }).from(siteFiles).where(inArray(siteFiles.key, missing));
+            await Promise.all(files.map(async ({ key, header }) => {
+                headers.set(key, header);
+                await cachedBytes(`header/${key}`, async () => Buffer.from(header));
+            }));
+        }
     } else {
         await Promise.all(keys.map(async key => {
             const file = await readSiteFile(key);
@@ -76,6 +95,7 @@ export async function writeSiteFile(key: string, data: Buffer | string, exclusiv
     const content = Buffer.isBuffer(data) ? data : Buffer.from(data);
     if (databaseSiteFiles) {
         const insert = database.insert(siteFiles).values({ key, content });
+        await forgetCached(...siteFileCacheKeys(key));
         if (exclusive) return (await insert.onConflictDoNothing().returning({ key: siteFiles.key })).length === 1;
         await insert.onConflictDoUpdate({ target: siteFiles.key, set: { content } });
         return true;
@@ -103,7 +123,10 @@ export async function writeSiteFile(key: string, data: Buffer | string, exclusiv
 
 export async function deleteSiteFile(key: string, database: StoreDb = db) {
     const filename = filePath(key);
-    if (databaseSiteFiles) await database.delete(siteFiles).where(eq(siteFiles.key, key));
+    if (databaseSiteFiles) {
+        await database.delete(siteFiles).where(eq(siteFiles.key, key));
+        await forgetCached(...siteFileCacheKeys(key));
+    }
     else await fs.rm(filename, { force: true });
 }
 
