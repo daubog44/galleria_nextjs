@@ -29,6 +29,9 @@ async function guarded<T>(operation: () => Promise<T>): Promise<T | null> {
 
 function cacheStore() {
     if (store !== undefined) return store;
+    // Off unless enabled: on this site the store answered every request with retryable errors, and the
+    // client's five 5-second retries held image requests until the 30 s function timeout.
+    if (process.env.GALLERY_BLOB_CACHE !== '1') return (store = null);
     try {
         store = getStore({ name: 'galleria-cache', consistency: 'eventual' });
     } catch {

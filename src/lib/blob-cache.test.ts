@@ -2,10 +2,12 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 afterEach(() => {
     vi.resetModules();
+    vi.unstubAllEnvs();
     vi.doUnmock('@netlify/blobs');
 });
 
 it('reads through Netlify Blobs: the loader runs once, later reads come from the cache', async () => {
+    vi.stubEnv('GALLERY_BLOB_CACHE', '1');
     const memory = new Map<string, unknown>();
     vi.doMock('@netlify/blobs', () => ({
         getStore: () => ({
