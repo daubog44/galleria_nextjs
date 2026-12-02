@@ -2007,3 +2007,32 @@ a.press-admin-primary:hover {
     font-size: .85rem;
   }
 }
+
+/* Phones: the painting takes the full width, the stage follows its proportions. */
+@media (max-width: 47.99rem) {
+  .artwork-view .artwork-stage,
+  .artwork-view--page .artwork-stage {
+    height: min(82svh, calc(100vw / var(--artwork-ratio, .8) + 6.25rem));
+  }
+
+  .artwork-view .artwork-stage-shell[data-interior="true"] > .artwork-stage,
+  .artwork-view--page .artwork-stage-shell[data-interior="true"] > .artwork-stage {
+    height: min(74svh, 38rem);
+  }
+
+  .artwork-image {
+    padding: 0;
+  }
+}
+
+/* Phones: an artwork dialog uses the whole screen. */
+@media (max-width: 51.99rem) {
+  .gallery-dialog--artwork {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+}

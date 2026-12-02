@@ -10,6 +10,8 @@ import { artworkImageSizes } from '@/lib/gallery-page';
 import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
 import ArtworkInquiry from './ArtworkInquiry';
 import ArtworkStage from './ArtworkStage';
+import { getArtworkImageSizes } from '@/lib/painting-images';
+import { siteFileKey } from '@/lib/site-files';
 import CopyArtworkLink from './CopyArtworkLink';
 
 interface PaintingDetailProps {
@@ -36,10 +38,12 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
     ] as const).filter(([, value]) => value);
     const imageAlt = painting.seoAltText || title;
     const { props: texture } = getImageProps({ src: painting.imageUrl, alt: imageAlt, width: 960, height: 960 });
+    const photoSize = (await getArtworkImageSizes([painting.imageUrl])).get(siteFileKey(painting.imageUrl) || '');
+    const ratio = photoSize ? photoSize.width / photoSize.height : undefined;
 
     return (
         <div className={`artwork-view ${isModal ? 'artwork-view--modal' : 'gallery-page artwork-view--page'}`}>
-            <ArtworkStage key={painting.id} textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id}>
+            <ArtworkStage key={painting.id} textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id} ratio={ratio}>
                 <Image
                     src={painting.imageUrl}
                     overrideSrc={painting.imageUrl}

@@ -81,9 +81,11 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
     const roomRef = useRef<ArtworkRoom | null>(null);
     const drag = useRef<{ id: number; x: number; angle: number } | null>(null);
     const [status, setStatus] = useState<'loading' | 'fallback' | ArtworkRoom['backend']>('loading');
-    const [zoom, setZoom] = useState(1);
+    // Phones start closer to the painting; the room is still one tap away with the zoom controls.
+    const [zoom, setZoom] = useState(() => matchMedia('(max-width: 47.99rem)').matches ? 1.5 : 1);
     const [angle, setAngle] = useState<number>(interiorAngle.initial);
     const [initialSettings] = useState(settings);
+    const initialZoom = useRef(zoom);
     const hint = useId();
 
     useEffect(() => {
@@ -111,6 +113,7 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
                 return;
             }
             roomRef.current = room;
+            room.setZoom(initialZoom.current);
             setStatus(room.backend);
         }).catch(showFallback);
 
@@ -176,11 +179,12 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
     );
 }
 
-export default function ArtworkStage({ textureUrl, dimensions, title, paintingId, children }: {
+export default function ArtworkStage({ textureUrl, dimensions, title, paintingId, ratio, children }: {
     textureUrl: string;
     dimensions: Dimensions | null;
     title: string;
     paintingId: number;
+    ratio?: number;
     children: ReactNode;
 }) {
     const [view, setView] = useState<'photo' | '3d'>('photo');
@@ -188,7 +192,8 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     const viewport = useId();
 
     return (
-        <div className="artwork-stage-shell" data-interior={view === '3d'}>
+        <div className="artwork-stage-shell" data-interior={view === '3d'}
+            style={ratio ? { '--artwork-ratio': ratio.toFixed(3) } as React.CSSProperties : undefined}>
             <div className="artwork-stage">
                 <div className="artwork-view-switch" role="group" aria-label="Visualizzazione dell’opera">
                     <button type="button" aria-pressed={view === 'photo'} aria-controls={viewport} onClick={() => setView('photo')}>
