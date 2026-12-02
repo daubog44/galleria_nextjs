@@ -1,5 +1,9 @@
 import { notFound, permanentRedirect } from 'next/navigation';
+import Link from 'next/link';
 import PaintingDetail from '@/components/PaintingDetail';
+import PaintingCard from '@/components/PaintingCard';
+import { getRelatedPaintings } from '@/app/actions';
+import { galleryPainting } from '@/lib/gallery-page';
 import { JsonLd } from '@/components/JsonLd';
 import { db } from '@/db';
 import { paintings } from '@/db/schema';
@@ -26,6 +30,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     const path = paintingPath(painting);
     if (path !== '/opera/' + encodeURIComponent(slug)) permanentRedirect(path);
 
+    const related = await getRelatedPaintings(painting.id, 3);
     const url = absoluteUrl(path);
     const image = publicImageUrl(painting.imageUrl);
     const name = paintingDisplayTitle(painting);
@@ -71,6 +76,19 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             <JsonLd data={artworkPage} />
             <JsonLd data={breadcrumb} />
             <PaintingDetail painting={painting} />
+            {related.length > 0 && (
+                <section className="gallery-shell artwork-related" aria-labelledby="related-title">
+                    <div className="artwork-related-heading">
+                        <h2 id="related-title" className="gallery-section-title">Altre opere di Gianmi</h2>
+                        <Link href="/" className="gallery-text-link">Tutta la galleria</Link>
+                    </div>
+                    <ul className="artwork-related-list" role="list">
+                        {related.map(work => (
+                            <li key={work.id}><PaintingCard painting={galleryPainting(work)} headingLevel="h3" /></li>
+                        ))}
+                    </ul>
+                </section>
+            )}
         </>
     );
 }

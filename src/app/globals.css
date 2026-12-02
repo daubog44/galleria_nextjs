@@ -1547,3 +1547,124 @@ a.press-admin-primary:hover {
 .gallery-page-heading p {
   margin-top: 1rem;
 }
+
+.artist-section {
+  margin-top: clamp(3rem, 6vw, 5.5rem);
+  padding-top: clamp(1.5rem, 3vw, 2.5rem);
+  border-top: 1px solid var(--gallery-rule);
+}
+
+.artist-timeline {
+  display: grid;
+  margin-top: 1.5rem;
+}
+
+.artist-timeline > li {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding-block: 1.1rem;
+  border-top: 1px solid var(--gallery-rule);
+}
+
+.artist-timeline-year {
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-variation-settings: "SOFT" 100;
+  font-variant-numeric: tabular-nums;
+}
+
+.artist-timeline h3 {
+  font-family: var(--font-serif);
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  font-weight: var(--gallery-display-weight);
+  font-variation-settings: "SOFT" 100;
+  line-height: 1.15;
+}
+
+.artist-timeline p {
+  max-width: 62ch;
+  margin-top: .3rem;
+  color: var(--gallery-muted);
+  line-height: 1.55;
+}
+
+.artist-source {
+  display: inline-block;
+  margin-top: .4rem;
+  color: var(--gallery-muted);
+  font-size: .8rem;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.artist-quotes {
+  display: grid;
+  gap: 1.5rem clamp(1.5rem, 3vw, 2.5rem);
+  margin-top: 1.5rem;
+}
+
+.artist-quotes figure {
+  padding-top: 1rem;
+  border-top: var(--gallery-contour) solid var(--gallery-ink);
+}
+
+.artist-quotes blockquote {
+  font-family: var(--font-serif);
+  font-size: clamp(1.2rem, 1.8vw, 1.45rem);
+  font-variation-settings: "SOFT" 100;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.artist-quotes figcaption {
+  display: grid;
+  gap: .1rem;
+  margin-top: .75rem;
+  color: var(--gallery-muted);
+  font-size: .85rem;
+}
+
+.artist-quotes figcaption .gallery-text-link {
+  justify-content: flex-start;
+  min-height: 2.75rem;
+}
+
+.artist-works p {
+  max-width: 62ch;
+  margin-block: 1rem;
+  color: var(--gallery-muted);
+  line-height: 1.7;
+}
+
+@media (min-width: 48rem) {
+  .artist-quotes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.artwork-related {
+  padding-block: clamp(2.5rem, 5vw, 4.5rem);
+  border-top: 1px solid var(--gallery-rule);
+}
+
+.artwork-related-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.artwork-related-list {
+  display: grid;
+  align-items: start;
+  gap: clamp(1.25rem, 2.5vw, 2rem) clamp(1rem, 2vw, 1.75rem);
+}
+
+@media (min-width: 40rem) {
+  .artwork-related-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

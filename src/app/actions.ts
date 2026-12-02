@@ -2,7 +2,7 @@
 
 import { db } from "@/db";
 import { paintings } from "@/db/schema";
-import { and, count, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { getArtworkImageSizes } from '@/lib/painting-images';
 import { siteFileKey } from '@/lib/site-files';
 
@@ -74,6 +74,20 @@ export const getAvailablePaintings = unstable_cache(
         .where(and(eq(paintings.acquisitionStatus, 'available'), sql`${paintings.sold} is not true`))
         .orderBy(desc(paintings.createdAt), desc(paintings.id)).limit(limit)),
     ['available-paintings'],
+    { tags: ['paintings'] },
+);
+
+// Neighbouring works in catalogue order, so every artwork page links onward to others.
+export const getRelatedPaintings = unstable_cache(
+    async (id: number, limit: number) => {
+        const order = await db.select({ id: paintings.id }).from(paintings).orderBy(desc(paintings.createdAt), desc(paintings.id));
+        const index = order.findIndex(painting => painting.id === id);
+        if (index < 0 || order.length < 2) return [];
+        const ids = Array.from({ length: Math.min(limit, order.length - 1) }, (_, step) => order[(index + step + 1) % order.length].id);
+        const works = await db.select(publicArtworkColumns).from(paintings).where(inArray(paintings.id, ids));
+        return withArtworkImageSizes(ids.flatMap(workId => works.filter(work => work.id === workId)));
+    },
+    ['related-paintings'],
     { tags: ['paintings'] },
 );
 

@@ -20,8 +20,10 @@ const montserrat = Montserrat({
 // Soft, volumetric display serif: echoes the rounded cylinders in Gianmi's paintings.
 const fraunces = Fraunces({
     subsets: ["latin"],
-    axes: ["SOFT", "opsz"],
+    axes: ["SOFT"],
     variable: "--font-display",
+    // Headings can swap in after the first painting, which is the largest element on most pages.
+    preload: false,
 });
 
 export const metadata: Metadata = {
