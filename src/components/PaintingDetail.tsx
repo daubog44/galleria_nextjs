@@ -6,6 +6,7 @@ import { absoluteUrl, paintingDescription } from '@/lib/seo';
 import { paintingDisplayTitle } from '@/lib/painting-title';
 import { artworkInquiryEmail, artworkInquiryMessage, artworkInquiryWhatsApp, artworkMeasurements, artworkStatus, artworkStatusLabels, formatArtworkMeasurements } from '@/lib/painting-commerce';
 import { paintingInquiryPath, paintingPath } from '@/lib/public-paths';
+import { artworkImageSizes } from '@/lib/gallery-page';
 import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
 import ArtworkInquiryBar from './ArtworkInquiryBar';
 import ArtworkStage from './ArtworkStage';
@@ -50,7 +51,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                     overrideSrc={painting.imageUrl}
                     alt={imageAlt}
                     fill
-                    sizes="(max-width: 767px) 100vw, (max-width: 1440px) 72vw, 1040px"
+                    sizes={artworkImageSizes}
                     className="artwork-image"
                     priority
                 />
