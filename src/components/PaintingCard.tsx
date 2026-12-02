@@ -1,6 +1,5 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
 import { paintingPath } from '@/lib/public-paths';
 import { paintingDisplayTitle } from '@/lib/painting-title';
 import { artworkStatus, artworkStatusLabels } from '@/lib/painting-commerce';
@@ -32,11 +31,8 @@ export default function PaintingCard({ painting, eager = false }: {
                 />
             </div>
             <div className="gallery-card-caption">
-                <div>
-                    <h2 className="gallery-card-title">{title}</h2>
-                    {status !== 'unconfirmed' && <p className="gallery-card-status">{artworkStatusLabels[status]}</p>}
-                </div>
-                <ArrowUpRight aria-hidden="true" size={19} />
+                <h2 className="gallery-card-title">{title}</h2>
+                {status !== 'unconfirmed' && <p className="gallery-card-status" data-status={status}>{artworkStatusLabels[status]}</p>}
             </div>
         </Link>
     );

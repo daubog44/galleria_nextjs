@@ -30,7 +30,7 @@ export default function BackToTop() {
     return (
         <button
             onClick={scrollToTop}
-            className="gallery-icon-button fixed bottom-5 right-5 z-40"
+            className="gallery-icon-button gallery-back-to-top fixed bottom-5 right-5 z-40"
             aria-label="Torna su"
         >
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

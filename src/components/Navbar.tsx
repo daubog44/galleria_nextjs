@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 
 const navLinks = [
     { name: 'Galleria', href: '/' },
+    { name: 'Acquista', href: '/acquista-quadri' },
     { name: 'Biografia', href: '/biografia' },
     { name: 'Dicono di me', href: '/stile' },
     { name: 'Contatti', href: '/contatti' },
