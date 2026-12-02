@@ -20,7 +20,7 @@ export async function GET() {
 
     const additionalPages = Math.max(0, Math.ceil(allPaintings.length / GALLERY_PAGE_SIZE) - 1);
     const entries = [
-        ...['/', '/biografia', '/stile', '/contatti', '/acquista-quadri', '/cookie-policy', '/opere'].map(path => ({ path, image: null })),
+        ...['/', '/biografia', '/stile', '/contatti', '/acquista-quadri', '/privacy', '/cookie-policy', '/opere'].map(path => ({ path, image: null })),
         ...Array.from({ length: additionalPages }, (_, index) => ({ path: `/opere/${index + 2}`, image: null })),
         ...colourPages.map(family => ({ path: colourPath(family), image: null })),
         ...allPaintings.map(painting => ({ path: paintingPath(painting), image: painting.image })),

@@ -1,6 +1,7 @@
 'use client';
 
 import { Bookmark, BookmarkCheck, Mail, MessageCircle, X } from 'lucide-react';
+import Image from 'next/image';
 import { useRef } from 'react';
 import { useArtworkList, type ListedArtwork } from '@/lib/artwork-list';
 import { artworkInquiryWhatsApp, artworkListMessage, emailDraftHref } from '@/lib/painting-commerce';
@@ -46,7 +47,12 @@ export function ListButton({ whatsapp, email }: { whatsapp?: string; email?: str
                     <ul role="list">
                         {list.items.map(item => (
                             <li key={item.id}>
-                                <a href={new URL(item.url).pathname}>{item.title}</a>
+                                <a href={new URL(item.url).pathname} className="artwork-list-item">
+                                    <span className="artwork-list-thumb">
+                                        {item.image && <Image src={item.image} alt="" fill sizes="72px" quality={65} className="object-cover" />}
+                                    </span>
+                                    {item.title}
+                                </a>
                                 <button type="button" className="gallery-icon-button" aria-label={`Togli «${item.title}» dalla lista`} onClick={() => list.remove(item.id)}>
                                     <X aria-hidden="true" size={16} />
                                 </button>

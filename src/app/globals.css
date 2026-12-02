@@ -278,16 +278,49 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
 
 .gallery-card-image {
   position: relative;
-  overflow: hidden;
   aspect-ratio: 5 / 4;
   background: var(--gallery-frame);
-  box-shadow: 0 0 0 var(--gallery-contour) var(--gallery-ink);
   transition: box-shadow .35s cubic-bezier(.16, 1, .3, 1), transform .35s cubic-bezier(.16, 1, .3, 1);
 }
 
+/* Hand-drawn frame: four ink strokes crossing at the corners, unique to each painting. */
+.drawn-frame {
+  position: absolute;
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.drawn-frame path {
+  fill: none;
+  stroke: var(--gallery-ink);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  transition: stroke-width .25s ease;
+}
+
+.gallery-card:is(:hover, :focus-visible) .drawn-frame path {
+  stroke-width: 3.5;
+}
+
 .gallery-card:is(:hover, :focus-visible) .gallery-card-image {
-  box-shadow: 0 0 0 3px var(--gallery-ink), 0 14px 28px -18px rgb(0 0 0 / .45);
+  box-shadow: 0 14px 28px -18px rgb(0 0 0 / .45);
   transform: translateY(-3px);
+}
+
+.gallery-card-palette {
+  display: flex;
+  gap: 3px;
+  margin-top: .4rem;
+}
+
+.gallery-card-palette i {
+  width: 1.1rem;
+  height: .4rem;
+  border-radius: 999px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2197,27 +2230,12 @@ a.press-admin-primary:hover {
       linear-gradient(var(--gallery-paper), var(--wall) 14rem, var(--wall) calc(100% - 8rem), var(--gallery-paper));
   }
 
-  /* A ceiling spotlight above every painting. */
-  .gallery-wall .gallery-hang > li::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: -4.5rem -2.5rem auto;
-    height: 85%;
-    background: radial-gradient(55% 60% at 50% 0%, rgb(255 244 214 / .75), rgb(255 244 214 / .18) 55%, transparent 75%);
-    pointer-events: none;
-  }
-
-  :root.dark .gallery-wall .gallery-hang > li::before {
-    background: radial-gradient(55% 60% at 50% 0%, rgb(255 236 200 / .14), rgb(255 236 200 / .04) 55%, transparent 75%);
-  }
-
   .gallery-wall .gallery-card-image {
-    box-shadow: 0 0 0 var(--gallery-contour) var(--gallery-ink), 0 30px 40px -26px rgb(0 0 0 / .55), 0 4px 8px rgb(0 0 0 / .08);
+    box-shadow: 0 30px 40px -26px rgb(0 0 0 / .45), 0 4px 8px rgb(0 0 0 / .06);
   }
 
   .gallery-wall .gallery-card:is(:hover, :focus-visible) .gallery-card-image {
-    box-shadow: 0 0 0 3px var(--gallery-ink), 0 40px 50px -28px rgb(0 0 0 / .6), 0 4px 8px rgb(0 0 0 / .08);
+    box-shadow: 0 40px 50px -28px rgb(0 0 0 / .5), 0 4px 8px rgb(0 0 0 / .06);
   }
 
   /* Captions become museum labels pinned under each painting. */
@@ -2691,4 +2709,196 @@ a.press-admin-primary:hover {
     flex: none;
     scroll-snap-align: start;
   }
+}
+
+/* The artist's notebook beside the wall (wide screens only). */
+.gallery-notebook {
+  display: none;
+}
+
+@media (min-width: 75rem) {
+  .gallery-stage {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: clamp(2rem, 3vw, 3.5rem);
+    align-items: start;
+  }
+
+  .gallery-notebook {
+    position: sticky;
+    top: 6.5rem;
+    display: block;
+  }
+
+  .gallery-notebook-page {
+    display: grid;
+    gap: .9rem;
+    padding: 1.25rem 1.1rem 1.4rem;
+    background:
+      repeating-linear-gradient(transparent 0 1.55rem, color-mix(in srgb, var(--gallery-blue) 16%, transparent) 1.55rem calc(1.55rem + 1px)),
+      var(--gallery-paper);
+    box-shadow: 0 0 0 1.5px var(--gallery-ink), 0 16px 26px -18px rgb(0 0 0 / .4);
+    rotate: -1.2deg;
+  }
+
+  .gallery-notebook-sketch {
+    width: 4rem;
+    height: 4rem;
+    overflow: visible;
+  }
+
+  .gallery-notebook-sketch :is(path, ellipse, circle) {
+    fill: none;
+    stroke: var(--gallery-ink);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .gallery-notebook-title {
+    font-family: var(--font-serif);
+    font-size: 1.7rem;
+    font-weight: var(--gallery-display-weight);
+    font-variation-settings: "SOFT" 100;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
+
+  .gallery-notebook-colours {
+    width: 100%;
+    height: auto;
+    max-height: 3.4rem;
+    overflow: visible;
+  }
+
+  .gallery-notebook-colours path {
+    fill: none;
+    stroke-width: 7;
+    stroke-linecap: round;
+    opacity: .9;
+  }
+
+  .gallery-notebook .gallery-text-link {
+    justify-content: flex-start;
+    min-height: 2.25rem;
+  }
+
+  .gallery-notebook-note {
+    padding-top: .75rem;
+    border-top: 1px dashed color-mix(in srgb, var(--gallery-ink) 35%, transparent);
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    font-variation-settings: "SOFT" 100;
+    line-height: 1.35;
+  }
+
+  .gallery-notebook-note footer {
+    margin-top: .4rem;
+    color: var(--gallery-muted);
+    font-family: var(--font-sans);
+    font-size: .78rem;
+    font-weight: 600;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .gallery-notebook-page {
+      animation: notebook-turn .45s cubic-bezier(.16, 1, .3, 1);
+    }
+
+    .gallery-notebook-sketch :is(path, ellipse, circle),
+    .gallery-notebook-colours path {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+      animation: hc-draw .8s cubic-bezier(.65, 0, .35, 1) forwards;
+    }
+
+    .gallery-notebook-sketch ellipse {
+      animation-delay: .2s;
+    }
+
+    .gallery-notebook-sketch circle {
+      animation-delay: .35s;
+    }
+  }
+}
+
+@keyframes notebook-turn {
+  from { opacity: .3; translate: 0 6px; }
+}
+
+.colour-chips button[aria-busy="true"] > span {
+  animation: chip-busy .8s ease-in-out infinite alternate;
+}
+
+@keyframes chip-busy {
+  to { scale: .6; }
+}
+
+.colour-chips a:not(:has(> span)) {
+  padding-inline: .85rem;
+}
+
+.artwork-list-item {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  min-width: 0;
+  padding-block: .3rem;
+}
+
+.artwork-list-thumb {
+  position: relative;
+  flex: none;
+  width: 3.75rem;
+  height: 3.75rem;
+  overflow: hidden;
+  background: var(--gallery-frame);
+  box-shadow: 0 0 0 1.5px var(--gallery-ink);
+}
+
+/* Legal pages: readable, plain. */
+.legal-text {
+  display: grid;
+  gap: 2rem;
+  max-width: 68ch;
+}
+
+.legal-text h2 {
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: var(--gallery-display-weight);
+  font-variation-settings: "SOFT" 100;
+}
+
+.legal-text h3 {
+  margin-top: 1.1rem;
+  font-weight: 650;
+}
+
+.legal-text p {
+  margin-top: .5rem;
+  color: var(--gallery-muted);
+  line-height: 1.7;
+}
+
+.legal-updated {
+  font-size: .82rem;
+}
+
+.legal-text ul {
+  margin-top: .5rem;
+  padding-left: 1.2rem;
+  color: var(--gallery-muted);
+  line-height: 1.7;
+  list-style: disc;
+}
+
+.artwork-privacy-note {
+  color: var(--gallery-muted);
+  font-size: .75rem;
+}
+
+.artwork-privacy-note a {
+  text-decoration: underline;
+  text-underline-offset: .2em;
 }

@@ -88,7 +88,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                             <Image src="/sitedata/autore_foto.jpg" alt="Gianmario Ferrari, in arte Gianmi, al cavalletto" width={112} height={112} sizes="56px" />
                             <p><strong>Scrivi direttamente a Gianmi.</strong> Risponde l’artista, dal suo studio a Borghetto Lodigiano.</p>
                         </div>
-                        <ArtworkInquiry actionsId={actionsId} paintingId={painting.id} title={title} url={url} dimensions={formattedDimensions}
+                        <ArtworkInquiry actionsId={actionsId} paintingId={painting.id} title={title} url={url} image={painting.imageUrl} dimensions={formattedDimensions}
                             commission={status === 'commission'} whatsappBase={contact.whatsapp} email={contact.email}
                             fallbackHref={paintingInquiryPath(painting)} studioHref={studioVisitHref(contact, { title, url, dimensions: formattedDimensions })}
                             studioExternal={Boolean(contact.whatsapp)} />

@@ -21,9 +21,11 @@ export default async function ColourChips({ current, label = 'Cerca per colore' 
         <nav className="colour-chips" aria-label={label}>
             <span className="colour-chips-label">{label}</span>
             <ul role="list">
+                {current && <li><Link href="/" prefetch={false}>Tutte</Link></li>}
                 {families.map(family => (
                     <li key={family}>
-                        <Link href={colourPath(family)} prefetch={false} aria-current={family === current ? 'page' : undefined}
+                        <Link href={family === current ? '/' : colourPath(family)} prefetch={false} aria-current={family === current ? 'page' : undefined}
+                            title={family === current ? 'Togli il filtro e torna a tutte le opere' : undefined}
                             style={{ '--chip': colourFamilies[family].swatch } as React.CSSProperties}>
                             <span aria-hidden="true" />{colourFamilies[family].name}
                             <small>{counts[family]}</small>

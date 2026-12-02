@@ -80,7 +80,10 @@ export default function FooterClient({ settings, links }: { settings: any, links
                 <p>
                     Statistiche anonime con <a href="https://umami.is" target="_blank" rel="noopener noreferrer" className="underline">Umami Analytics</a>: nessun IP raccolto, nessun dato condiviso con terze parti.
                 </p>
-                <Link href="/cookie-policy" className="underline">Informativa sui cookie</Link>
+                <p className="flex flex-wrap justify-center gap-x-4 md:justify-end">
+                    <Link href="/privacy" className="underline">Privacy</Link>
+                    <Link href="/cookie-policy" className="underline">Cookie</Link>
+                </p>
             </div>
         </footer>
     );

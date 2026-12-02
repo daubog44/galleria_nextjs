@@ -7,7 +7,7 @@ import WallLight from '@/components/WallLight';
 import { getColourOptions } from '@/components/ColourChips';
 import ArtQuote from '@/components/ArtQuote';
 import { JsonLd } from '@/components/JsonLd';
-import { galleryPainting } from '@/lib/gallery-page';
+import { withPalettes } from '@/lib/gallery-palette';
 import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
 import { paintingDisplayTitle } from '@/lib/painting-title';
 import { absoluteUrl, ARTIST_NAME, getPageSeo, pageMetadata, SITE_NAME } from '@/lib/seo';
@@ -52,6 +52,7 @@ export default async function Home() {
     const introduction = seo?.subtitle && !seo.subtitle.startsWith('Percorsi pittorici istintivi ed ermetici:')
         ? seo.subtitle
         : 'Galleria Gianmi è la galleria d’arte online di Gianmario Ferrari, pittore di Borghetto Lodigiano.';
+    const initialPaintings = await withPalettes(data);
     const jsonLd = {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
@@ -81,7 +82,7 @@ export default async function Home() {
                 </header>
                 {data.length > 0 && (
                     <>
-                        <Gallery initialPaintings={data.map(galleryPainting)} initialHasMore={hasMore} total={total} colours={colours} />
+                        <Gallery initialPaintings={initialPaintings} initialHasMore={hasMore} total={total} colours={colours} />
                         <Link className="gallery-text-link mt-3" href="/opere" prefetch={false}>
                             Indice dei dipinti per titolo <ArrowUpRight aria-hidden="true" size={17} />
                         </Link>

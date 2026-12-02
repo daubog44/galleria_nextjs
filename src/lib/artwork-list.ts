@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 
 // The visitor's own shortlist of artworks, kept only in this browser.
-export type ListedArtwork = { id: number; title: string; url: string };
+export type ListedArtwork = { id: number; title: string; url: string; image?: string };
 
 const key = 'gianmi-lista';
 const event = 'gianmi-lista-change';

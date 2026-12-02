@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react
 import Link from 'next/link';
 import { ArrowDown } from 'lucide-react';
 import GalleryWall from './GalleryWall';
+import GalleryNotebook from './GalleryNotebook';
 import { galleryImageQuality, galleryImageSizes, type GalleryPage, type GalleryPainting } from '@/lib/gallery-page';
 import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
 import type { ColourOption } from './ColourChips';
@@ -40,6 +41,7 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
     const [filtered, setFiltered] = useState<GalleryPainting[] | null>(null);
     const [filtering, setFiltering] = useState(false);
     const filterRequest = useRef(0);
+    const results = useRef<HTMLDivElement>(null);
 
     const applyColour = useCallback(async (next: string | null) => {
         const request = ++filterRequest.current;
@@ -174,7 +176,8 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
                         </li>
                         {colours.map(option => (
                             <li key={option.family}>
-                                <button type="button" aria-pressed={colour === option.family} onClick={() => void applyColour(colour === option.family ? null : option.family)}
+                                <button type="button" aria-pressed={colour === option.family} aria-busy={(filtering && colour === option.family) || undefined}
+                                    onClick={() => void applyColour(colour === option.family ? null : option.family)}
                                     style={{ '--chip': option.swatch } as React.CSSProperties} data-umami-event="filtro-colore" data-umami-event-colore={option.family}>
                                     <span aria-hidden="true" />{option.name}<small>{option.count}</small>
                                 </button>
@@ -184,10 +187,13 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
                 </div>
             )}
 
-            <div className="gallery-results" data-busy={filtering || undefined}>
-                {filtered
-                    ? <GalleryWall key={colour} paintings={filtered} />
-                    : <GalleryWall paintings={paintings} eager ref={wall} />}
+            <div className="gallery-stage">
+                <GalleryNotebook paintings={filtered ?? paintings} container={results} />
+                <div className="gallery-results" ref={results} data-busy={filtering || undefined}>
+                    {filtered
+                        ? <GalleryWall key={colour} paintings={filtered} />
+                        : <GalleryWall paintings={paintings} eager ref={wall} />}
+                </div>
             </div>
 
             {filtered ? (

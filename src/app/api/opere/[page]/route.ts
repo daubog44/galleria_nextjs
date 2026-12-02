@@ -1,5 +1,6 @@
 import { getPaintings } from '@/app/actions';
-import { galleryPainting, type GalleryPage } from '@/lib/gallery-page';
+import { type GalleryPage } from '@/lib/gallery-page';
+import { withPalettes } from '@/lib/gallery-palette';
 import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
 
 const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' };
@@ -15,7 +16,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pag
     if (error) return Response.json({ error: 'Catalogo non disponibile.' }, { status: 503, headers });
 
     const result: GalleryPage = {
-        data: data.map(galleryPainting),
+        data: await withPalettes(data),
         hasMore,
     };
     return Response.json(result, { headers });
