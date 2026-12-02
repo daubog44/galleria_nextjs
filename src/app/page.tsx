@@ -67,6 +67,10 @@ export default async function Home() {
                     <HeroContours />
                     <h1 id="gallery-title">{heading}</h1>
                     <p>{introduction}</p>
+                    <p className="gallery-promise">
+                        Opere originali, trattativa diretta con l’artista
+                        <Link href="/acquista-quadri" className="gallery-text-link">Come acquistare <ArrowUpRight aria-hidden="true" size={15} /></Link>
+                    </p>
                 </header>
                 {data.length > 0 && (
                     <>

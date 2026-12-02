@@ -22,6 +22,9 @@ it('prefills the request with the selected artwork on supported contact links', 
     expect(mail.searchParams.get('body')).toBe(message);
     expect(message).toContain('«Blu & oro» (60 × 70 cm)');
     expect(artworkInquiryMessage(title, url, undefined, true)).toContain('una commissione');
+    expect(artworkInquiryMessage(title, url, undefined, false, ['misure', 'spedizione', 'certificato']))
+        .toContain('Vorrei sapere anche le misure, come avviene la spedizione e se è accompagnato da un certificato di autenticità.');
+    expect(artworkInquiryMessage(title, url, undefined, false, ['cornice'])).toContain('Vorrei sapere anche se è incorniciato.');
     const visit = studioVisitMessage({ title, url, dimensions: '60 × 70 cm' });
     expect(visit).toContain('a Borghetto Lodigiano per vedere l’opera «Blu & oro» (60 × 70 cm)');
     expect(visit).toContain(url);
