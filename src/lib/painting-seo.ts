@@ -26,6 +26,7 @@ export async function paintingMetadata({ params }: { params: Promise<{ slug: str
         path, title: paintingSearchTitle(painting), description: description + availability,
         image: socialImage || painting.imageUrl, imageAlt,
     });
+    metadata.robots = { 'max-image-preview': 'large' };
 
     if (socialImage) metadata.openGraph = {
         ...metadata.openGraph,

@@ -44,6 +44,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
             <ArtworkStage key={painting.id} textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id}>
                 <Image
                     src={painting.imageUrl}
+                    overrideSrc={painting.imageUrl}
                     alt={imageAlt}
                     fill
                     sizes="(max-width: 767px) 100vw, (max-width: 1440px) 72vw, 1040px"

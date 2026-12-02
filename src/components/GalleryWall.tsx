@@ -1,41 +1,17 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, type ComponentProps, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type ComponentProps, type RefObject } from 'react';
 import PaintingCard from './PaintingCard';
 
 type Painting = ComponentProps<typeof PaintingCard>['painting'];
 
-export default function GalleryWall({ paintings, eager = false, deferThumbnails = false, ref }: {
+export default function GalleryWall({ paintings, eager = false, ref }: {
     paintings: Painting[];
     eager?: boolean;
-    deferThumbnails?: boolean;
     ref?: RefObject<HTMLUListElement | null>;
 }) {
     const internalRef = useRef<HTMLUListElement>(null);
     const wallRef = ref ?? internalRef;
-
-    useEffect(() => {
-        if (!deferThumbnails) return;
-        const pending = wallRef.current?.querySelectorAll<HTMLImageElement>('img[data-gallery-src]:not([srcset])');
-        if (!pending?.length) return;
-        function load(image: HTMLImageElement) {
-            if (image.dataset.gallerySrcset) image.srcset = image.dataset.gallerySrcset;
-            if (image.dataset.gallerySrc) image.src = image.dataset.gallerySrc;
-        }
-        if (typeof IntersectionObserver === 'undefined') {
-            pending.forEach(load);
-            return;
-        }
-        const observer = new IntersectionObserver(entries => {
-            for (const entry of entries) {
-                if (!entry.isIntersecting) continue;
-                observer.unobserve(entry.target);
-                load(entry.target as HTMLImageElement);
-            }
-        }, { rootMargin: '480px 0px' });
-        pending.forEach(image => observer.observe(image));
-        return () => observer.disconnect();
-    }, [deferThumbnails, paintings.length, wallRef]);
 
     useLayoutEffect(() => {
         const wall = wallRef.current;
@@ -86,15 +62,12 @@ export default function GalleryWall({ paintings, eager = false, deferThumbnails 
     }, [paintings.length, wallRef]);
 
     return (
-        <>
-            {deferThumbnails && <noscript><style>{'.gallery-deferred-image { display: none; }'}</style></noscript>}
-            <ul ref={wallRef} id="gallery-works" className="gallery-hang" role="list">
-                {paintings.map((painting, index) => (
-                    <li key={painting.id}>
-                        <PaintingCard painting={painting} eager={eager && index === 0} deferThumbnail={deferThumbnails && index >= 3} />
-                    </li>
-                ))}
-            </ul>
-        </>
+        <ul ref={wallRef} id="gallery-works" className="gallery-hang" role="list">
+            {paintings.map((painting, index) => (
+                <li key={painting.id}>
+                    <PaintingCard painting={painting} eager={eager && index === 0} />
+                </li>
+            ))}
+        </ul>
     );
 }

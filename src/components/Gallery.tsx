@@ -133,7 +133,7 @@ export default function Gallery({ initialPaintings, initialHasMore, total }: Gal
 
     return (
         <>
-            <GalleryWall paintings={paintings} eager deferThumbnails ref={wall} />
+            <GalleryWall paintings={paintings} eager ref={wall} />
 
             <div className="gallery-continuation">
                 <div className="gallery-browse-progress">
