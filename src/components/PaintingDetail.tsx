@@ -7,6 +7,7 @@ import { paintingDisplayTitle } from '@/lib/painting-title';
 import { artworkInquiryEmail, artworkInquiryMessage, artworkInquiryWhatsApp, artworkMeasurements, artworkStatus, artworkStatusLabels, formatArtworkMeasurements } from '@/lib/painting-commerce';
 import { paintingInquiryPath, paintingPath } from '@/lib/public-paths';
 import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
+import ArtworkInquiryBar from './ArtworkInquiryBar';
 import ArtworkStage from './ArtworkStage';
 import CopyArtworkLink from './CopyArtworkLink';
 
@@ -30,6 +31,8 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
     const email = contact?.email ? artworkInquiryEmail(contact.email, title, message) : null;
     const action = status === 'commission' ? 'Richiedi una commissione' : 'Richiedi informazioni sull’opera';
     const channel = whatsapp ? 'WhatsApp' : email ? 'email' : undefined;
+    const inquiryHref = whatsapp || email || paintingInquiryPath(painting);
+    const actionsId = `artwork-actions-${painting.id}`;
     const specs = ([
         ['Anno', painting.year],
         ['Tecnica', painting.medium],
@@ -69,13 +72,15 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                 )}
 
                 {contact && (
-                    <div className="artwork-actions">
-                            <a href={whatsapp || email || paintingInquiryPath(painting)} className="gallery-primary-link artwork-inquiry-primary"
-                                target={whatsapp ? '_blank' : undefined} rel={whatsapp ? 'noopener noreferrer' : undefined}
-                                aria-label={channel ? `${action} via ${channel}` : undefined}
-                                data-umami-event="richiesta-opera" data-umami-event-opera={painting.id} data-umami-event-canale={channel?.toLowerCase()}>
-                                {action} <ArrowUpRight aria-hidden="true" size={18} />
-                            </a>
+                    <div className="artwork-actions" id={actionsId}>
+                        <a href={inquiryHref} className="gallery-primary-link artwork-inquiry-primary"
+                            target={whatsapp ? '_blank' : undefined} rel={whatsapp ? 'noopener noreferrer' : undefined}
+                            aria-label={channel ? `${action} via ${channel}` : undefined}
+                            data-umami-event="richiesta-opera" data-umami-event-opera={painting.id} data-umami-event-canale={channel?.toLowerCase()}>
+                            {action} <ArrowUpRight aria-hidden="true" size={18} />
+                        </a>
+                        <p className="artwork-inquiry-note">Trattativa diretta con l’artista: prezzo e disponibilità su richiesta.</p>
+                        <div className="artwork-secondary-actions">
                             <a href={studioVisitHref(contact, { title, url, dimensions: formattedDimensions })} className="gallery-text-link"
                                 target={contact.whatsapp ? '_blank' : undefined} rel={contact.whatsapp ? 'noopener noreferrer' : undefined}
                                 data-umami-event="visita-studio" data-umami-event-opera={painting.id}>
@@ -86,6 +91,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                                     <Mail aria-hidden="true" size={16} /> Scrivi via email
                                 </a>
                             )}
+                        </div>
                     </div>
                 )}
                 {description && <p className="artwork-description">{description}</p>}
@@ -96,6 +102,10 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                     </a>
                 </div>
             </div>
+            {contact && (
+                <ArtworkInquiryBar actionsId={actionsId} href={inquiryHref} label={status === 'commission' ? 'Richiedi una commissione' : 'Richiedi informazioni'}
+                    title={title} external={Boolean(whatsapp)} channel={channel?.toLowerCase()} paintingId={painting.id} />
+            )}
         </div>
     );
 }

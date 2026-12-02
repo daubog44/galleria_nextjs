@@ -74,11 +74,11 @@ export default function FooterClient({ settings, links }: { settings: any, links
                 </div>
             </div>
 
-            <div className="gallery-shell gallery-rule mt-8 border-t pt-5 text-center text-sm md:text-left">
-                <p className="leading-relaxed">
-                    Questo sito utilizza <a href="https://umami.is" target="_blank" rel="noopener noreferrer" className="gallery-accent underline">Umami Analytics</a> per statistiche anonime nel pieno rispetto della privacy (nessuna raccolta di IP, nessuna condivisione dati con terze parti).
+            <div className="gallery-shell gallery-rule mt-8 flex flex-col gap-2 border-t pt-5 text-center text-xs leading-relaxed md:flex-row md:items-center md:justify-between md:text-left">
+                <p>
+                    Statistiche anonime con <a href="https://umami.is" target="_blank" rel="noopener noreferrer" className="underline">Umami Analytics</a>: nessun IP raccolto, nessun dato condiviso con terze parti.
                 </p>
-                <Link href="/cookie-policy" className="gallery-text-link">Informativa sui cookie</Link>
+                <Link href="/cookie-policy" className="underline">Informativa sui cookie</Link>
             </div>
         </footer>
     );

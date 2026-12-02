@@ -49,8 +49,27 @@ export default async function AcquireArtworks() {
                     </p>
                     <GalleryWall paintings={selection.map(galleryPainting)} eager />
                 </section>}
-                <Link href="/opere" className="gallery-text-link mt-6">Consulta l’indice delle opere <ArrowUpRight aria-hidden="true" size={16} /></Link>
+                <Link href="/opere" className="gallery-text-link mt-4">Consulta l’indice delle opere <ArrowUpRight aria-hidden="true" size={16} /></Link>
 
+                <section className="gallery-purchase-selection" aria-labelledby="purchase-guide">
+                    <h2 className="gallery-section-title" id="purchase-guide">Come scegliere e acquistare un quadro</h2>
+                    <dl className="gallery-purchase-steps">
+                        <div>
+                            <dt>Disponibilità e prezzo</dt>
+                            <dd>Apri la scheda del quadro che ti interessa e usa il pulsante per chiedere informazioni. Gianmi ti confermerà la disponibilità e ti comunicherà il prezzo.</dd>
+                        </div>
+                        <div>
+                            <dt>Misure e vista in ambiente</dt>
+                            <dd>Nella scheda puoi consultare le misure di catalogo, quando presenti, e vedere il dipinto in un interno 3D. Puoi cambiare stanza e colore della parete per confrontare gli abbinamenti.</dd>
+                        </div>
+                        <div>
+                            <dt>Visione in studio e consegna</dt>
+                            <dd>Puoi concordare una visita a Borghetto Lodigiano per vedere l’opera dal vivo, oppure chiedere come organizzare il ritiro o la consegna.{contact.email && (
+                                <> Scrivi a <a href={contactEmailHref(contact.email)} className="gallery-accent break-all underline underline-offset-4">{contact.email}</a>.</>
+                            )}</dd>
+                        </div>
+                    </dl>
+                </section>
                 <section className="gallery-purchase-selection max-w-3xl" aria-labelledby="purchase-style">
                     <h2 className="gallery-section-title scroll-mt-24" id="purchase-style">La pittura ermetica di Gianmi</h2>
                     <p className="gallery-muted">
@@ -61,25 +80,6 @@ export default async function AcquireArtworks() {
                     </p>
                 </section>
 
-                <section className="gallery-purchase-selection max-w-3xl" aria-labelledby="purchase-guide">
-                    <h2 className="gallery-section-title" id="purchase-guide">Come scegliere e acquistare un quadro</h2>
-                    <dl className="mt-5 space-y-4">
-                        <div>
-                            <dt className="font-semibold">Disponibilità e prezzo</dt>
-                            <dd className="gallery-muted mt-1">Apri la scheda del quadro che ti interessa e usa il pulsante per chiedere informazioni. Gianmi ti confermerà la disponibilità e ti comunicherà il prezzo.</dd>
-                        </div>
-                        <div>
-                            <dt className="font-semibold">Misure e vista in ambiente</dt>
-                            <dd className="gallery-muted mt-1">Nella scheda puoi consultare le misure di catalogo, quando presenti, e vedere il dipinto in un interno 3D. Puoi cambiare stanza e colore della parete per confrontare gli abbinamenti.</dd>
-                        </div>
-                        <div>
-                            <dt className="font-semibold">Visione in studio e consegna</dt>
-                            <dd className="gallery-muted mt-1">Puoi concordare una visita a Borghetto Lodigiano per vedere l’opera dal vivo, oppure chiedere come organizzare il ritiro o la consegna.{contact.email && (
-                                <> Scrivi a <a href={contactEmailHref(contact.email)} className="gallery-accent break-all underline underline-offset-4">{contact.email}</a>.</>
-                            )}</dd>
-                        </div>
-                    </dl>
-                </section>
             </div>
         </div>
     );

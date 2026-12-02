@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Montserrat, Cormorant_Garamond } from "next/font/google";
+import { Montserrat, Fraunces } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import { getSiteUrl } from "@/lib/utils";
@@ -17,10 +17,11 @@ const montserrat = Montserrat({
     variable: "--font-montserrat",
 });
 
-const cormorant = Cormorant_Garamond({
+// Soft, volumetric display serif: echoes the rounded cylinders in Gianmi's paintings.
+const fraunces = Fraunces({
     subsets: ["latin"],
-    weight: ["300", "400", "500", "600", "700"],
-    variable: "--font-cormorant-garamond",
+    axes: ["SOFT", "opsz"],
+    variable: "--font-display",
 });
 
 export const metadata: Metadata = {
@@ -44,7 +45,7 @@ export default async function RootLayout({
 
     return (
         <html lang="it" suppressHydrationWarning>
-            <body className={`${montserrat.variable} ${cormorant.variable} font-sans antialiased flex flex-col min-h-screen`}>
+            <body className={`${montserrat.variable} ${fraunces.variable} font-sans antialiased flex flex-col min-h-screen`}>
                 <JsonLd data={{ '@context': 'https://schema.org', ...artistIdentity(setting.email) }} />
                 <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
                     <Navbar siteTitle={setting.navbarTitle || undefined} />
