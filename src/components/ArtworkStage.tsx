@@ -159,7 +159,16 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
                 }} />
             </div>}
             <div className="artwork-room-viewport" data-ready={ready} data-renderer={ready ? status : undefined}>
-                {loading && <p className="artwork-room-loading" role="status">Caricamento della vista 3D…</p>}
+                {/* While the 3D room compiles, show the same wall as a photo with the painting already hung. */}
+                {loading && (
+                    <div className="room-placeholder" aria-hidden="true">
+                        <div className="room-placeholder-scene">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={textureUrl} alt="" />
+                        </div>
+                    </div>
+                )}
+                {loading && <p className="artwork-room-loading" role="status"><span>Preparo la stanza 3D…</span></p>}
                 {status === 'fallback' && <p className="artwork-room-loading" role="status">Vista 3D non disponibile. Seleziona Foto per vedere l’opera.</p>}
                 <canvas
                     ref={canvasRef}

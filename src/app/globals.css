@@ -2167,45 +2167,65 @@ a.press-admin-primary:hover {
   to { opacity: 1; }
 }
 
-/* Desktop home: a gallery wall, paintings hung under a light that follows the visitor. */
+/* Desktop home: a gallery wall. Plaster, a spotlight over each painting, a light that follows the visitor. */
 @media (min-width: 64rem) {
   .gallery-wall {
     position: relative;
     isolation: isolate;
+    --wall: color-mix(in srgb, #efe8da 70%, var(--gallery-paper));
+  }
+
+  :root.dark .gallery-wall {
+    --wall: #1c1b19;
   }
 
   .gallery-wall::before {
     content: "";
     position: absolute;
-    z-index: -1;
+    z-index: -2;
     inset: 0 calc(50% - 50vw);
     background:
-      radial-gradient(34rem circle at var(--lx, 50%) var(--ly, 18rem), color-mix(in srgb, #fff6d8 55%, transparent), transparent 70%),
-      linear-gradient(var(--gallery-paper), color-mix(in srgb, var(--gallery-frame) 55%, var(--gallery-paper)) 30%, var(--gallery-paper));
-    opacity: .9;
-    transition: opacity .6s ease;
+      radial-gradient(30rem circle at var(--lx, 50%) var(--ly, 22rem), rgb(255 246 222 / .5), transparent 70%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+      linear-gradient(var(--gallery-paper), var(--wall) 14rem, var(--wall) calc(100% - 8rem), var(--gallery-paper));
     pointer-events: none;
   }
 
   :root.dark .gallery-wall::before {
     background:
-      radial-gradient(34rem circle at var(--lx, 50%) var(--ly, 18rem), rgb(255 236 200 / .08), transparent 70%),
-      linear-gradient(var(--gallery-paper), var(--gallery-surface) 30%, var(--gallery-paper));
+      radial-gradient(30rem circle at var(--lx, 50%) var(--ly, 22rem), rgb(255 236 200 / .07), transparent 70%),
+      linear-gradient(var(--gallery-paper), var(--wall) 14rem, var(--wall) calc(100% - 8rem), var(--gallery-paper));
+  }
+
+  /* A ceiling spotlight above every painting. */
+  .gallery-wall .gallery-hang > li::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -4.5rem -2.5rem auto;
+    height: 85%;
+    background: radial-gradient(55% 60% at 50% 0%, rgb(255 244 214 / .75), rgb(255 244 214 / .18) 55%, transparent 75%);
+    pointer-events: none;
+  }
+
+  :root.dark .gallery-wall .gallery-hang > li::before {
+    background: radial-gradient(55% 60% at 50% 0%, rgb(255 236 200 / .14), rgb(255 236 200 / .04) 55%, transparent 75%);
   }
 
   .gallery-wall .gallery-card-image {
-    box-shadow: 0 0 0 var(--gallery-contour) var(--gallery-ink), 0 22px 34px -22px rgb(0 0 0 / .5), 0 3px 6px rgb(0 0 0 / .06);
+    box-shadow: 0 0 0 var(--gallery-contour) var(--gallery-ink), 0 30px 40px -26px rgb(0 0 0 / .55), 0 4px 8px rgb(0 0 0 / .08);
   }
 
   .gallery-wall .gallery-card:is(:hover, :focus-visible) .gallery-card-image {
-    box-shadow: 0 0 0 3px var(--gallery-ink), 0 30px 40px -24px rgb(0 0 0 / .55), 0 3px 6px rgb(0 0 0 / .06);
+    box-shadow: 0 0 0 3px var(--gallery-ink), 0 40px 50px -28px rgb(0 0 0 / .6), 0 4px 8px rgb(0 0 0 / .08);
   }
 
   /* Captions become museum labels pinned under each painting. */
   .gallery-wall .gallery-card-caption {
-    display: inline-block;
+    display: inline-grid;
+    gap: .1rem;
     max-width: 85%;
-    margin-top: .9rem;
+    margin-top: 1rem;
     padding: .5rem .8rem .55rem;
     border: 1.5px solid var(--gallery-ink);
     background: var(--gallery-paper);
@@ -2213,7 +2233,15 @@ a.press-admin-primary:hover {
   }
 
   .gallery-wall .gallery-card-title {
-    font-size: 1.12rem;
+    font-size: 1.1rem;
+  }
+
+  .gallery-wall .gallery-card-caption::after {
+    content: "Gianmario Ferrari";
+    color: var(--gallery-muted);
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .02em;
   }
 
   .gallery-wall .gallery-card:is(:hover, :focus-visible) .gallery-card-title {
@@ -2223,4 +2251,53 @@ a.press-admin-primary:hover {
   .gallery-wall .gallery-card:is(:hover, :focus-visible) .gallery-card-caption {
     border-color: var(--gallery-accent);
   }
+}
+
+.room-placeholder {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.room-placeholder-scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100cqw, 133.34cqh);
+  aspect-ratio: 4 / 3;
+  translate: -50% -50%;
+  background: url("/studio-preview.webp") center / cover;
+}
+
+.room-placeholder-scene img {
+  position: absolute;
+  bottom: 30%;
+  left: 50%;
+  max-width: 30%;
+  max-height: 40%;
+  translate: -50% 0;
+  box-shadow: 0 14px 24px -14px rgb(0 0 0 / .5);
+}
+
+.artwork-room-loading span {
+  padding: .35rem .8rem;
+  border-radius: 999px;
+  background: var(--gallery-paper);
+  box-shadow: 0 0 0 1.5px var(--gallery-ink);
+  font-weight: 600;
+}
+
+.artwork-room-loading {
+  align-items: end;
+  padding-bottom: 3.25rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .artwork-room-loading span {
+    animation: room-pulse 1.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes room-pulse {
+  from { opacity: .6; }
 }
