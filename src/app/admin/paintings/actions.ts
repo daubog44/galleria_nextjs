@@ -13,7 +13,8 @@ import { suggestArtworkMetadata } from '@/lib/gemini';
 import { artworkImagePart, readArtworkImage, storedArtworkKey } from '@/lib/painting-images';
 import { deleteSiteFile, readSiteFile, siteFileKey, writeSiteFile } from '@/lib/site-files';
 import { paintingPath } from '@/lib/public-paths';
-import { artworkStatusLabels } from '@/lib/painting-commerce';
+import { artworkStatusLabels, priceModeLabels } from '@/lib/painting-commerce';
+import { artworkMetaTitle } from '@/lib/painting-title';
 
 function text(form: FormData, key: string) {
     const value = form.get(key);
@@ -37,6 +38,13 @@ function paintingId(form: FormData) {
     return id;
 }
 
+function priceModeValue(form: FormData) {
+    const mode = text(form, 'priceMode');
+    if (!mode) return undefined;
+    if (!Object.hasOwn(priceModeLabels, mode)) throw new Error('Scegli come mostrare il prezzo.');
+    return mode === 'reserved' ? null : mode;
+}
+
 function paintingFields(form: FormData) {
     const externalLink = text(form, 'externalLink');
     if (externalLink && !['https:', 'http:'].includes(new URL(externalLink).protocol)) {
@@ -56,6 +64,7 @@ function paintingFields(form: FormData) {
         title: text(form, 'title') || null,
         description: text(form, 'description') || null,
         price: decimal(form, 'price'),
+        priceMode: priceModeValue(form),
         width: decimal(form, 'width'),
         height: decimal(form, 'height'),
         sold: status ? status === 'sold' : form.get('sold') === 'on',
@@ -199,16 +208,6 @@ async function removeUnusedArtworkImage(imageUrl: string) {
     }
 }
 
-export async function deleteAllPaintings() {
-    await requireAdminSession();
-    const deleted = await db.delete(paintings).returning({ imageUrl: paintings.imageUrl });
-    for (const imageUrl of new Set(deleted.map(painting => painting.imageUrl))) {
-        await removeUnusedArtworkImage(imageUrl);
-    }
-    refreshArtwork();
-    return { success: true };
-}
-
 export async function deletePainting(formData: FormData) {
     await requireAdminSession();
     const id = paintingId(formData);
@@ -240,6 +239,8 @@ export async function saveCatalogueDetails(formData: FormData): Promise<{ ok: bo
             update.sold = status === 'sold';
             if (status !== 'sold') update.acquisitionStatus = status === 'unconfirmed' ? null : status;
         }
+        if (formData.has('price')) update.price = decimal(formData, 'price');
+        if (formData.has('priceMode')) update.priceMode = priceModeValue(formData) ?? null;
         if (formData.has('width')) update.width = decimal(formData, 'width');
         if (formData.has('height')) update.height = decimal(formData, 'height');
         if (formData.has('year')) {
@@ -262,4 +263,20 @@ export async function saveCatalogueDetails(formData: FormData): Promise<{ ok: bo
     } catch (error) {
         return { ok: false, message: error instanceof Error ? error.message : 'Salvataggio non riuscito.' };
     }
+}
+
+// Fill the meta title of every artwork that has none; existing titles are never overwritten.
+export async function fillMissingSeoTitles(): Promise<{ ok: boolean; message: string }> {
+    await requireAdminSession();
+    const rows = await db.select({ id: paintings.id, title: paintings.title, seoTitle: paintings.seoTitle }).from(paintings);
+    let filled = 0;
+    for (const row of rows) {
+        if (row.seoTitle?.trim()) continue;
+        const seoTitle = artworkMetaTitle(row);
+        if (!seoTitle) continue;
+        await db.update(paintings).set({ seoTitle }).where(eq(paintings.id, row.id));
+        filled++;
+    }
+    if (filled) refreshArtwork();
+    return { ok: true, message: filled ? `Meta titoli compilati: ${filled}.` : 'Tutte le opere hanno già un meta titolo.' };
 }

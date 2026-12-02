@@ -8,6 +8,7 @@ import { generatePaintingMetadata } from '@/app/admin/actions/seo-ai';
 import { SeoFields, type SeoValues } from '@/components/admin/SeoFields';
 import ArtworkDetailsFields from '@/components/admin/ArtworkDetailsFields';
 import { useRouter } from 'next/navigation';
+import PriceModeField from '@/components/admin/PriceModeField';
 
 export default function NewPaintingPage() {
     const router = useRouter();
@@ -108,10 +109,12 @@ export default function NewPaintingPage() {
                                 />
                             </div>
 
+                            <PriceModeField value={null} />
+
                             <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-3">
                                 <div>
                                     <label htmlFor="price" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                        Prezzo interno (€)
+                                        Prezzo (€)
                                     </label>
                                     <input
                                         type="number"

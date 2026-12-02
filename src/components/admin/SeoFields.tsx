@@ -10,6 +10,7 @@ export type SeoValues = { title: string; h1: string; subtitle: string; descripti
 type SeoSuggestion = Partial<SeoValues> & { seoTitle?: string; seoDescription?: string; seoAltText?: string };
 
 interface SeoFieldsProps {
+    titlePlaceholder?: string;
     initialTitle?: string | null;
     initialH1?: string | null;
     initialSubtitle?: string | null;
@@ -25,7 +26,7 @@ interface SeoFieldsProps {
     onGenerate?: (form: FormData) => Promise<SeoSuggestion>;
 }
 
-export function SeoFields({ initialTitle, initialH1, initialSubtitle, initialDescription, initialAltText, contextText, imageUrl, value, onChange, onGenerate, showAltText, hideSubtitle = false, hideH1 = false }: SeoFieldsProps) {
+export function SeoFields({ titlePlaceholder, initialTitle, initialH1, initialSubtitle, initialDescription, initialAltText, contextText, imageUrl, value, onChange, onGenerate, showAltText, hideSubtitle = false, hideH1 = false }: SeoFieldsProps) {
     const [internal, setInternal] = useState<SeoValues>({
         title: initialTitle || '', h1: initialH1 || '', subtitle: initialSubtitle || '',
         description: initialDescription || '', altText: initialAltText || '',
@@ -109,13 +110,13 @@ export function SeoFields({ initialTitle, initialH1, initialSubtitle, initialDes
                                     onChange={(e) => update('title', e.target.value)}
                                     maxLength={60}
                                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                                    placeholder="Titolo per i risultati di ricerca"
+                                    placeholder={titlePlaceholder || "Titolo per i risultati di ricerca"}
                                 />
-                                <div className="flex justify-end mt-1">
-                                    <span className={`text-xs ${title.length > 60 ? 'text-red-500' : 'text-gray-500'}`}>
-                                        {title.length}/60
-                                    </span>
-                                </div>
+                                <p className={`mt-1 text-xs ${title.length > 60 ? 'text-red-500' : 'text-gray-500'}`} aria-live="polite">
+                                    {title.length}/60 · {!title.length ? 'vuoto: il sito usa il titolo indicato sopra'
+                                        : title.length > 60 ? 'troppo lungo: Google lo taglierà con «…»'
+                                        : title.length < 30 ? 'breve: aggiungi «dipinto di Gianmario Ferrari»' : 'lunghezza giusta'}
+                                </p>
                             </div>
 
                             {!hideH1 && (
@@ -162,11 +163,11 @@ export function SeoFields({ initialTitle, initialH1, initialSubtitle, initialDes
                                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                                 placeholder="Descrizione per motori di ricerca"
                             />
-                            <div className="flex justify-end mt-1">
-                                <span className={`text-xs ${description.length > 160 ? 'text-red-500' : 'text-gray-500'}`}>
-                                    {description.length}/160
-                                </span>
-                            </div>
+                            <p className={`mt-1 text-xs ${description.length > 160 ? 'text-red-500' : 'text-gray-500'}`} aria-live="polite">
+                                {description.length}/155 · {!description.length ? 'vuota: il sito usa la descrizione dell’opera'
+                                    : description.length > 155 ? 'lunga: sul sito viene accorciata da sola a fine parola, nessun problema'
+                                    : description.length < 70 ? 'breve: puoi aggiungere tecnica, colori o soggetto' : 'lunghezza giusta'}
+                            </p>
                         </div>
 
                         {(showAltText ?? Boolean(imageUrl)) && (

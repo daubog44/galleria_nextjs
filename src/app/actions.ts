@@ -14,6 +14,7 @@ const publicArtworkColumns = {
     acquisitionStatus: paintings.acquisitionStatus, year: paintings.year, medium: paintings.medium, support: paintings.support,
     imageUrl: paintings.imageUrl, slug: paintings.slug, seoTitle: paintings.seoTitle,
     seoDescription: paintings.seoDescription, seoAltText: paintings.seoAltText,
+    price: paintings.price, priceMode: paintings.priceMode,
 };
 type PublicArtwork = Pick<typeof paintings.$inferSelect, keyof typeof publicArtworkColumns>;
 

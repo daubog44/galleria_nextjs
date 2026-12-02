@@ -20,6 +20,7 @@ export const paintings = pgTable('paintings', {
     title: text('title'),
     description: text('description'),
     price: real('price'),
+    priceMode: text('price_mode'),
     width: real('width'),
     height: real('height'),
     sold: boolean('sold').default(false),

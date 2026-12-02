@@ -9,7 +9,7 @@ import { db } from '@/db';
 import { paintings } from '@/db/schema';
 import { paintingPath } from '@/lib/public-paths';
 import { paintingDisplayTitle } from '@/lib/painting-title';
-import { artworkMeasurements } from '@/lib/painting-commerce';
+import { artworkMeasurements, artworkStatus, publicPrice } from '@/lib/painting-commerce';
 import { absoluteUrl, ARTIST_NAME, paintingDescription, publicImageUrl } from '@/lib/seo';
 
 import { getPublicPainting, paintingMetadata } from '@/lib/painting-seo';
@@ -20,6 +20,24 @@ export async function generateStaticParams() {
     const allPaintings = await db.select({ id: paintings.id, slug: paintings.slug }).from(paintings);
     const slugs = new Set(allPaintings.flatMap(painting => [String(painting.id), painting.slug || String(painting.id)]));
     return [...slugs].map(slug => ({ slug }));
+}
+
+// A public price becomes a schema.org offer, so search engines can show it.
+function offer(painting: Parameters<typeof publicPrice>[0] & { sold?: boolean | null; acquisitionStatus?: string | null }, url: string) {
+    const price = publicPrice(painting);
+    const status = artworkStatus(painting);
+    if (!price.amount || status === 'sold' || status === 'private_collection') return {};
+    return {
+        offers: {
+            '@type': 'Offer',
+            url,
+            priceCurrency: 'EUR',
+            ...(price.mode === 'fixed'
+                ? { price: price.amount }
+                : { priceSpecification: { '@type': 'PriceSpecification', minPrice: price.amount, priceCurrency: 'EUR' } }),
+            availability: status === 'available' ? 'https://schema.org/InStock' : 'https://schema.org/LimitedAvailability',
+        },
+    };
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
@@ -51,6 +69,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         dateCreated: painting.year ? String(painting.year) : undefined,
         artMedium: painting.medium || undefined,
         artworkSurface: painting.support || undefined,
+        ...offer(painting, url),
     };
     const artworkPage = {
         '@context': 'https://schema.org',

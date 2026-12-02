@@ -4,7 +4,6 @@ import { paintings } from '@/db/schema';
 import { desc, sql } from 'drizzle-orm';
 import Link from 'next/link';
 import { PaintingListItem } from '@/components/admin/PaintingListItem';
-import DeleteAllPaintingsButton from '@/components/admin/DeleteAllPaintingsButton';
 
 export default async function PaintingsList({
     searchParams,
@@ -53,7 +52,6 @@ export default async function PaintingsList({
                     >
                         Aggiungi quadro
                     </Link>
-                    <DeleteAllPaintingsButton />
                 </div>
             </div>
 

@@ -4,7 +4,7 @@ import { ArrowDownLeft, Maximize } from 'lucide-react';
 import type { getPainting } from '@/app/actions';
 import { absoluteUrl, paintingDescription } from '@/lib/seo';
 import { paintingDisplayTitle } from '@/lib/painting-title';
-import { artworkMeasurements, artworkStatus, artworkStatusLabels, formatArtworkMeasurements } from '@/lib/painting-commerce';
+import { artworkMeasurements, artworkStatus, artworkStatusLabels, formatArtworkMeasurements, publicPrice } from '@/lib/painting-commerce';
 import { paintingInquiryPath, paintingPath } from '@/lib/public-paths';
 import { artworkImageSizes, galleryImageQuality, galleryImageSizes } from '@/lib/gallery-page';
 import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
@@ -84,7 +84,10 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                 )}
                 <Heading className="artwork-title" id={isModal ? 'artwork-dialog-title' : undefined}>{title}</Heading>
                 {palette && <span className="artwork-band" aria-hidden="true" />}
-                {status !== 'unconfirmed' && <p className="artwork-status" data-status={status}>{artworkStatusLabels[status]}</p>}
+                <div className="artwork-status-row">
+                    <p className="artwork-status" data-status={status}>{artworkStatusLabels[status]}</p>
+                    {canInquire && <p className="artwork-price" data-mode={publicPrice(painting).mode}>{publicPrice(painting).label}</p>}
+                </div>
                 {specs.length > 0 && (
                     <dl className="artwork-specs">
                         {specs.map(([label, value]) => (
@@ -93,6 +96,12 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                     </dl>
                 )}
 
+                {!canInquire && (
+                    <p className="artwork-unavailable">
+                        {status === 'sold' ? 'Quest’opera è stata venduta.' : 'Quest’opera fa parte di una collezione privata e non è in vendita.'}{' '}
+                        <Link href="/acquista-quadri" className="gallery-text-link">Guarda le opere disponibili</Link>
+                    </p>
+                )}
                 {contact && (
                     <>
                         <div className="artwork-artist">

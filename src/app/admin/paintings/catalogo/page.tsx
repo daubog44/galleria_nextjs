@@ -4,7 +4,8 @@ import { db } from '@/db';
 import { paintings } from '@/db/schema';
 import CatalogueRow from '@/components/admin/CatalogueRow';
 import { requireAdminSession } from '@/lib/admin-session';
-import { paintingDisplayTitle } from '@/lib/painting-title';
+import { artworkMetaTitle, paintingDisplayTitle } from '@/lib/painting-title';
+import FillSeoTitlesButton from '@/components/admin/FillSeoTitlesButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,17 +19,19 @@ export default async function CataloguePage() {
     const sorted = [...rows].sort((a, b) => missingCount(b) - missingCount(a));
     const complete = rows.filter(painting => missingCount(painting) === 0).length;
     const withSizes = rows.filter(painting => painting.width && painting.height).length;
+    const missingSeoTitles = rows.filter(painting => !painting.seoTitle?.trim() && artworkMetaTitle(painting)).length;
 
     return (
         <div className="catalogue-page">
             <header className="catalogue-header">
                 <h1>Completa il catalogo</h1>
-                <p>Misure, anno, tecnica e stato rendono ogni opera più facile da scegliere: compaiono nella scheda, nella vista 3D in scala reale e nell’etichetta «Disponibile». In cima trovi le opere a cui mancano più dati.</p>
+                <p>Misure, anno, tecnica, stato e prezzo rendono ogni opera più facile da scegliere: compaiono nella scheda, nella vista 3D in scala reale e nell’etichetta «Disponibile». In cima trovi le opere a cui mancano più dati.</p>
                 <dl>
                     <div><dt>Opere complete</dt><dd>{complete} di {rows.length}</dd></div>
                     <div><dt>Con le misure</dt><dd>{withSizes} di {rows.length}</dd></div>
                 </dl>
                 <progress value={complete} max={rows.length || 1} aria-label="Opere complete" />
+                <FillSeoTitlesButton missing={missingSeoTitles} />
                 <Link href="/admin/paintings" className="catalogue-back">Torna all’elenco dei quadri</Link>
             </header>
             <datalist id="catalogue-media">
@@ -43,6 +46,7 @@ export default async function CataloguePage() {
                         id: painting.id, title: paintingDisplayTitle(painting), imageUrl: painting.imageUrl,
                         width: painting.width, height: painting.height, year: painting.year, medium: painting.medium,
                         support: painting.support, sold: painting.sold, acquisitionStatus: painting.acquisitionStatus,
+                        price: painting.price, priceMode: painting.priceMode,
                     }} />
                 ))}
             </ul>

@@ -4,11 +4,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useActionState } from 'react';
 import { saveCatalogueDetails } from '@/app/admin/paintings/actions';
-import { artworkStatus, type ArtworkStatus } from '@/lib/painting-commerce';
+import { artworkStatus, priceMode, priceModeLabels, type ArtworkStatus, type PriceMode } from '@/lib/painting-commerce';
 
 export type CatalogueItem = {
     id: number; title: string; imageUrl: string; width: number | null; height: number | null;
     year: number | null; medium: string | null; support: string | null; sold: boolean | null; acquisitionStatus: string | null;
+    price: number | null; priceMode: string | null;
 };
 
 const statuses: [ArtworkStatus, string][] = [
@@ -35,6 +36,12 @@ export default function CatalogueRow({ item }: { item: CatalogueItem }) {
                 <label className="catalogue-wide">Stato
                     <select name="acquisitionStatus" defaultValue={artworkStatus(item)}>
                         {statuses.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                </label>
+                <label>Prezzo €<input name="price" inputMode="decimal" defaultValue={item.price ?? ''} placeholder="es. 450" /></label>
+                <label className="catalogue-wide">Prezzo sul sito
+                    <select name="priceMode" defaultValue={priceMode(item.priceMode)}>
+                        {(Object.keys(priceModeLabels) as PriceMode[]).map(mode => <option key={mode} value={mode}>{priceModeLabels[mode]}</option>)}
                     </select>
                 </label>
                 <div className="catalogue-save">
