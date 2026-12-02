@@ -77,14 +77,14 @@ export default async function Home() {
             </section>
 
             <section id="lodigiano" aria-labelledby="lodigiano-title" className="gallery-shell gallery-local">
-                <h2 id="lodigiano-title" className="gallery-section-title">Gianmi e il Lodigiano</h2>
+                <h2 id="lodigiano-title" className="gallery-section-title">Una galleria d’arte nel Lodigiano</h2>
                 <div>
                     <p>Galleria Gianmi raccoglie i dipinti di Gianmario Ferrari, nato a Borghetto Lodigiano. Nel 2014 l’artista ha presentato al Cesaris di Casalpusterlengo la mostra <Link href="/stile/oltre-il-muro-della-cronaca" className="gallery-accent underline underline-offset-4">Oltre il muro</Link>, a cura di Amedeo Anelli.</p>
-                    <p className="mt-3">Il catalogo riunisce composizioni geometriche, dipinti astratti e opere figurative. Dalla scheda di un quadro puoi chiedere all’artista prezzo, disponibilità e modalità di consegna.</p>
+                    <p className="mt-3">Il catalogo riunisce composizioni geometriche, dipinti astratti e opere figurative della ricerca ermetica di Gianmi. Dalla scheda di un quadro puoi chiedere all’artista prezzo, disponibilità e modalità di consegna.</p>
                     <div className="gallery-local-links">
                         <Link href="/biografia" className="gallery-text-link">Il percorso dell’artista <ArrowUpRight aria-hidden="true" size={17} /></Link>
                         <Link href="/stile#rassegna-stampa" className="gallery-text-link">Mostre e rassegna stampa <ArrowUpRight aria-hidden="true" size={17} /></Link>
-                        <Link href="/acquista-quadri" className="gallery-text-link">Acquistare un quadro <ArrowUpRight aria-hidden="true" size={17} /></Link>
+                        <Link href="/acquista-quadri" className="gallery-text-link">Acquistare i dipinti di Gianmi <ArrowUpRight aria-hidden="true" size={17} /></Link>
                     </div>
                 </div>
             </section>

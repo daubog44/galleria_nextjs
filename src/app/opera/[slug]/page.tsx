@@ -47,6 +47,15 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
         artMedium: painting.medium || undefined,
         artworkSurface: painting.support || undefined,
     };
+    const artworkPage = {
+        '@context': 'https://schema.org',
+        '@type': 'WebPage',
+        url,
+        name,
+        inLanguage: 'it',
+        mainEntity: { '@id': artwork['@id'] },
+        primaryImageOfPage: image,
+    };
     const breadcrumb = {
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
@@ -59,6 +68,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     return (
         <>
             <JsonLd data={artwork} />
+            <JsonLd data={artworkPage} />
             <JsonLd data={breadcrumb} />
             <PaintingDetail painting={painting} />
         </>

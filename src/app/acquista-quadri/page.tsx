@@ -8,11 +8,11 @@ import { artworkStatus, contactEmailHref } from '@/lib/painting-commerce';
 import { pageMetadata } from '@/lib/seo';
 import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
 
-const description = 'Scopri come acquistare quadri originali di Gianmario Ferrari, in arte Gianmi. Chiedi disponibilità, misure e dettagli oppure concorda una visita in studio a Borghetto Lodigiano.';
+const description = 'Scopri i dipinti ermetici originali di Gianmario Ferrari, in arte Gianmi. Chiedi prezzo e disponibilità all’artista o visita lo studio a Borghetto Lodigiano.';
 
 export const metadata = pageMetadata({
     path: '/acquista-quadri',
-    title: 'Acquistare quadri originali di Gianmi | Borghetto Lodigiano',
+    title: 'Dipinti ermetici originali da acquistare | Gianmi',
     description,
 });
 
@@ -26,7 +26,8 @@ export default async function AcquireArtworks() {
     return (
         <div className="gallery-page min-h-screen">
             <div className="gallery-shell pb-20">
-                <PublicPageHeading title="Acquistare un quadro di Gianmi" subtitle={description} />
+                <PublicPageHeading title="Acquistare i dipinti ermetici di Gianmi"
+                    subtitle="Scegli un quadro originale di Gianmario Ferrari. Puoi chiedere prezzo e disponibilità direttamente all’artista o vedere l’opera in studio a Borghetto Lodigiano." />
                 <div className="gallery-purchase-actions">
                     <a href={studioVisitHref(contact)} className="gallery-primary-link"
                         target={contact.whatsapp ? '_blank' : undefined} rel={contact.whatsapp ? 'noopener noreferrer' : undefined}
@@ -44,11 +45,21 @@ export default async function AcquireArtworks() {
                     <p className="gallery-muted">
                         {available.length
                             ? 'Apri una scheda per scrivere direttamente a Gianmi. Prezzo, consegna e visione si concordano con l’artista.'
-                            : 'Apri una scheda per chiedere a Gianmi quali opere puoi acquistare. Puoi concordare anche una visione in studio.'}
+                            : 'Apri la scheda del quadro che ti interessa per chiedere a Gianmi se è disponibile o se puoi commissionare un’opera.'}
                     </p>
                     <GalleryWall paintings={selection.map(galleryPainting)} eager />
                 </section>}
                 <Link href="/opere" className="gallery-text-link mt-6">Consulta l’indice delle opere <ArrowUpRight aria-hidden="true" size={16} /></Link>
+
+                <section className="gallery-purchase-selection max-w-3xl" aria-labelledby="purchase-style">
+                    <h2 className="gallery-section-title scroll-mt-24" id="purchase-style">La pittura ermetica di Gianmi</h2>
+                    <p className="gallery-muted">
+                        In <Link href="/opera/gianmario-ferrari-dipinto-contemporaneo-arte-ermetica" prefetch={false} className="gallery-accent underline underline-offset-4">Sfera sospesa e barchetta di carta</Link> una sfera di colori occupa lo spazio sopra una piccola barca.
+                        In <Link href="/opera/gianmi-frammenti-blu-pittura-astratta-ermetica" prefetch={false} className="gallery-accent underline underline-offset-4">Frammenti di blu e bianco</Link> rami e filo spinato attraversano le forme geometriche.
+                        Sono due modi in cui Gianmi accosta figure riconoscibili e forme astratte, lasciando a chi guarda il compito di leggere il loro rapporto.
+                        Il testo critico <Link href="/stile/pennellate-di-verit" className="gallery-accent underline underline-offset-4">Pennellate di verità</Link> approfondisce questo aspetto della sua pittura.
+                    </p>
+                </section>
 
                 <section className="gallery-purchase-selection max-w-3xl" aria-labelledby="purchase-guide">
                     <h2 className="gallery-section-title" id="purchase-guide">Come scegliere e acquistare un quadro</h2>

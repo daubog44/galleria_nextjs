@@ -115,6 +115,7 @@ export default async function Biography() {
                             </Link>
                             <Link href="/#lodigiano" className="gallery-text-link">Gianmi e il Lodigiano</Link>
                             <Link href="/stile#rassegna-stampa" className="gallery-text-link">Mostre e rassegna stampa</Link>
+                            <Link href="/acquista-quadri#purchase-style" className="gallery-text-link">La pittura ermetica di Gianmi</Link>
                         </div>
                     </div>
                 </div>
