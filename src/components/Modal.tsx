@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
+import { openOrigin } from '@/lib/open-origin';
 
 interface ModalProps {
     children: ReactNode;
@@ -23,11 +24,21 @@ export default function Modal({ children, label, kind = 'reading', onDismiss }: 
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
         dialog.showModal();
+
+        // Artworks open from an oval that grows out of the point the visitor touched.
+        if (kind === 'artwork' && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+            const rect = dialog.getBoundingClientRect();
+            const recent = performance.now() - openOrigin.at < 2000;
+            dialog.style.setProperty('--ox', `${(recent ? openOrigin.x : innerWidth / 2) - rect.left}px`);
+            dialog.style.setProperty('--oy', `${(recent ? openOrigin.y : innerHeight / 2) - rect.top}px`);
+            dialog.dataset.opening = '';
+            dialog.addEventListener('animationend', () => delete dialog.dataset.opening, { once: true });
+        }
         return () => {
             if (dialog.open) dialog.close();
             document.body.style.overflow = previousOverflow;
         };
-    }, []);
+    }, [kind]);
 
     function dismiss() {
         dialogRef.current?.close();

@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, type ComponentProps, type RefObject } from 'react';
 import PaintingCard from './PaintingCard';
+import { recordOpenOrigin } from '@/lib/open-origin';
 
 type Painting = ComponentProps<typeof PaintingCard>['painting'];
 
@@ -62,7 +63,8 @@ export default function GalleryWall({ paintings, eager = false, ref }: {
     }, [paintings.length, wallRef]);
 
     return (
-        <ul ref={wallRef} id="gallery-works" className="gallery-hang" role="list">
+        <ul ref={wallRef} id="gallery-works" className="gallery-hang" role="list"
+            onPointerDown={event => recordOpenOrigin(event.clientX, event.clientY)}>
             {paintings.map((painting, index) => (
                 <li key={painting.id}>
                     <PaintingCard painting={painting} eager={eager && index === 0} />

@@ -7,7 +7,7 @@ import Footer from "@/components/Footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import Script from "next/script";
 import BackToTop from "@/components/BackToTop";
-import InstallPrompt from '@/components/InstallPrompt';
+import LazyInstallPrompt from '@/components/LazyInstallPrompt';
 import { artistIdentity, SITE_NAME } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { getSettings } from '@/app/actions';
@@ -57,7 +57,7 @@ export default async function RootLayout({
                     </main>
                     <Footer />
                     <BackToTop />
-                    <InstallPrompt siteTitle={setting.navbarTitle || undefined} />
+                    <LazyInstallPrompt siteTitle={setting.navbarTitle || undefined} />
                 </ThemeProvider>
                 {process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL && process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID && (
                     <Script

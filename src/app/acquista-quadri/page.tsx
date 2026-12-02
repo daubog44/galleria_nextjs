@@ -20,21 +20,14 @@ export const metadata = pageMetadata({
 });
 
 const hermeticSelection = [
-    { slug: 'gianmario-ferrari-dipinto-contemporaneo-arte-ermetica', caption: 'Una sfera di colori occupa lo spazio sopra una piccola barca di carta.' },
-    { slug: 'gianmi-frammenti-blu-pittura-astratta-ermetica', caption: 'Rami e filo spinato attraversano le forme geometriche.' },
+    'gianmario-ferrari-dipinto-contemporaneo-arte-ermetica',
+    'gianmi-frammenti-blu-pittura-astratta-ermetica',
 ];
 
 async function getHermeticWorks() {
-    const works = await Promise.all(hermeticSelection.map(async ({ slug, caption }) => {
-        const work = await getPainting(slug);
-        return work ? { work, caption } : null;
-    }));
-    const found = works.filter(item => item !== null);
-    const sizes = await getArtworkImageSizes(found.map(({ work }) => work.imageUrl));
-    return found.map(({ work, caption }) => ({
-        work: { ...work, imageSize: sizes.get(siteFileKey(work.imageUrl) || '') ?? null },
-        caption,
-    }));
+    const works = (await Promise.all(hermeticSelection.map(slug => getPainting(slug)))).filter(work => work !== null);
+    const sizes = await getArtworkImageSizes(works.map(work => work.imageUrl));
+    return works.map(work => ({ work: { ...work, imageSize: sizes.get(siteFileKey(work.imageUrl) || '') ?? null } }));
 }
 
 export default async function AcquireArtworks() {
@@ -95,18 +88,21 @@ export default async function AcquireArtworks() {
                     <div className="hermetic-copy">
                         <h2 className="gallery-section-title scroll-mt-24" id="purchase-style">La pittura ermetica di Gianmi</h2>
                         <p>
-                            Gianmi accosta figure riconoscibili e forme astratte, lasciando a chi guarda il compito di leggere il loro rapporto.
-                            Due opere mostrano bene questo modo di dipingere.
+                            In «Sfera sospesa e barchetta di carta» una barchetta di carta sta sotto una sfera di colori appesa a un filo.
+                            In «Frammenti di blu e bianco» rami e filo spinato attraversano le forme geometriche.
+                        </p>
+                        <p>
+                            Gianmi non spiega cosa significano: sceglie gli oggetti, li mette uno accanto all’altro e lascia il resto a chi guarda.
+                            Per questo Darius Adrian Bogdan, nel suo testo critico, vede «un’impronta ermetica» in ogni sua opera.
                         </p>
                         <Link href="/stile/pennellate-di-verit" className="gallery-text-link">
-                            Leggi il testo critico «Pennellate di verità» <ArrowUpRight aria-hidden="true" size={16} />
+                            Leggi «Pennellate di verità» <ArrowUpRight aria-hidden="true" size={16} />
                         </Link>
                     </div>
                     <ul className="hermetic-works" role="list">
-                        {hermeticWorks.map(({ work, caption }) => (
+                        {hermeticWorks.map(({ work }) => (
                             <li key={work.id}>
                                 <PaintingCard painting={galleryPainting(work)} headingLevel="h3" />
-                                <p>{caption}</p>
                             </li>
                         ))}
                     </ul>
