@@ -227,3 +227,39 @@ export async function toggleSold(formData: FormData) {
         .where(eq(paintings.id, id)).returning({ id: paintings.id, slug: paintings.slug });
     if (updated) refreshArtwork(updated);
 }
+
+// Quick edits from the list and the catalogue table: only the fields sent are changed.
+export async function saveCatalogueDetails(formData: FormData): Promise<{ ok: boolean; message: string }> {
+    await requireAdminSession();
+    try {
+        const id = paintingId(formData);
+        const update: Partial<typeof paintings.$inferInsert> = {};
+        if (formData.has('acquisitionStatus')) {
+            const status = text(formData, 'acquisitionStatus');
+            if (!Object.hasOwn(artworkStatusLabels, status)) throw new Error('Seleziona uno stato valido.');
+            update.sold = status === 'sold';
+            if (status !== 'sold') update.acquisitionStatus = status === 'unconfirmed' ? null : status;
+        }
+        if (formData.has('width')) update.width = decimal(formData, 'width');
+        if (formData.has('height')) update.height = decimal(formData, 'height');
+        if (formData.has('year')) {
+            const yearText = text(formData, 'year');
+            const year = yearText ? Number(yearText) : null;
+            if (year !== null && (!/^\d{4}$/.test(yearText) || year < 1000 || year > new Date().getFullYear())) throw new Error('Inserisci un anno valido.');
+            update.year = year;
+        }
+        for (const key of ['medium', 'support'] as const) {
+            if (!formData.has(key)) continue;
+            const value = text(formData, key);
+            if (value.length > 90) throw new Error('Tecnica e supporto possono contenere fino a 90 caratteri.');
+            update[key] = value || null;
+        }
+        if (!Object.keys(update).length) return { ok: true, message: 'Niente da salvare.' };
+        const [updated] = await db.update(paintings).set(update).where(eq(paintings.id, id)).returning({ id: paintings.id, slug: paintings.slug });
+        if (!updated) return { ok: false, message: 'Opera non trovata.' };
+        refreshArtwork(updated);
+        return { ok: true, message: 'Salvato.' };
+    } catch (error) {
+        return { ok: false, message: error instanceof Error ? error.message : 'Salvataggio non riuscito.' };
+    }
+}

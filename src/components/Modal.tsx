@@ -1,21 +1,29 @@
 'use client';
 
 import { X } from 'lucide-react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { openOrigin } from '@/lib/open-origin';
 
 interface ModalProps {
     children: ReactNode;
-    label: string;
+    label?: string;
+    labelledBy?: string;
     kind?: 'artwork' | 'reading';
     onDismiss?: () => void;
 }
 
-export default function Modal({ children, label, kind = 'reading', onDismiss }: ModalProps) {
+export default function Modal({ children, label, labelledBy, kind = 'reading', onDismiss }: ModalProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
+    const bodyRef = useRef<HTMLDivElement>(null);
     const router = useRouter();
+    const pathname = usePathname();
+
+    // A new artwork in the same dialog starts from the top.
+    useEffect(() => {
+        bodyRef.current?.scrollTo({ top: 0 });
+    }, [pathname]);
 
     useEffect(() => {
         const dialog = dialogRef.current;
@@ -52,7 +60,8 @@ export default function Modal({ children, label, kind = 'reading', onDismiss }: 
         <dialog
             ref={dialogRef}
             className={`gallery-dialog gallery-dialog--${kind}`}
-            aria-label={label}
+            aria-label={labelledBy ? undefined : label}
+            aria-labelledby={labelledBy}
             onCancel={event => {
                 event.preventDefault();
                 dismiss();
@@ -70,7 +79,7 @@ export default function Modal({ children, label, kind = 'reading', onDismiss }: 
                     <X aria-hidden="true" size={22} />
                 </button>
             </div>
-            <div className="gallery-dialog-body">{children}</div>
+            <div className="gallery-dialog-body" ref={bodyRef}>{children}</div>
         </dialog>
     );
 }

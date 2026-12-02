@@ -82,7 +82,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                         <ArrowDownLeft aria-hidden="true" size={16} /> Tutte le opere
                     </Link>
                 )}
-                <Heading className="artwork-title">{title}</Heading>
+                <Heading className="artwork-title" id={isModal ? 'artwork-dialog-title' : undefined}>{title}</Heading>
                 {palette && <span className="artwork-band" aria-hidden="true" />}
                 {status !== 'unconfirmed' && <p className="artwork-status" data-status={status}>{artworkStatusLabels[status]}</p>}
                 {specs.length > 0 && (

@@ -2045,7 +2045,7 @@ a.press-admin-primary:hover {
 @media (max-width: 47.99rem) {
   .artwork-view .artwork-stage,
   .artwork-view--page .artwork-stage {
-    height: min(82svh, calc(100vw / var(--artwork-ratio, .8) + 6.25rem));
+    height: min(82svh, calc(100vw / var(--artwork-ratio, .8) + 3rem));
   }
 
   .artwork-view .artwork-stage-shell[data-interior="true"] > .artwork-stage,
@@ -2900,4 +2900,302 @@ a.press-admin-primary:hover {
   .artwork-related-list > li {
     scroll-snap-align: center;
   }
+}
+
+/* Photo view: zoom floats over the painting, like the 3D controls; the photo keeps the full height. */
+.artwork-room-preview:has(> .artwork-photo-controls) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.artwork-photo-controls {
+  position: absolute;
+  z-index: 2;
+  top: .7rem;
+  right: .75rem;
+  padding: 0;
+  background: none;
+}
+
+.artwork-photo-controls .artwork-zoom-controls {
+  min-height: 2.75rem;
+  border-radius: .35rem;
+  background: color-mix(in srgb, var(--gallery-paper) 92%, transparent);
+  box-shadow: 0 2px 9px rgb(22 16 11 / .19);
+}
+
+.artwork-pager-count {
+  top: auto;
+  right: auto;
+  bottom: .7rem;
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* Back office in the gallery's own colours: Tailwind's palette is remapped only inside the admin. */
+.admin-shell {
+  --color-indigo-50: color-mix(in srgb, var(--gallery-ink) 6%, var(--gallery-paper));
+  --color-indigo-100: color-mix(in srgb, var(--gallery-ink) 10%, var(--gallery-paper));
+  --color-indigo-300: var(--gallery-accent);
+  --color-indigo-400: var(--gallery-accent);
+  --color-indigo-500: var(--gallery-ink);
+  --color-indigo-600: #161412;
+  --color-indigo-700: #3a342e;
+  --color-indigo-900: var(--gallery-accent);
+  --color-purple-500: var(--gallery-accent);
+  --color-blue-500: var(--gallery-blue);
+  --color-blue-900: var(--gallery-blue);
+  --color-gray-50: var(--gallery-surface);
+  --color-gray-100: var(--gallery-surface);
+  --color-gray-200: var(--gallery-rule);
+  --color-gray-300: var(--gallery-rule);
+  --color-gray-400: var(--gallery-muted);
+  --color-gray-500: var(--gallery-muted);
+  --color-gray-600: var(--gallery-muted);
+  --color-gray-700: var(--gallery-ink);
+  --color-gray-800: var(--gallery-ink);
+  --color-gray-900: var(--gallery-ink);
+  --color-neutral-200: #f3f1ec;
+  --color-neutral-300: #bdb7ad;
+  --color-neutral-500: #8d867b;
+  --color-neutral-600: #4a463f;
+  --color-neutral-700: #36332e;
+  --color-neutral-800: #1a1917;
+  --color-neutral-900: #121110;
+  color: var(--gallery-ink);
+}
+
+:root.dark .admin-shell {
+  --color-indigo-600: #b3261e;
+  --color-indigo-700: #8f1e18;
+}
+
+.admin-shell h1,
+.admin-shell h2 {
+  font-family: var(--font-serif);
+  font-variation-settings: "SOFT" 100;
+}
+
+.admin-shell :focus-visible {
+  outline: 2px solid var(--gallery-accent);
+  outline-offset: 2px;
+}
+
+/* Admin: status select and catalogue table. */
+.admin-status select {
+  min-height: 2.5rem;
+  padding: 0 2rem 0 .8rem;
+  border: 1.5px solid var(--gallery-ink);
+  border-radius: 999px;
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-status {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.admin-status::before {
+  content: "";
+  position: absolute;
+  left: .75rem;
+  width: .55rem;
+  height: .55rem;
+  border-radius: 50%;
+  background: var(--gallery-yellow);
+  box-shadow: 0 0 0 1px var(--gallery-ink);
+  pointer-events: none;
+}
+
+.admin-status select {
+  padding-left: 1.7rem;
+}
+
+.admin-status[data-status="available"]::before { background: var(--gallery-green); }
+.admin-status[data-status="commission"]::before { background: var(--gallery-blue); }
+.admin-status:is([data-status="sold"], [data-status="private_collection"])::before { background: var(--gallery-red); }
+
+.admin-missing {
+  color: var(--gallery-accent);
+}
+
+.catalogue-page {
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+.catalogue-header {
+  display: grid;
+  gap: .75rem;
+  margin-bottom: 1.5rem;
+}
+
+.catalogue-header h1 {
+  font-size: 2.1rem;
+  line-height: 1.1;
+}
+
+.catalogue-header p {
+  max-width: 68ch;
+  color: var(--gallery-muted);
+}
+
+.catalogue-header dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 2rem;
+}
+
+.catalogue-header dt {
+  color: var(--gallery-muted);
+  font-size: .8rem;
+}
+
+.catalogue-header dd {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalogue-header progress {
+  width: min(100%, 24rem);
+  height: 6px;
+  appearance: none;
+  border: 0;
+  background: var(--gallery-rule);
+}
+
+.catalogue-header progress::-webkit-progress-bar { background: var(--gallery-rule); }
+.catalogue-header progress::-webkit-progress-value { background: var(--gallery-spectrum); }
+.catalogue-header progress::-moz-progress-bar { background: var(--gallery-spectrum); }
+
+.catalogue-back {
+  width: fit-content;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.catalogue-list {
+  display: grid;
+  gap: .75rem;
+}
+
+.catalogue-row {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: .9rem;
+  border: 1px solid var(--gallery-rule);
+  border-radius: .5rem;
+  background: var(--gallery-paper);
+}
+
+.catalogue-thumb {
+  position: relative;
+  width: 5rem;
+  height: 5rem;
+  overflow: hidden;
+  box-shadow: 0 0 0 1.5px var(--gallery-ink);
+}
+
+.catalogue-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: .6rem .8rem;
+  align-items: end;
+}
+
+.catalogue-title {
+  grid-column: 1 / -1;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-variation-settings: "SOFT" 100;
+}
+
+.catalogue-form label {
+  display: grid;
+  min-width: 0;
+  gap: .25rem;
+  color: var(--gallery-muted);
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+.catalogue-form .catalogue-wide {
+  grid-column: span 2;
+}
+
+.catalogue-form :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.6rem;
+  padding: .4rem .6rem;
+  border: 1px solid var(--gallery-muted);
+  border-radius: .35rem;
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+  font-size: .95rem;
+  font-weight: 400;
+}
+
+.catalogue-save {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.catalogue-save button {
+  min-height: 2.6rem;
+  padding-inline: 1.1rem;
+  border-radius: 999px;
+  background: #161412;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.catalogue-save button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.catalogue-save [data-ok="true"] { color: var(--gallery-green); font-size: .8rem; }
+.catalogue-save [data-ok="false"] { color: var(--gallery-accent); font-size: .8rem; }
+
+@media (max-width: 40rem) {
+  .catalogue-row {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+  }
+
+  .catalogue-thumb {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .catalogue-form .catalogue-wide {
+    grid-column: span 1;
+  }
+}
+
+/* Wordmark: the dots of the i's become small spheres of pure colour with an ink contour. */
+.wordmark-i {
+  position: relative;
+  display: inline-block;
+}
+
+.wordmark-i::after {
+  content: "";
+  position: absolute;
+  top: .13em;
+  left: 50%;
+  width: .25em;
+  height: .25em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--dot) 55%, white), var(--dot) 60%);
+  box-shadow: 0 0 0 .045em var(--gallery-ink);
+  translate: -50% 0;
 }

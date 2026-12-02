@@ -26,11 +26,13 @@ export default function AdminSidebar() {
     const toggleSidebar = () => setIsOpen(!isOpen);
     const closeSidebar = () => setIsOpen(false);
 
-    const isActive = (path: string) => pathname === path || (path !== '/admin' && pathname.startsWith(path + '/'));
+    const isActive = (path: string) => pathname === path || (path !== '/admin' && path !== '/admin/paintings' && pathname.startsWith(path + '/'))
+        || (path === '/admin/paintings' && pathname.startsWith('/admin/paintings/') && !pathname.startsWith('/admin/paintings/catalogo'));
 
     const navLinks = [
         { href: '/admin', label: 'Dashboard' },
         { href: '/admin/paintings', label: 'Quadri' },
+        { href: '/admin/paintings/catalogo', label: 'Completa catalogo' },
         { href: '/admin/biography', label: 'Biografia' },
         { href: '/admin/reviews', label: 'Recensioni' },
         { href: '/admin/press', label: 'Rassegna stampa' },

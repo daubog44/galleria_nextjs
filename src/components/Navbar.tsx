@@ -15,6 +15,20 @@ const navLinks = [
     { name: 'Contatti', href: '/contatti' },
 ];
 
+// The wordmark: every "i" is dotted with a pure-colour sphere outlined in ink, as in Gianmi's paintings.
+const dotColours = ['var(--gallery-red)', 'var(--gallery-yellow)', 'var(--gallery-blue)', 'var(--gallery-green)'];
+
+function Wordmark({ text, offset = 0 }: { text: string; offset?: number }) {
+    let dot = offset;
+    return (
+        <>
+            {[...text].map((char, index) => char === 'i'
+                ? <span key={index} className="wordmark-i" style={{ '--dot': dotColours[dot++ % dotColours.length] } as React.CSSProperties}>i</span>
+                : char)}
+        </>
+    );
+}
+
 export default function Navbar({ siteTitle = 'Galleria Ermetica', contact }: { siteTitle?: string; contact?: { whatsapp?: string; email?: string } }) {
     const [isOpen, setIsOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
@@ -66,7 +80,7 @@ export default function Navbar({ siteTitle = 'Galleria Ermetica', contact }: { s
         <nav aria-label="Navigazione principale" className="site-nav sticky top-0 z-40 border-b">
             <div className="gallery-shell flex h-16 items-center justify-between gap-3 md:h-[4.5rem]">
                 <Link href="/" prefetch={false} className="min-w-0 font-serif text-[1.7rem] font-semibold leading-none text-balance" onClick={() => setIsOpen(false)}>
-                    {titleParts.join(' ')}{lastWord && <> <span className="gallery-nav-brand-accent">{lastWord}</span></>}
+                    <span className="sr-only">{siteTitle}</span><span aria-hidden="true"><Wordmark text={titleParts.join(' ')} />{lastWord && <> <span className="gallery-nav-brand-accent"><Wordmark text={lastWord} offset={[...titleParts.join(' ')].filter(char => char === 'i').length} /></span></>}</span>
                 </Link>
 
                 <div className="flex shrink-0 items-center gap-2 md:gap-6">
