@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
     },
 
     experimental: {
+        // The stylesheet is small: inlining it removes a render-blocking request before the first painting.
+        inlineCss: true,
         proxyClientMaxBodySize: '50mb',
         serverActions: {
             bodySizeLimit: '50mb',

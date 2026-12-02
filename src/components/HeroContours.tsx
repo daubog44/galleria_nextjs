@@ -58,6 +58,19 @@ function CylinderShape({ cylinder, id }: { cylinder: Cylinder; id: string }) {
 export default function HeroContours() {
     const root = useRef<HTMLDivElement>(null);
 
+    // Start drawing once the browser is idle, so the animation never competes with the first painting.
+    useEffect(() => {
+        const element = root.current;
+        if (!element) return;
+        const start = () => element.classList.add('is-drawing');
+        if ('requestIdleCallback' in window) {
+            const idle = requestIdleCallback(start, { timeout: 1500 });
+            return () => cancelIdleCallback(idle);
+        }
+        const timer = setTimeout(start, 400);
+        return () => clearTimeout(timer);
+    }, []);
+
     useEffect(() => {
         const element = root.current;
         if (!element || !matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return;
