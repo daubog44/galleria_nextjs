@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import Gallery from '@/components/Gallery';
 import HeroContours from '@/components/HeroContours';
+import InkRule from '@/components/InkRule';
+import WallLight from '@/components/WallLight';
 import { JsonLd } from '@/components/JsonLd';
 import { galleryPainting } from '@/lib/gallery-page';
 import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
@@ -62,10 +64,12 @@ export default async function Home() {
     return (
         <div className="gallery-page min-h-screen">
             <JsonLd data={jsonLd} />
-            <section id="opere" aria-labelledby="gallery-title" className="gallery-shell gallery-exhibition">
+            <section id="opere" aria-labelledby="gallery-title" className="gallery-shell gallery-exhibition gallery-wall">
+                <WallLight />
                 <header className="gallery-intro gallery-index-heading">
                     <HeroContours />
                     <h1 id="gallery-title">{heading}</h1>
+                    <InkRule variant={1} className="ink-rule--heading ink-rule--center" />
                     <p>{introduction}</p>
                     <p className="gallery-promise">
                         Opere originali, trattativa diretta con l’artista

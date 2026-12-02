@@ -11,6 +11,7 @@ import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
 import ArtworkInquiry from './ArtworkInquiry';
 import ArtworkStage from './ArtworkStage';
 import { getArtworkImageSizes } from '@/lib/painting-images';
+import { getArtworkPalette } from '@/lib/artwork-palette';
 import { siteFileKey } from '@/lib/site-files';
 import CopyArtworkLink from './CopyArtworkLink';
 
@@ -38,11 +39,18 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
     ] as const).filter(([, value]) => value);
     const imageAlt = painting.seoAltText || title;
     const { props: texture } = getImageProps({ src: painting.imageUrl, alt: imageAlt, width: 960, height: 960 });
-    const photoSize = (await getArtworkImageSizes([painting.imageUrl])).get(siteFileKey(painting.imageUrl) || '');
+    const [sizes, palette] = await Promise.all([getArtworkImageSizes([painting.imageUrl]), getArtworkPalette(painting.imageUrl)]);
+    const photoSize = sizes.get(siteFileKey(painting.imageUrl) || '');
+    // Each artwork's own colours tint its room, its colour band and its accents.
+    const paletteStyle = palette ? {
+        '--art-ground': palette.ground,
+        '--art-band': `linear-gradient(90deg, ${palette.colors.map((color, index, all) => `${color} ${index / all.length * 100}% ${(index + 1) / all.length * 100}%`).join(', ')})`,
+        ...Object.fromEntries(palette.colors.map((color, index) => [`--art-${index + 1}`, color])),
+    } as React.CSSProperties : undefined;
     const ratio = photoSize ? photoSize.width / photoSize.height : undefined;
 
     return (
-        <div className={`artwork-view ${isModal ? 'artwork-view--modal' : 'gallery-page artwork-view--page'}`}>
+        <div className={`artwork-view ${isModal ? 'artwork-view--modal' : 'gallery-page artwork-view--page'}`} style={paletteStyle} data-palette={palette ? '' : undefined}>
             <ArtworkStage key={painting.id} textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id} ratio={ratio}>
                 <Image
                     src={painting.imageUrl}
@@ -61,6 +69,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                     </Link>
                 )}
                 <Heading className="artwork-title">{title}</Heading>
+                {palette && <span className="artwork-band" aria-hidden="true" />}
                 {status !== 'unconfirmed' && <p className="artwork-status" data-status={status}>{artworkStatusLabels[status]}</p>}
                 {specs.length > 0 && (
                     <dl className="artwork-specs">

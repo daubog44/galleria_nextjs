@@ -1726,12 +1726,12 @@ a.press-admin-primary:hover {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hc-line {
+  .hero-contours .hc-line {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
   }
 
-  .hc-fill {
+  .hero-contours .hc-fill {
     opacity: 0;
   }
 
@@ -2034,5 +2034,193 @@ a.press-admin-primary:hover {
     max-height: 100dvh;
     border: 0;
     border-radius: 0;
+  }
+}
+
+/* Each artwork lends its colours to its own room. */
+.artwork-view[data-palette] .artwork-stage {
+  background:
+    radial-gradient(70% 80% at 12% 20%, color-mix(in srgb, var(--art-1) 30%, transparent), transparent 70%),
+    radial-gradient(70% 80% at 88% 85%, color-mix(in srgb, var(--art-2, var(--art-1)) 26%, transparent), transparent 70%),
+    color-mix(in srgb, var(--art-ground) 16%, var(--gallery-paper));
+}
+
+:root.dark .artwork-view[data-palette] .artwork-stage {
+  background:
+    radial-gradient(70% 80% at 12% 20%, color-mix(in srgb, var(--art-1) 20%, transparent), transparent 70%),
+    radial-gradient(70% 80% at 88% 85%, color-mix(in srgb, var(--art-2, var(--art-1)) 16%, transparent), transparent 70%),
+    color-mix(in srgb, var(--art-ground) 10%, var(--gallery-paper));
+}
+
+.artwork-band {
+  display: block;
+  width: min(100%, 16rem);
+  height: 8px;
+  margin-top: 1rem;
+  border-radius: 999px;
+  background: var(--art-band);
+  box-shadow: 0 0 0 1.5px var(--gallery-ink);
+}
+
+.artwork-view[data-palette] .artwork-artist img {
+  box-shadow: 0 0 0 var(--gallery-contour) var(--gallery-ink), 0 0 0 6px var(--art-1);
+}
+
+.artwork-view[data-palette] .artwork-inquiry-primary:hover {
+  background: color-mix(in srgb, var(--art-1) 22%, var(--gallery-paper));
+}
+
+.artwork-view[data-palette] .inquiry-questions input:checked + span {
+  background: var(--gallery-ink);
+  box-shadow: inset 0 -4px 0 var(--art-2, var(--art-1));
+}
+
+/* Hand-drawn ink: under titles, between sections, and the cylinders closing each page. */
+.ink-rule {
+  display: block;
+  width: min(9.5rem, 60%);
+  height: .8rem;
+  overflow: visible;
+}
+
+.ink-rule path {
+  fill: none;
+  stroke: var(--gallery-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ink-rule--heading {
+  margin-top: .55rem;
+}
+
+.ink-rule--center {
+  margin-inline: auto;
+}
+
+.gallery-local,
+.artist-section,
+.artwork-related,
+.hermetic {
+  position: relative;
+  border-top: 0;
+}
+
+.gallery-local::before,
+.artist-section::before,
+.artwork-related::before,
+.hermetic::before {
+  content: "";
+  position: absolute;
+  inset: -.4rem 0 auto;
+  height: .8rem;
+  background: var(--gallery-ink);
+  opacity: .5;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 7 C 160 3, 330 10, 520 6 S 860 3, 1010 7 S 1150 9, 1198 5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+.footer-cylinders {
+  width: min(16rem, 70%);
+  height: auto;
+  overflow: visible;
+}
+
+.footer-cylinders .hc-line {
+  fill: none;
+  stroke: var(--gallery-ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ink-rule path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: hc-draw .9s cubic-bezier(.65, 0, .35, 1) .35s forwards;
+  }
+
+  @supports (animation-timeline: view()) {
+    .footer-cylinders .hc-line {
+      stroke-dasharray: 1;
+      animation: footer-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 40%;
+    }
+
+    .footer-cylinders .hc-fill {
+      animation: footer-fill linear both;
+      animation-timeline: view();
+      animation-range: entry 30% cover 45%;
+    }
+  }
+}
+
+@keyframes footer-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes footer-fill {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Desktop home: a gallery wall, paintings hung under a light that follows the visitor. */
+@media (min-width: 64rem) {
+  .gallery-wall {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .gallery-wall::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 calc(50% - 50vw);
+    background:
+      radial-gradient(34rem circle at var(--lx, 50%) var(--ly, 18rem), color-mix(in srgb, #fff6d8 55%, transparent), transparent 70%),
+      linear-gradient(var(--gallery-paper), color-mix(in srgb, var(--gallery-frame) 55%, var(--gallery-paper)) 30%, var(--gallery-paper));
+    opacity: .9;
+    transition: opacity .6s ease;
+    pointer-events: none;
+  }
+
+  :root.dark .gallery-wall::before {
+    background:
+      radial-gradient(34rem circle at var(--lx, 50%) var(--ly, 18rem), rgb(255 236 200 / .08), transparent 70%),
+      linear-gradient(var(--gallery-paper), var(--gallery-surface) 30%, var(--gallery-paper));
+  }
+
+  .gallery-wall .gallery-card-image {
+    box-shadow: 0 0 0 var(--gallery-contour) var(--gallery-ink), 0 22px 34px -22px rgb(0 0 0 / .5), 0 3px 6px rgb(0 0 0 / .06);
+  }
+
+  .gallery-wall .gallery-card:is(:hover, :focus-visible) .gallery-card-image {
+    box-shadow: 0 0 0 3px var(--gallery-ink), 0 30px 40px -24px rgb(0 0 0 / .55), 0 3px 6px rgb(0 0 0 / .06);
+  }
+
+  /* Captions become museum labels pinned under each painting. */
+  .gallery-wall .gallery-card-caption {
+    display: inline-block;
+    max-width: 85%;
+    margin-top: .9rem;
+    padding: .5rem .8rem .55rem;
+    border: 1.5px solid var(--gallery-ink);
+    background: var(--gallery-paper);
+    box-shadow: 0 6px 12px -10px rgb(0 0 0 / .4);
+  }
+
+  .gallery-wall .gallery-card-title {
+    font-size: 1.12rem;
+  }
+
+  .gallery-wall .gallery-card:is(:hover, :focus-visible) .gallery-card-title {
+    text-decoration: none;
+  }
+
+  .gallery-wall .gallery-card:is(:hover, :focus-visible) .gallery-card-caption {
+    border-color: var(--gallery-accent);
   }
 }

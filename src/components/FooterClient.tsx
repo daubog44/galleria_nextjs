@@ -4,6 +4,7 @@ import { contactEmailHref } from '@/lib/painting-commerce';
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import FooterCylinders from './FooterCylinders';
 import { Mail, Phone, Instagram, Facebook, MessageCircle, Twitter, Linkedin, Youtube, Globe } from 'lucide-react';
 
 const ICONS = {
@@ -29,6 +30,7 @@ export default function FooterClient({ settings, links }: { settings: any, links
 
     return (
         <footer className="gallery-footer py-9 md:py-12">
+            <div className="gallery-shell mb-8 flex justify-center"><FooterCylinders /></div>
             <div className="gallery-shell flex flex-col md:flex-row justify-between items-center gap-8">
                 <div className="text-center md:text-left">
                     <p className="text-sm">
