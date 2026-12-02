@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import Gallery from '@/components/Gallery';
+import HeroContours from '@/components/HeroContours';
 import { JsonLd } from '@/components/JsonLd';
 import { galleryPainting } from '@/lib/gallery-page';
 import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
@@ -63,6 +64,7 @@ export default async function Home() {
             <JsonLd data={jsonLd} />
             <section id="opere" aria-labelledby="gallery-title" className="gallery-shell gallery-exhibition">
                 <header className="gallery-intro gallery-index-heading">
+                    <HeroContours />
                     <h1 id="gallery-title">{heading}</h1>
                     <p>{introduction}</p>
                 </header>
