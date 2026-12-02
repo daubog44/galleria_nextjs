@@ -3,7 +3,7 @@ import { getPainting } from '@/app/actions';
 import { artworkStatus } from './painting-commerce';
 import { paintingPath } from './public-paths';
 import { paintingDisplayTitle, paintingSearchTitle } from './painting-title';
-import { absoluteUrl, pageMetadata, paintingDescription } from './seo';
+import { absoluteUrl, configuredPaintingDescription, pageMetadata, paintingDescription } from './seo';
 import { siteFileKey } from './site-files';
 
 export const getPublicPainting = cache(getPainting);
@@ -16,7 +16,8 @@ export async function paintingMetadata({ params }: { params: Promise<{ slug: str
     if (!painting) return {};
     const path = paintingPath(painting);
     const status = artworkStatus(painting);
-    const description = painting.seoDescription?.trim() || paintingDescription(painting) || 'Dipinto di Gianmario Ferrari nella Galleria Gianmi.';
+    const description = configuredPaintingDescription(painting.seoDescription) || paintingDescription(painting)
+        || `«${paintingDisplayTitle(painting)}», dipinto di Gianmario Ferrari, in arte Gianmi. Scheda dell’opera su Galleria Gianmi.`;
     const availability = status === 'available' ? ' Opera disponibile. Contatta direttamente l’artista per acquistarla.'
         : status === 'commission' ? ' Per una commissione, contatta direttamente l’artista.' : '';
     const imageAlt = painting.seoAltText?.trim() || paintingDisplayTitle(painting);

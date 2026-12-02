@@ -94,7 +94,7 @@ const catalogCaptions: Readonly<Partial<Record<number, string>>> = {
     280: 'Pila di cilindri blu',
     281: 'Bottiglie intrecciate',
     282: 'Cilindri in verde, arancio e giallo',
-    285: 'Scacchiera verde e azzurra',
+    285: 'Sfera sospesa e barchetta di carta',
     286: 'Cilindri iridescenti',
     287: 'Volumi in rosso, giallo e blu',
     288: 'Ovali sospesi',

@@ -33,7 +33,14 @@ export function paintingDescription(painting: {
     seoAltText: string | null;
     seoDescription: string | null;
 }) {
-    return painting.description?.trim() || painting.seoAltText?.trim() || painting.seoDescription?.trim() || undefined;
+    return painting.description?.trim() || painting.seoAltText?.trim() || configuredPaintingDescription(painting.seoDescription);
+}
+
+export function configuredPaintingDescription(value?: string | null) {
+    const description = value?.trim();
+    // Older artwork entries can contain a description copied from the biography page.
+    const biographyIntro = /^(?:scopri|esplora|leggi|conosci)\s+la\s+(?:biografia|vita\s+e\s+l['’]evoluzione)\b/i;
+    return description && !biographyIntro.test(description) ? description : undefined;
 }
 
 export function absoluteUrl(path: string) {
