@@ -5,6 +5,7 @@ import HeroContours from '@/components/HeroContours';
 import InkRule from '@/components/InkRule';
 import WallLight from '@/components/WallLight';
 import { getColourOptions } from '@/components/ColourChips';
+import { getFormatOptions } from '@/lib/artwork-formats';
 import ArtQuote from '@/components/ArtQuote';
 import { JsonLd } from '@/components/JsonLd';
 import { withPalettes } from '@/lib/gallery-palette';
@@ -43,11 +44,12 @@ export async function generateMetadata() {
 }
 
 export default async function Home() {
-    const [{ data, hasMore }, seo, total, colourOptions, appearance] = await Promise.all([
+    const [{ data, hasMore }, seo, total, colourOptions, formats, appearance] = await Promise.all([
         getPaintings(1, GALLERY_PAGE_SIZE),
         getPageSeo('home'),
         getPaintingCount().catch(() => null),
         getColourOptions(),
+        getFormatOptions(),
         getAppearance(),
     ]);
     const colours = appearance.colourFilter ? colourOptions : [];
@@ -93,7 +95,7 @@ export default async function Home() {
                 </header>
                 {data.length > 0 && (
                     <>
-                        <Gallery initialPaintings={initialPaintings} initialHasMore={hasMore} total={total} colours={colours} />
+                        <Gallery initialPaintings={initialPaintings} initialHasMore={hasMore} total={total} colours={colours} formats={formats} />
                         <Link className="gallery-text-link mt-3" href="/opere" prefetch={false}>
                             Indice dei dipinti per titolo <ArrowUpRight aria-hidden="true" size={17} />
                         </Link>

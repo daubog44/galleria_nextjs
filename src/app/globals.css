@@ -3645,3 +3645,28 @@ body[data-motion="reduced"] *::after {
 @keyframes theme-recede {
   to { scale: .985; filter: saturate(.8); }
 }
+
+.artwork-sheet-link {
+  flex-basis: 100%;
+  justify-content: flex-start;
+  min-height: 2.75rem;
+  font-size: .88rem;
+}
+
+/* Format chips draw their shape instead of a colour dot. */
+.format-chips {
+  margin-top: -.5rem;
+}
+
+.format-chips button > span {
+  width: auto;
+  height: 1.2rem;
+  aspect-ratio: var(--shape);
+  border-radius: 2px;
+  background: var(--gallery-paper);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.format-chips button[aria-pressed="true"] > span {
+  background: transparent;
+}

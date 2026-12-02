@@ -5,6 +5,8 @@ import { paintings } from "@/db/schema";
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { getArtworkImageSizes } from '@/lib/painting-images';
 import { siteFileKey } from '@/lib/site-files';
+import { getArtworkPalette } from '@/lib/artwork-palette';
+import { paletteDistance } from '@/lib/colour-similarity';
 
 import { unstable_cache } from 'next/cache';
 
@@ -93,17 +95,36 @@ export async function getArtworkNeighbours(id: number) {
     return { prev: order[position - 1] ?? null, next: order[position + 1] ?? null, position: position + 1, total: order.length };
 }
 
-// Neighbouring works in catalogue order, so every artwork page links onward to others.
+// Works whose palette is closest to this one ("colori affini"): a buyer who stops on a painting is
+// usually drawn by its colours. Available works come first among similar ones; catalogue neighbours fill in.
 export const getRelatedPaintings = unstable_cache(
     async (id: number, limit: number) => {
-        const order = await db.select({ id: paintings.id }).from(paintings).orderBy(desc(paintings.createdAt), desc(paintings.id));
+        const order = await db.select({ id: paintings.id, imageUrl: paintings.imageUrl, sold: paintings.sold, status: paintings.acquisitionStatus })
+            .from(paintings).orderBy(desc(paintings.createdAt), desc(paintings.id));
         const index = order.findIndex(painting => painting.id === id);
         if (index < 0 || order.length < 2) return [];
-        const ids = Array.from({ length: Math.min(limit, order.length - 1) }, (_, step) => order[(index + step + 1) % order.length].id);
+        const palettes = new Map<number, string[]>();
+        for (let start = 0; start < order.length; start += 6) {
+            const batch = order.slice(start, start + 6);
+            const found = await Promise.all(batch.map(work => getArtworkPalette(work.imageUrl).catch(() => null)));
+            batch.forEach((work, offset) => palettes.set(work.id, found[offset]?.colors ?? []));
+        }
+        const own = palettes.get(id) ?? [];
+        const ranked = order
+            .filter(work => work.id !== id)
+            .map((work, position) => ({
+                id: work.id,
+                // A small nudge keeps buyable works ahead of sold ones that look almost the same.
+                score: paletteDistance(own, palettes.get(work.id) ?? []) + (work.sold || (work.status && work.status !== 'available') ? 6 : 0),
+                position,
+            }))
+            .sort((a, b) => a.score - b.score || a.position - b.position);
+        const ids = (Number.isFinite(ranked[0]?.score) ? ranked : order.slice(index + 1).concat(order.slice(0, index)))
+            .slice(0, limit).map(work => work.id);
         const works = await db.select(publicArtworkColumns).from(paintings).where(inArray(paintings.id, ids));
         return withArtworkImageSizes(ids.flatMap(workId => works.filter(work => work.id === workId)));
     },
-    ['related-paintings'],
+    ['related-paintings-by-colour'],
     { tags: ['paintings'] },
 );
 
