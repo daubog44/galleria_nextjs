@@ -8,6 +8,12 @@ NODE_VERSION = "24"
 [[plugins]]
 package = "@netlify/plugin-nextjs"
 
+[[redirects]]
+from = "https://galleria-gianmi.netlify.app/*"
+to = "https://galleriagianmi.it/:splat"
+status = 301
+force = true
+
 [[headers]]
 for = "/sitedata/reviews/*.md"
 [headers.values]

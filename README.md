@@ -1,41 +1,20 @@
-# Galleria d'Arte Portfolio
+# Galleria Gianmi
 
-Sito web portfolio moderno e performante per un artista indipendente, sviluppato con Next.js 16, React 19 e Tailwind CSS v4.
+Galleria online dei dipinti di Gianmario Ferrari. Il sito pubblico e il back office usano Next.js 16, React 19, Tailwind CSS 4 e PostgreSQL con Drizzle.
 
-## 🚀 Tech Stack
+## Sviluppo locale
 
-- **Framework:** Next.js 16 (App Router)
-- **Language:** TypeScript
-- **Styling:** Tailwind CSS v4
-- **Database:** PostgreSQL with Drizzle ORM
-- **Deployment:** Docker, Traefik, Oracle Cloud
+Usa Node.js 24 come in CI. Configura `.env.local` con i nomi descritti in [`.env.example`](./.env.example) e una connessione a un database di sviluppo con opere e immagini di prova.
 
-## 🛠️ Local Development
+```bash
+npm ci
+npm run dev
+```
 
-1.  **Clone the repository:**
-    ```bash
-    git clone <repository-url>
-    cd appsite
-    ```
+Per eseguire i controlli usati dalla CI, usa `bash scripts/build-serverless.sh check`. Il flusso Docker locale resta disponibile con `./start_local.sh`.
 
-2.  **Install dependencies with Node.js 22 or later:**
-    ```bash
-    npm ci
-    ```
+## Produzione
 
-3.  **Setup Environment Variables:**
-    Copy `.env.example` to `.env`. Set `AUTH_SECRET` to a random secret for admin sessions. Set `GEMINI_API` to enable AI suggestions.
-    ```bash
-    cp .env.example .env
-    ```
+Netlify pubblica [galleriagianmi.it](https://galleriagianmi.it/) da `main` usando `scripts/build-serverless.sh`. Neon conserva i dati e i file pubblici della galleria, incluse le immagini. Umami usa un progetto Netlify e una connessione PostgreSQL separati.
 
-4.  **Run:**
-    ```bash
-    ./start_local.sh
-    ```
-
-This will start the application, database, and Umami analytics.
-
-## 📦 Deployment
-
-See [DEPLOYMENT.md](./DEPLOYMENT.md) for detailed instructions on deploying to Oracle Cloud.
+Vedi la [guida al deploy](./DEPLOYMENT.md) e il [passaggio a Claude Code per il lavoro sulla UI](./docs/claude-ui-handoff.md).

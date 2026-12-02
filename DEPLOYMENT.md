@@ -31,15 +31,17 @@ Lo script usa `NETLIFY_SITE_ID` e l'accesso della Netlify CLI. In CI legge `NETL
 
 Netlify pubblica i push su `main` eseguendo `bash scripts/build-serverless.sh`. Lo script esegue i test prima di avviare Next.js. GitHub Actions verifica anche le pull request con lo stesso script in modalità `check`. I due progetti Netlify mantengono configurazioni distinte per la galleria e Umami.
 
-This guide describes how to deploy the application to an Oracle Cloud VM (or any Ubuntu server) using **Ansible** and **GitHub Actions**.
+## Procedura storica per VPS
 
-## Prerequisites
+I passaggi seguenti documentano il precedente deploy su macchina virtuale con Ansible e GitHub Actions.
+
+### Prerequisites
 
 1.  **Oracle Cloud Account** (or other VPS provider).
 2.  **Domain Name** pointing to your server's IP.
 3.  **Docker Hub Account**.
 
-## 1. Server Setup (Manual)
+### 1. Server Setup (Manual)
 
 You need to manually- **Server**: A Virtual Machine (VM) on Oracle Cloud (or any other provider).
     - **OS**: Oracle Linux 9 (or compatible RHEL 9 based distro).
@@ -55,22 +57,22 @@ You need to manually- **Server**: A Virtual Machine (VM) on Oracle Cloud (or any
 
 3.  **Get Public IP**: Note down the Public IP address of your instance.
 
-## 2. GitHub Secrets
+### 2. GitHub Secrets
 
 Go to your GitHub Repository -> Settings -> Secrets and variables -> Actions -> New repository secret.
 
 Add the following secrets:
 
-### Server Access
+#### Server Access
 -   `HOST_IP`: The Public IP address of your server.
 -   `SSH_KEY`: The **Private SSH Key** content (open your `.key` or `.pem` file and copy the entire content).
     -   *Note*: Ensure the key corresponds to the Public Key on the server.
 
-### Docker Hub
+#### Docker Hub
 -   `DOCKER_USERNAME`: Your Docker Hub username.
 -   `DOCKER_PASSWORD`: Your Docker Hub access token (or password).
 
-### Application Environment (`ENV_FILE_CONTENT`)
+#### Application Environment (`ENV_FILE_CONTENT`)
 Create a secret named `ENV_FILE_CONTENT` and paste the content of your production `.env` file.
 **Crucial Variables**:
 -   `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`
@@ -81,7 +83,7 @@ Create a secret named `ENV_FILE_CONTENT` and paste the content of your productio
 -   `UMAMI_HOST` (e.g., `tuo-sito.com`) - **Required for Umami**
 -   `NEXT_PUBLIC_UMAMI_WEBSITE_ID` (UUID from Umami)
 
-## 3. Deployment Flow
+### 3. Deployment Flow
 
 The deployment is automated via GitHub Actions:
 
@@ -95,7 +97,7 @@ The deployment is automated via GitHub Actions:
     -   Creates the `.env` file.
     -   Runs `./start.sh` to pull the new image and restart containers.
 
-## 4. First Run
+### 4. First Run
 
 On the first deployment, Ansible will provision the server.
 After deployment, wait a few minutes for Traefik to obtain SSL certificates.
