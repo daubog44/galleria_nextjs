@@ -98,7 +98,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             {related.length > 0 && (
                 <section className="gallery-shell artwork-related" aria-labelledby="related-title">
                     <div className="artwork-related-heading">
-                        <h2 id="related-title" className="gallery-section-title">Altre opere di Gianmi</h2>
+                        <h2 id="related-title" className="gallery-section-title">Opere con colori affini</h2>
                         <Link href="/" className="gallery-text-link">Tutta la galleria</Link>
                     </div>
                     <ul className="artwork-related-list" role="list">

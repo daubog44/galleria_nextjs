@@ -1,6 +1,6 @@
 import Image, { getImageProps } from 'next/image';
 import Link from 'next/link';
-import { ArrowDownLeft, Maximize } from 'lucide-react';
+import { ArrowDownLeft, FileText, Maximize } from 'lucide-react';
 import type { getPainting } from '@/app/actions';
 import { absoluteUrl, paintingDescription } from '@/lib/seo';
 import { paintingDisplayTitle } from '@/lib/painting-title';
@@ -116,6 +116,10 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                 )}
                 {description && <p className="artwork-description">{description}</p>}
                 <div className="artwork-original">
+                    <a href={`${paintingPath(painting)}/scheda.pdf`} target="_blank" rel="noopener" className="gallery-text-link artwork-sheet-link"
+                        data-umami-event="scheda-pdf" data-umami-event-opera={painting.id}>
+                        <FileText aria-hidden="true" size={16} /> Scheda PDF per architetti e designer
+                    </a>
                     <CopyArtworkLink url={url} />
                     <a href={painting.imageUrl} target="_blank" rel="noopener noreferrer" className="gallery-icon-button"
                         aria-label="Apri immagine originale" title="Apri immagine originale">
