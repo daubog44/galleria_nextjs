@@ -78,6 +78,17 @@ export const pressEntries = pgTable('press_entries', {
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, table => [uniqueIndex('press_entries_single_featured').on(table.featured).where(sql`${table.featured}`)]);
 
+export const adminShareLinks = pgTable('admin_share_links', {
+    id: uuid('id').defaultRandom().primaryKey(),
+    label: text('label').notNull(),
+    scope: text('scope').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+});
+
 export const settings = pgTable('settings', {
     id: serial('id').primaryKey(),
     navbarTitle: text('navbar_title').default('Galleria Ermetica'),

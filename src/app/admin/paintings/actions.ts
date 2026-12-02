@@ -110,7 +110,7 @@ function refreshArtwork(painting?: { id: number; slug: string | null }) {
 }
 
 async function createPaintingInternal(form: FormData) {
-    await requireAdminSession();
+    await requireAdminSession('paintings');
     const fields = paintingFields(form);
     const file = await readAdminFile(form, 'image');
     const image = file instanceof File && file.size > 0 ? await readArtworkImage(file) : undefined;
@@ -170,7 +170,7 @@ export async function createPaintingBulk(formData: FormData) {
 }
 
 export async function updatePainting(form: FormData) {
-    await requireAdminSession();
+    await requireAdminSession('paintings');
     const id = paintingId(form);
     const fields = paintingFields(form);
     const [existing] = await db.select().from(paintings).where(eq(paintings.id, id)).limit(1);
@@ -210,7 +210,7 @@ async function removeUnusedArtworkImage(imageUrl: string) {
 }
 
 export async function deletePainting(formData: FormData) {
-    await requireAdminSession();
+    await requireAdminSession('paintings');
     const id = paintingId(formData);
     const [deleted] = await db.delete(paintings).where(eq(paintings.id, id)).returning();
     if (deleted) {
@@ -220,7 +220,7 @@ export async function deletePainting(formData: FormData) {
 }
 
 export async function toggleSold(formData: FormData) {
-    await requireAdminSession();
+    await requireAdminSession('paintings');
     const id = paintingId(formData);
     const sold = sql<boolean>`not coalesce(${paintings.sold}, false)`;
     const [updated] = await db.update(paintings).set({ sold })
@@ -230,7 +230,7 @@ export async function toggleSold(formData: FormData) {
 
 // Quick edits from the list and the catalogue table: only the fields sent are changed.
 export async function saveCatalogueDetails(formData: FormData): Promise<{ ok: boolean; message: string }> {
-    await requireAdminSession();
+    await requireAdminSession('paintings');
     try {
         const id = paintingId(formData);
         const update: Partial<typeof paintings.$inferInsert> = {};
@@ -274,7 +274,7 @@ function missingSeoFields(row: { seoTitle: string | null; seoDescription: string
 }
 
 export async function listArtworksMissingSeo(): Promise<number[]> {
-    await requireAdminSession();
+    await requireAdminSession('paintings');
     const rows = await db.select({ id: paintings.id, seoTitle: paintings.seoTitle, seoDescription: paintings.seoDescription, seoAltText: paintings.seoAltText })
         .from(paintings).orderBy(paintings.id);
     return rows.filter(row => missingSeoFields(row).length).map(row => row.id);
@@ -283,7 +283,7 @@ export async function listArtworksMissingSeo(): Promise<number[]> {
 // Fills one artwork: meta title from its name; description and alt text from Gemini looking at the photo,
 // or a neutral sentence built from the title when Gemini is not available.
 export async function fillArtworkSeo(id: number): Promise<{ ok: boolean; filled: SeoField[]; source: 'ai' | 'testo' | null; message?: string }> {
-    await requireAdminSession();
+    await requireAdminSession('paintings');
     if (!Number.isSafeInteger(id) || id < 1) return { ok: false, filled: [], source: null, message: 'Opera non valida.' };
     const [row] = await db.select().from(paintings).where(eq(paintings.id, id)).limit(1);
     if (!row) return { ok: false, filled: [], source: null, message: 'Opera non trovata.' };
@@ -320,6 +320,6 @@ export async function fillArtworkSeo(id: number): Promise<{ ok: boolean; filled:
 }
 
 export async function finishArtworkSeoFill() {
-    await requireAdminSession();
+    await requireAdminSession('paintings');
     refreshArtwork();
 }

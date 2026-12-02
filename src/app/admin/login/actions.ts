@@ -53,5 +53,6 @@ export async function login(prevState: State, formData: FormData): Promise<State
 export async function logout() {
     const cookieStore = await cookies();
     cookieStore.delete('admin_session');
+    cookieStore.delete({ name: 'admin_share', path: '/admin' });
     redirect('/admin/login');
 }

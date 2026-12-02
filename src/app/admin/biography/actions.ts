@@ -13,7 +13,7 @@ import { deleteSiteFile, siteFileKey, writeSiteFile } from '@/lib/site-files';
 import { saveBiographyContent } from '@/lib/sitedata';
 
 export async function uploadBiographyImageAction(formData: FormData) {
-    await requireAdminSession();
+    await requireAdminSession('biography');
     const file = await readAdminFile(formData, 'file');
     if (!(file instanceof File) || !file.size) return { success: false, error: 'Seleziona un’immagine.' };
     const filename = file.name.replaceAll(' ', '_').replace(/[\\/]/g, '_');
@@ -27,7 +27,7 @@ export async function uploadBiographyImageAction(formData: FormData) {
 }
 
 export async function updateBiography(formData: FormData) {
-    await requireAdminSession();
+    await requireAdminSession('biography');
     const content = formData.get('content') as string;
     const seoTitle = formData.get('seoTitle') as string;
     const seoDescription = formData.get('seoDescription') as string;

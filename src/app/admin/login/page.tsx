@@ -2,10 +2,12 @@
 'use client';
 
 import { useActionState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { login, type State } from './actions';
 
 export default function LoginPage() {
     const [state, formAction, isPending] = useActionState<State, FormData>(login, undefined);
+    const expiredLink = useSearchParams().get('link') === 'scaduto';
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-gray-100 dark:bg-neutral-900">
@@ -15,6 +17,11 @@ export default function LoginPage() {
                         Admin Login
                     </h2>
                 </div>
+                {expiredLink && (
+                    <p role="alert" className="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                        Questo link di accesso è scaduto o è stato revocato. Chiedine uno nuovo a chi te l’ha inviato.
+                    </p>
+                )}
                 <form className="mt-8 space-y-6" action={formAction}>
                     <div className="rounded-md shadow-sm -space-y-px">
                         <div>

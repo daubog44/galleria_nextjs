@@ -21,7 +21,7 @@ const articleFields = z.object({
 });
 
 export async function savePressEntry(_state: string, form: FormData) {
-    await requireAdminSession();
+    await requireAdminSession('press');
     const parsed = articleFields.safeParse(Object.fromEntries(form));
     if (!parsed.success) return parsed.error.issues[0]?.message || 'Controlla i dati dell’articolo.';
 

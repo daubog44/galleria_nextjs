@@ -8,7 +8,7 @@ import { requireAdminSession } from '@/lib/admin-session';
 import { normaliseAppearance } from '@/lib/appearance';
 
 export async function saveAppearance(formData: FormData): Promise<{ ok: boolean; message: string }> {
-    await requireAdminSession();
+    await requireAdminSession('aspetto');
     const on = (key: string) => formData.get(key) === 'on';
     const appearance = normaliseAppearance({
         accent: formData.get('accent'),

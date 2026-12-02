@@ -114,6 +114,16 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0004_price_mode.sql
 
 Senza la colonna `price_mode` la build non riesce e la produzione resta sulla versione precedente.
 
+## Accessi condivisi (migrazione 0005)
+
+La pagina «Accessi condivisi» del pannello crea link segreti che aprono il pannello, o una sola sezione, senza password. Richiede la tabella `admin_share_links`:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0005_admin_share_links.sql
+```
+
+Nel database resta solo l’hash di ogni link. Un link revocato smette di funzionare subito. Chi entra con un link non può cambiare la password, esportare o importare i dati né creare altri link.
+
 ## Backup
 
 Ci sono tre livelli di protezione.
