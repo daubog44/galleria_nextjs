@@ -7,6 +7,7 @@ import Link from 'next/link';
 import MarkdownViewer from '@/components/MarkdownViewer';
 import { reviewPath } from '@/lib/public-paths';
 import Modal from './Modal';
+import { reviewAuthor, reviewDisclosure } from '@/lib/review-notes';
 
 export interface ReviewData {
     id: number;
@@ -23,8 +24,9 @@ export interface ReviewData {
 function ReviewCredit({ review }: { review: ReviewData }) {
     return (
         <footer className="gallery-rule mt-5 border-t pt-4 text-sm">
-            <p className="font-semibold">{review.author || 'Anonimo'}</p>
+            <p className="font-semibold">{reviewAuthor(review) || 'Anonimo'}</p>
             {review.source && <p className="gallery-muted mt-1">{review.source}</p>}
+            {reviewDisclosure(review.slug) && <p className="gallery-muted mt-1 italic">{reviewDisclosure(review.slug)}</p>}
         </footer>
     );
 }

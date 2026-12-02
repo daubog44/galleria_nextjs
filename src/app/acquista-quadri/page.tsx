@@ -96,7 +96,7 @@ export default async function AcquireArtworks() {
                         </p>
                         <p>
                             Gianmi non spiega cosa significano: sceglie gli oggetti, li mette uno accanto all’altro e lascia il resto a chi guarda.
-                            Per questo Darius Bogdan, in «Pennellate di verità», vede «un’impronta ermetica» in ogni sua opera.
+                            Per questo Darius Bogdan, che ha un legame personale con l’artista, in «Pennellate di verità» vede «un’impronta ermetica» in ogni sua opera.
                         </p>
                         {appearance.quotes && <ArtQuote name="kandinsky" className="art-quote--aside" />}
                         <Link href="/stile/pennellate-di-verit" className="gallery-text-link">
