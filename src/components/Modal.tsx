@@ -26,11 +26,13 @@ export default function Modal({ children, label, kind = 'reading', onDismiss }: 
         dialog.showModal();
 
         // Artworks open from an oval that grows out of the point the visitor touched.
-        if (kind === 'artwork' && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        // Only when opened from the gallery: moving between artworks inside the dialog does not replay it.
+        const recent = performance.now() - openOrigin.at < 2000;
+        if (kind === 'artwork' && recent && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+            openOrigin.at = 0;
             const rect = dialog.getBoundingClientRect();
-            const recent = performance.now() - openOrigin.at < 2000;
-            dialog.style.setProperty('--ox', `${(recent ? openOrigin.x : innerWidth / 2) - rect.left}px`);
-            dialog.style.setProperty('--oy', `${(recent ? openOrigin.y : innerHeight / 2) - rect.top}px`);
+            dialog.style.setProperty('--ox', `${openOrigin.x - rect.left}px`);
+            dialog.style.setProperty('--oy', `${openOrigin.y - rect.top}px`);
             dialog.dataset.opening = '';
             dialog.addEventListener('animationend', () => delete dialog.dataset.opening, { once: true });
         }

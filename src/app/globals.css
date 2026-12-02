@@ -2808,3 +2808,96 @@ a.press-admin-primary:hover {
 :root.dark .artwork-view[data-palette] .artwork-visual::before {
   opacity: .3;
 }
+
+.colour-filter-error {
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+/* Moving between artworks: arrows on the photo, keys ← →, swipe on phones. */
+.artwork-pager {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.artwork-pager-link {
+  position: absolute;
+  top: calc(50% - 1.5rem);
+  display: grid;
+  width: 2.9rem;
+  height: 2.9rem;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--gallery-paper) 88%, transparent);
+  color: var(--gallery-ink);
+  box-shadow: 0 0 0 1.5px var(--gallery-ink), 0 8px 18px -10px rgb(0 0 0 / .45);
+  pointer-events: auto;
+  transition: background-color .15s ease, scale .15s ease;
+}
+
+.artwork-pager-link:hover {
+  background: var(--gallery-paper);
+  scale: 1.06;
+}
+
+.artwork-pager-link--prev {
+  left: .75rem;
+}
+
+.artwork-pager-link--next {
+  right: .75rem;
+}
+
+.artwork-pager-count {
+  position: absolute;
+  top: .7rem;
+  right: .75rem;
+  padding: .2rem .55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gallery-paper) 88%, transparent);
+  box-shadow: 0 0 0 1px var(--gallery-rule);
+  font-size: .75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.artwork-photo-viewport:not([data-zoomed]) {
+  touch-action: pan-y;
+}
+
+@media (max-width: 47.99rem) {
+  .artwork-pager-link {
+    width: 2.5rem;
+    height: 2.5rem;
+    opacity: .85;
+  }
+
+  .artwork-pager-link--prev {
+    left: .4rem;
+  }
+
+  .artwork-pager-link--next {
+    right: .4rem;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .artwork-related-list {
+    grid-auto-flow: column;
+    grid-auto-columns: 78%;
+    margin-inline: calc(var(--gallery-gutter) * -1);
+    padding: .5rem var(--gallery-gutter) 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .artwork-related-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .artwork-related-list > li {
+    scroll-snap-align: center;
+  }
+}

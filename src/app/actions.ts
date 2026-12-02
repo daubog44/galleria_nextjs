@@ -77,6 +77,21 @@ export const getAvailablePaintings = unstable_cache(
     { tags: ['paintings'] },
 );
 
+// The catalogue in gallery order, for moving from one artwork to the next.
+export const getCatalogueOrder = unstable_cache(
+    async () => db.select({ id: paintings.id, slug: paintings.slug, title: paintings.title, seoTitle: paintings.seoTitle })
+        .from(paintings).orderBy(desc(paintings.createdAt), desc(paintings.id)),
+    ['catalogue-order'],
+    { tags: ['paintings'] },
+);
+
+export async function getArtworkNeighbours(id: number) {
+    const order = await getCatalogueOrder();
+    const position = order.findIndex(painting => painting.id === id);
+    if (position < 0) return null;
+    return { prev: order[position - 1] ?? null, next: order[position + 1] ?? null, position: position + 1, total: order.length };
+}
+
 // Neighbouring works in catalogue order, so every artwork page links onward to others.
 export const getRelatedPaintings = unstable_cache(
     async (id: number, limit: number) => {

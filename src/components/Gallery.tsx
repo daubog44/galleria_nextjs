@@ -41,23 +41,36 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
     const [filtering, setFiltering] = useState(false);
     const filterRequest = useRef(0);
 
+    const filterAbort = useRef<AbortController | null>(null);
+    const [filterError, setFilterError] = useState<string | null>(null);
+
     const applyColour = useCallback(async (next: string | null) => {
+        // Every call supersedes the previous one: abort it and always settle the loading state.
+        filterAbort.current?.abort();
+        const controller = new AbortController();
+        filterAbort.current = controller;
         const request = ++filterRequest.current;
         setColour(next);
+        setFilterError(null);
         const url = new URL(window.location.href);
         if (next) url.searchParams.set('colore', next);
         else url.searchParams.delete('colore');
         window.history.replaceState(window.history.state, '', url);
         if (!next) {
+            setFiltering(false);
             setFiltered(null);
             return;
         }
         setFiltering(true);
-        const page = await fetch(`/api/opere/colore/${next}`).then(response => response.ok ? response.json() as Promise<GalleryPage> : null).catch(() => null);
+        const timeout = setTimeout(() => controller.abort(), 10_000);
+        const page = await fetch(`/api/opere/colore/${next}`, { signal: controller.signal })
+            .then(response => response.ok ? response.json() as Promise<GalleryPage> : null)
+            .catch(() => null)
+            .finally(() => clearTimeout(timeout));
         if (request !== filterRequest.current) return;
         setFiltering(false);
         if (page) setFiltered(page.data);
-        else setColour(null);
+        else setFilterError(next);
     }, []);
 
     useEffect(() => {
@@ -185,6 +198,12 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
                 </div>
             )}
 
+            {filterError && (
+                <p className="gallery-browse-error colour-filter-error" role="alert">
+                    Non riesco a caricare le opere di questo colore.{' '}
+                    <button type="button" className="gallery-text-link" onClick={() => void applyColour(filterError)}>Riprova</button>
+                </p>
+            )}
             <div className="gallery-results" data-busy={filtering || undefined}>
                 {filtered
                     ? <GalleryWall key={colour} paintings={filtered} />

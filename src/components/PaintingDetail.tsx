@@ -10,6 +10,7 @@ import { artworkImageSizes, galleryImageQuality, galleryImageSizes } from '@/lib
 import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
 import ArtworkInquiry from './ArtworkInquiry';
 import ArtworkStage from './ArtworkStage';
+import { getArtworkNeighbours } from '@/app/actions';
 import { getArtworkImageSizes } from '@/lib/painting-images';
 import { getArtworkPalette } from '@/lib/artwork-palette';
 import { siteFileKey } from '@/lib/site-files';
@@ -39,7 +40,15 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
     ] as const).filter(([, value]) => value);
     const imageAlt = painting.seoAltText || title;
     const { props: texture } = getImageProps({ src: painting.imageUrl, alt: imageAlt, width: 960, height: 960 });
-    const [sizes, palette] = await Promise.all([getArtworkImageSizes([painting.imageUrl]), getArtworkPalette(painting.imageUrl)]);
+    const [sizes, palette, neighbours] = await Promise.all([
+        getArtworkImageSizes([painting.imageUrl]), getArtworkPalette(painting.imageUrl), getArtworkNeighbours(painting.id),
+    ]);
+    const neighbourLink = (work: { id: number; slug: string | null; title: string | null; seoTitle: string | null } | null) =>
+        work ? { href: paintingPath(work), title: paintingDisplayTitle(work) } : null;
+    const navigation = neighbours ? {
+        prev: neighbourLink(neighbours.prev), next: neighbourLink(neighbours.next),
+        position: neighbours.position, total: neighbours.total, replace: isModal,
+    } : undefined;
     const photoSize = sizes.get(siteFileKey(painting.imageUrl) || '');
     // Each artwork's own colours tint its room, its colour band and its accents.
     const paletteStyle = palette ? {
@@ -52,7 +61,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
 
     return (
         <div className={`artwork-view ${isModal ? 'artwork-view--modal' : 'gallery-page artwork-view--page'}`} style={paletteStyle} data-palette={palette ? '' : undefined}>
-            <ArtworkStage key={painting.id} textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id} ratio={ratio}>
+            <ArtworkStage key={painting.id} textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id} ratio={ratio} navigation={navigation}>
                 {/* In the dialog, the gallery thumbnail is already cached: show it at once, the full photo replaces it when ready. */}
                 {isModal && <Image src={painting.imageUrl} alt="" aria-hidden="true" fill sizes={galleryImageSizes} quality={galleryImageQuality}
                     className="artwork-image artwork-image--preview" />}
