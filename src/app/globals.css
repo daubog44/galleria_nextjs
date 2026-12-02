@@ -8,17 +8,17 @@
 
 :root {
   --gallery-gutter: clamp(.75rem, 2.5vw, 2.5rem);
-  /* "Contorno": primed canvas, ink contours, pure pigments used sparingly. */
-  --gallery-paper: #f7f6f2;
-  --gallery-surface: #efede7;
-  --gallery-frame: #e7e4dc;
-  --gallery-ink: #161412;
-  --gallery-muted: #57514a;
-  --gallery-rule: #d5d0c6;
-  --gallery-accent: #b3261e;
-  --gallery-overlay: rgb(18 16 14 / .7);
+  /* "Contorno": gesso-white canvas, ink contours, the painter's ultramarine for links. */
+  --gallery-paper: #fbfbf8;
+  --gallery-surface: #f2f2ee;
+  --gallery-frame: #e9e8e3;
+  --gallery-ink: #141414;
+  --gallery-muted: #55534e;
+  --gallery-rule: #dcdbd5;
+  --gallery-accent: #1d4fc4;
+  --gallery-overlay: rgb(14 14 16 / .72);
   --gallery-contour: 2px;
-  --gallery-display-weight: 520;
+  --gallery-display-weight: 700;
   /* The painter's palette as flat bands, like the shaded cylinders in his work. */
   --gallery-red: #d7261e;
   --gallery-orange: #ef8a17;
@@ -29,26 +29,25 @@
   --gallery-spectrum: linear-gradient(90deg,
       var(--gallery-red) 0 16.66%, var(--gallery-orange) 0 33.33%, var(--gallery-yellow) 0 50%,
       var(--gallery-green) 0 66.66%, var(--gallery-blue) 0 83.33%, var(--gallery-violet) 0);
-  --font-montserrat: 'Montserrat', sans-serif;
-  --font-display: 'Fraunces', serif;
+  --font-bricolage: 'Bricolage Grotesque', system-ui, sans-serif;
 }
 
 :root.dark {
-  --gallery-paper: #121110;
-  --gallery-surface: #1a1917;
-  --gallery-frame: #201f1c;
-  --gallery-ink: #f3f1ec;
-  --gallery-muted: #bdb7ad;
-  --gallery-rule: #36332e;
-  --gallery-accent: #ff8f78;
-  --gallery-overlay: rgb(6 6 5 / .84);
+  --gallery-paper: #111113;
+  --gallery-surface: #18181b;
+  --gallery-frame: #1f1f23;
+  --gallery-ink: #f4f4f1;
+  --gallery-muted: #b9b8b2;
+  --gallery-rule: #34343a;
+  --gallery-accent: #8db0ff;
+  --gallery-overlay: rgb(6 6 8 / .84);
 }
 
 @theme inline {
   --color-background: var(--gallery-paper);
   --color-foreground: var(--gallery-ink);
-  --font-sans: var(--font-montserrat);
-  --font-serif: var(--font-display);
+  --font-sans: var(--font-bricolage);
+  --font-serif: var(--font-bricolage);
 }
 
 body {
@@ -503,7 +502,7 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
 }
 
 .gallery-nav-brand-accent {
-  color: var(--gallery-accent);
+  color: inherit;
 }
 
 .gallery-icon-button {
@@ -2965,8 +2964,8 @@ a.press-admin-primary:hover {
 }
 
 :root.dark .admin-shell {
-  --color-indigo-600: #b3261e;
-  --color-indigo-700: #8f1e18;
+  --color-indigo-600: #1d4fc4;
+  --color-indigo-700: #163d99;
 }
 
 .admin-shell h1,
@@ -3198,4 +3197,25 @@ a.press-admin-primary:hover {
   background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--dot) 55%, white), var(--dot) 60%);
   box-shadow: 0 0 0 .045em var(--gallery-ink);
   translate: -50% 0;
+}
+
+/* Home title: an ink outline that fills with the colours of the first painting, in bands. */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) and (-webkit-text-stroke: 1px black) {
+  .title-paint {
+    color: transparent;
+    -webkit-text-stroke: .028em var(--gallery-ink);
+    background: var(--title-fill) left / 100% 100% no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .title-paint {
+      animation: title-paint 1.6s cubic-bezier(.65, 0, .35, 1) .35s both;
+    }
+  }
+}
+
+@keyframes title-paint {
+  from { background-size: 0% 100%; }
 }

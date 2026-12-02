@@ -15,6 +15,7 @@ import { criticalNotes, exhibitions } from '@/lib/artist-profile';
 import { getPaintingCount } from '@/app/actions';
 import { JsonLd } from '@/components/JsonLd';
 import ArtQuote from '@/components/ArtQuote';
+import { drawnFramePath } from '@/lib/drawn-frame';
 import ReactMarkdown from 'react-markdown';
 
 const legacyTitle = 'Gianmario Ferrari (Gianmi) – Pittore Autodidatta e Pittura Ermetica';
@@ -109,7 +110,7 @@ export default async function Biography() {
                 <div className="flex flex-col md:flex-row gap-12 lg:gap-20 items-start">
                     {/* Image Column */}
                     <div className="w-full md:w-5/12 lg:w-4/12">
-                        <div className="gallery-mat relative aspect-[3/4] overflow-hidden">
+                        <div className="gallery-mat relative aspect-[3/4]">
                             <Image
                                 src={imageUrl}
                                 alt={seo?.imageAltText || 'Ritratto di Gianmario Ferrari, in arte Gianmi'}
@@ -118,6 +119,9 @@ export default async function Biography() {
                                 sizes="(max-width: 768px) 100vw, 33vw"
                                 priority
                             />
+                            <svg className="drawn-frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                                <path d={drawnFramePath(1956)} />
+                            </svg>
                         </div>
                     </div>
 

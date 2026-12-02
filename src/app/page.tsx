@@ -53,6 +53,11 @@ export default async function Home() {
         ? seo.subtitle
         : 'Galleria Gianmi è la galleria d’arte online di Gianmario Ferrari, pittore di Borghetto Lodigiano.';
     const initialPaintings = await withPalettes(data);
+    // The title borrows the colours of the first painting on the wall.
+    const titleColours = initialPaintings[0]?.palette ?? [];
+    const titleFill = titleColours.length >= 2
+        ? `linear-gradient(100deg, ${titleColours.map((colour, index, all) => `${colour} ${index / all.length * 100}% ${(index + 1) / all.length * 100}%`).join(', ')})`
+        : null;
     const jsonLd = {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
@@ -72,7 +77,8 @@ export default async function Home() {
                 <WallLight />
                 <header className="gallery-intro gallery-index-heading">
                     <HeroContours />
-                    <h1 id="gallery-title">{heading}</h1>
+                    <h1 id="gallery-title" className={titleFill ? 'title-paint' : undefined}
+                        style={titleFill ? { '--title-fill': titleFill } as React.CSSProperties : undefined}>{heading}</h1>
                     <InkRule variant={1} className="ink-rule--heading ink-rule--center" />
                     <p>{introduction}</p>
                     <p className="gallery-promise">

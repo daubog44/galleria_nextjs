@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Montserrat, Fraunces } from "next/font/google";
+import { Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import { getSiteUrl } from "@/lib/utils";
@@ -13,18 +13,12 @@ import { JsonLd } from '@/components/JsonLd';
 import { getSettings } from '@/app/actions';
 import { getStudioContact } from '@/lib/studio-contact';
 
-const montserrat = Montserrat({
+// One family for the whole site: a grotesque with slightly irregular, hand-made details,
+// closer to an artist's poster than to the usual serif-on-cream gallery look.
+const bricolage = Bricolage_Grotesque({
     subsets: ["latin"],
-    variable: "--font-montserrat",
-});
-
-// Soft, volumetric display serif: echoes the rounded cylinders in Gianmi's paintings.
-const fraunces = Fraunces({
-    subsets: ["latin"],
-    axes: ["SOFT"],
-    variable: "--font-display",
-    // Headings can swap in after the first painting, which is the largest element on most pages.
-    preload: false,
+    axes: ["opsz"],
+    variable: "--font-bricolage",
 });
 
 export const metadata: Metadata = {
@@ -48,7 +42,7 @@ export default async function RootLayout({
 
     return (
         <html lang="it" suppressHydrationWarning>
-            <body className={`${montserrat.variable} ${fraunces.variable} font-sans antialiased flex flex-col min-h-screen`}>
+            <body className={`${bricolage.variable} font-sans antialiased flex flex-col min-h-screen`}>
                 <JsonLd data={{ '@context': 'https://schema.org', ...artistIdentity(setting.email) }} />
                 <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
                     <Navbar siteTitle={setting.navbarTitle || undefined} contact={{ whatsapp: contact.whatsapp, email: contact.email ?? undefined }} />
