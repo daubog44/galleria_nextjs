@@ -4,8 +4,8 @@ import { db } from '@/db';
 import { paintings } from '@/db/schema';
 import CatalogueRow from '@/components/admin/CatalogueRow';
 import { requireAdminSession } from '@/lib/admin-session';
-import { artworkMetaTitle, paintingDisplayTitle } from '@/lib/painting-title';
-import FillSeoTitlesButton from '@/components/admin/FillSeoTitlesButton';
+import { paintingDisplayTitle } from '@/lib/painting-title';
+import FillSeoButton from '@/components/admin/FillSeoButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +19,7 @@ export default async function CataloguePage() {
     const sorted = [...rows].sort((a, b) => missingCount(b) - missingCount(a));
     const complete = rows.filter(painting => missingCount(painting) === 0).length;
     const withSizes = rows.filter(painting => painting.width && painting.height).length;
-    const missingSeoTitles = rows.filter(painting => !painting.seoTitle?.trim() && artworkMetaTitle(painting)).length;
+    const missingSeo = rows.filter(painting => !painting.seoTitle?.trim() || !painting.seoDescription?.trim() || !painting.seoAltText?.trim()).length;
 
     return (
         <div className="catalogue-page">
@@ -31,7 +31,8 @@ export default async function CataloguePage() {
                     <div><dt>Con le misure</dt><dd>{withSizes} di {rows.length}</dd></div>
                 </dl>
                 <progress value={complete} max={rows.length || 1} aria-label="Opere complete" />
-                <FillSeoTitlesButton missing={missingSeoTitles} />
+                <FillSeoButton missing={missingSeo} />
+                <p className="catalogue-note">Compila meta titolo, meta descrizione e testo alternativo dove mancano, senza toccare quelli esistenti. Descrizioni e testi alternativi li scrive Gemini guardando la foto: rileggili quando puoi.</p>
                 <Link href="/admin/paintings" className="catalogue-back">Torna all’elenco dei quadri</Link>
             </header>
             <datalist id="catalogue-media">

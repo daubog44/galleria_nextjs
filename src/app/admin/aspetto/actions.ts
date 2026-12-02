@@ -15,7 +15,7 @@ export async function saveAppearance(formData: FormData): Promise<{ ok: boolean;
         theme: formData.get('theme'),
         columns: Number(formData.get('columns')),
         motion: formData.get('motion'),
-        wall: on('wall'), frames: on('frames'), swatches: on('swatches'), colourFilter: on('colourFilter'),
+        wall: on('wall'), frames: formData.get('frames'), swatches: on('swatches'), colourFilter: on('colourFilter'),
         heroShapes: on('heroShapes'), paintedTitle: on('paintedTitle'), quotes: on('quotes'), promise: on('promise'),
     });
     try {

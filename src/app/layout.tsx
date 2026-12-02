@@ -46,7 +46,7 @@ export default async function RootLayout({
     return (
         <html lang="it" suppressHydrationWarning>
             <body className={`${bricolage.variable} font-sans antialiased flex flex-col min-h-screen`}
-                data-columns={appearance.columns} data-frames={appearance.frames ? 'on' : 'off'}
+                data-columns={appearance.columns} data-frames={appearance.frames}
                 data-swatches={appearance.swatches ? 'on' : 'off'} data-motion={appearance.motion}>
                 {/* Accent chosen in "Aspetto del sito", for the light and the dark theme. */}
                 <style>{`:root{--gallery-accent:${accent.light}}:root.dark{--gallery-accent:${accent.dark}}`}</style>

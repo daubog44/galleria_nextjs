@@ -12,7 +12,7 @@ export type Appearance = {
     theme: 'system' | 'light' | 'dark';
     columns: 2 | 3 | 4;
     wall: boolean;
-    frames: boolean;
+    frames: 'drawn' | 'contour' | 'none';
     swatches: boolean;
     colourFilter: boolean;
     heroShapes: boolean;
@@ -23,11 +23,11 @@ export type Appearance = {
 };
 
 export const defaultAppearance: Appearance = {
-    accent: 'oltremare', theme: 'system', columns: 3, wall: true, frames: true, swatches: true,
+    accent: 'oltremare', theme: 'system', columns: 3, wall: true, frames: 'drawn', swatches: true,
     colourFilter: true, heroShapes: true, paintedTitle: true, quotes: true, promise: true, motion: 'full',
 };
 
-const booleans = ['wall', 'frames', 'swatches', 'colourFilter', 'heroShapes', 'paintedTitle', 'quotes', 'promise'] as const;
+const booleans = ['wall', 'swatches', 'colourFilter', 'heroShapes', 'paintedTitle', 'quotes', 'promise'] as const;
 
 // Unknown or missing values fall back to the defaults, so an old or partial setting never breaks the site.
 export function normaliseAppearance(value: unknown): Appearance {
@@ -37,6 +37,14 @@ export function normaliseAppearance(value: unknown): Appearance {
     if (input.theme === 'system' || input.theme === 'light' || input.theme === 'dark') result.theme = input.theme;
     if (input.columns === 2 || input.columns === 3 || input.columns === 4) result.columns = input.columns;
     if (input.motion === 'full' || input.motion === 'reduced') result.motion = input.motion;
+    if (input.frames === 'drawn' || input.frames === 'contour' || input.frames === 'none') result.frames = input.frames;
+    else if (typeof input.frames === 'boolean') result.frames = input.frames ? 'drawn' : 'contour';
     for (const key of booleans) if (typeof input[key] === 'boolean') result[key] = input[key] as boolean;
     return result;
 }
+
+export const frameChoices = {
+    drawn: 'Disegnate a mano, diverse per ogni opera',
+    contour: 'Contorno nero regolare, come prima',
+    none: 'Nessuna cornice',
+} as const;

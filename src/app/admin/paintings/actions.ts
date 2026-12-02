@@ -14,7 +14,7 @@ import { artworkImagePart, readArtworkImage, storedArtworkKey } from '@/lib/pain
 import { deleteSiteFile, readSiteFile, siteFileKey, writeSiteFile } from '@/lib/site-files';
 import { paintingPath } from '@/lib/public-paths';
 import { artworkStatusLabels, priceModeLabels } from '@/lib/painting-commerce';
-import { artworkMetaTitle } from '@/lib/painting-title';
+import { artworkMetaTitle, artworkName } from '@/lib/painting-title';
 
 function text(form: FormData, key: string) {
     const value = form.get(key);
@@ -265,18 +265,60 @@ export async function saveCatalogueDetails(formData: FormData): Promise<{ ok: bo
     }
 }
 
-// Fill the meta title of every artwork that has none; existing titles are never overwritten.
-export async function fillMissingSeoTitles(): Promise<{ ok: boolean; message: string }> {
+// SEO fields an artwork can miss. Existing values are never overwritten.
+type SeoField = 'seoTitle' | 'seoDescription' | 'seoAltText';
+
+function missingSeoFields(row: { seoTitle: string | null; seoDescription: string | null; seoAltText: string | null }) {
+    return (['seoTitle', 'seoDescription', 'seoAltText'] as SeoField[]).filter(field => !row[field]?.trim());
+}
+
+export async function listArtworksMissingSeo(): Promise<number[]> {
     await requireAdminSession();
-    const rows = await db.select({ id: paintings.id, title: paintings.title, seoTitle: paintings.seoTitle }).from(paintings);
-    let filled = 0;
-    for (const row of rows) {
-        if (row.seoTitle?.trim()) continue;
-        const seoTitle = artworkMetaTitle(row);
-        if (!seoTitle) continue;
-        await db.update(paintings).set({ seoTitle }).where(eq(paintings.id, row.id));
-        filled++;
+    const rows = await db.select({ id: paintings.id, seoTitle: paintings.seoTitle, seoDescription: paintings.seoDescription, seoAltText: paintings.seoAltText })
+        .from(paintings).orderBy(paintings.id);
+    return rows.filter(row => missingSeoFields(row).length).map(row => row.id);
+}
+
+// Fills one artwork: meta title from its name; description and alt text from Gemini looking at the photo,
+// or a neutral sentence built from the title when Gemini is not available.
+export async function fillArtworkSeo(id: number): Promise<{ ok: boolean; filled: SeoField[]; source: 'ai' | 'testo' | null; message?: string }> {
+    await requireAdminSession();
+    if (!Number.isSafeInteger(id) || id < 1) return { ok: false, filled: [], source: null, message: 'Opera non valida.' };
+    const [row] = await db.select().from(paintings).where(eq(paintings.id, id)).limit(1);
+    if (!row) return { ok: false, filled: [], source: null, message: 'Opera non trovata.' };
+    const missing = missingSeoFields(row);
+    if (!missing.length) return { ok: true, filled: [], source: null };
+
+    const name = artworkName(row);
+    const update: Partial<Record<SeoField, string>> = {};
+    let source: 'ai' | 'testo' | null = null;
+    if (missing.includes('seoTitle')) {
+        const title = artworkMetaTitle(row);
+        if (title) update.seoTitle = title;
     }
-    if (filled) refreshArtwork();
-    return { ok: true, message: filled ? `Meta titoli compilati: ${filled}.` : 'Tutte le opere hanno già un meta titolo.' };
+    if (missing.includes('seoDescription') || missing.includes('seoAltText')) {
+        try {
+            const imageKey = await storedArtworkKey(row.imageUrl);
+            const content = imageKey ? await readSiteFile(imageKey) : null;
+            if (!content) throw new Error('Immagine non disponibile.');
+            const suggestion = await suggestArtworkMetadata(await artworkImagePart(content), name ?? '', row.description ?? '');
+            if (missing.includes('seoDescription')) update.seoDescription = suggestion.seoDescription;
+            if (missing.includes('seoAltText')) update.seoAltText = suggestion.seoAltText;
+            source = 'ai';
+        } catch {
+            if (name) {
+                if (missing.includes('seoDescription')) update.seoDescription = `«${name}», dipinto originale di Gianmario Ferrari (Gianmi), pittore di Borghetto Lodigiano. Disponibilità e prezzo su richiesta all’artista.`;
+                if (missing.includes('seoAltText')) update.seoAltText = `«${name}», dipinto di Gianmario Ferrari (Gianmi)`;
+                source = 'testo';
+            }
+        }
+    }
+    const filled = Object.keys(update) as SeoField[];
+    if (filled.length) await db.update(paintings).set(update).where(eq(paintings.id, id));
+    return { ok: true, filled, source };
+}
+
+export async function finishArtworkSeoFill() {
+    await requireAdminSession();
+    refreshArtwork();
 }

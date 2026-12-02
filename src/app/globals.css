@@ -3397,16 +3397,25 @@ a.press-admin-primary:hover {
   }
 }
 
-body[data-frames="off"] .drawn-frame {
+body:is([data-frames="contour"], [data-frames="none"]) .drawn-frame {
   display: none;
 }
 
-body[data-frames="off"] .gallery-card-image {
+/* "Contorno nero, come prima": a regular ink line that thickens on hover while the painting lifts. */
+body[data-frames="contour"] .gallery-card-image {
   box-shadow: 0 0 0 var(--gallery-contour) var(--gallery-ink);
 }
 
-body[data-frames="off"] .gallery-wall .gallery-card-image {
+body[data-frames="contour"] .gallery-card:is(:hover, :focus-visible) .gallery-card-image {
+  box-shadow: 0 0 0 3px var(--gallery-ink), 0 14px 28px -18px rgb(0 0 0 / .45);
+}
+
+body[data-frames="contour"] .gallery-wall .gallery-card-image {
   box-shadow: 0 0 0 var(--gallery-contour) var(--gallery-ink), 0 30px 40px -26px rgb(0 0 0 / .45);
+}
+
+body[data-frames="contour"] .gallery-wall .gallery-card:is(:hover, :focus-visible) .gallery-card-image {
+  box-shadow: 0 0 0 3px var(--gallery-ink), 0 40px 50px -28px rgb(0 0 0 / .5);
 }
 
 body[data-swatches="off"] .gallery-card-palette {
@@ -3589,3 +3598,50 @@ body[data-motion="reduced"] *::after {
 
 .appearance-save [data-ok="true"] { color: var(--gallery-green); }
 .appearance-save [data-ok="false"] { color: var(--gallery-red); }
+
+.seo-fill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1rem;
+}
+
+.seo-fill progress {
+  width: min(100%, 18rem);
+  height: 6px;
+  appearance: none;
+  border: 0;
+  background: var(--gallery-rule);
+}
+
+.seo-fill progress::-webkit-progress-bar { background: var(--gallery-rule); }
+.seo-fill progress::-webkit-progress-value { background: var(--gallery-spectrum); }
+.seo-fill progress::-moz-progress-bar { background: var(--gallery-spectrum); }
+
+.catalogue-note {
+  font-size: .82rem;
+}
+
+/* Theme switch: the new theme opens from an oval grown out of the toggle. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: theme-reveal .85s cubic-bezier(.65, 0, .25, 1) both;
+}
+
+::view-transition-old(root) {
+  animation: theme-recede .85s cubic-bezier(.65, 0, .25, 1) both;
+}
+
+@keyframes theme-reveal {
+  from { clip-path: ellipse(0 0 at var(--theme-x, 90%) var(--theme-y, 2rem)); }
+  to { clip-path: ellipse(160vmax 120vmax at var(--theme-x, 90%) var(--theme-y, 2rem)); }
+}
+
+@keyframes theme-recede {
+  to { scale: .985; filter: saturate(.8); }
+}

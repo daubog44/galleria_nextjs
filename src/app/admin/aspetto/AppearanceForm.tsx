@@ -2,11 +2,10 @@
 
 import { useActionState } from 'react';
 import { saveAppearance } from './actions';
-import { accentChoices, type Appearance } from '@/lib/appearance';
+import { accentChoices, frameChoices, type Appearance } from '@/lib/appearance';
 
 const toggles: { key: keyof Appearance; label: string; hint: string; group: 'galleria' | 'home' }[] = [
     { key: 'wall', label: 'Parete di galleria', hint: 'Su desktop: intonaco, ombre da quadro appeso e cartellini da museo; la luce segue il mouse.', group: 'galleria' },
-    { key: 'frames', label: 'Cornici disegnate a mano', hint: 'Altrimenti un contorno nero regolare.', group: 'galleria' },
     { key: 'swatches', label: 'Strisce con i colori del quadro', hint: 'Sotto il titolo di ogni opera.', group: 'galleria' },
     { key: 'colourFilter', label: 'Cerca per colore', hint: 'Le chip Rossi, Blu… sopra la galleria.', group: 'galleria' },
     { key: 'heroShapes', label: 'Cilindri animati attorno al titolo', hint: 'Si disegnano a inchiostro e si riempiono di colore.', group: 'home' },
@@ -47,6 +46,11 @@ export default function AppearanceForm({ appearance }: { appearance: Appearance 
                         <option value={2}>2 colonne, opere più grandi</option>
                         <option value={3}>3 colonne</option>
                         <option value={4}>4 colonne, più opere a colpo d’occhio</option>
+                    </select>
+                </label>
+                <label className="appearance-select">Cornici delle opere
+                    <select name="frames" defaultValue={appearance.frames}>
+                        {(Object.keys(frameChoices) as Appearance['frames'][]).map(key => <option key={key} value={key}>{frameChoices[key]}</option>)}
                     </select>
                 </label>
                 {toggles.filter(toggle => toggle.group === 'galleria').map(toggle => (

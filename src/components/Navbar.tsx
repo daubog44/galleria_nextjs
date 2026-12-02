@@ -67,6 +67,28 @@ export default function Navbar({ siteTitle = 'Galleria Ermetica', contact }: { s
     if (pathname.startsWith('/admin')) return null;
 
     const isDark = mounted && resolvedTheme === 'dark';
+
+    // The new theme opens from an oval grown out of the button, like an artwork opening from the wall.
+    function switchTheme(button: HTMLElement) {
+        const next = isDark ? 'light' : 'dark';
+        const apply = () => {
+            const root = document.documentElement;
+            root.classList.toggle('dark', next === 'dark');
+            root.classList.toggle('light', next === 'light');
+            root.style.colorScheme = next;
+            setTheme(next);
+        };
+        const transitions = document as Document & { startViewTransition?: (update: () => void) => unknown };
+        if (!transitions.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches
+            || document.body.dataset.motion === 'reduced') {
+            apply();
+            return;
+        }
+        const rect = button.getBoundingClientRect();
+        document.documentElement.style.setProperty('--theme-x', `${rect.left + rect.width / 2}px`);
+        document.documentElement.style.setProperty('--theme-y', `${rect.top + rect.height / 2}px`);
+        transitions.startViewTransition(apply);
+    }
     const ThemeIcon = isDark ? Sun : Moon;
     const MenuIcon = isOpen ? X : Menu;
     const titleParts = siteTitle.trim().split(/\s+/);
@@ -94,7 +116,7 @@ export default function Navbar({ siteTitle = 'Galleria Ermetica', contact }: { s
                     <ListButton whatsapp={contact?.whatsapp} email={contact?.email} />
                     <button
                         type="button"
-                        onClick={() => setTheme(isDark ? 'light' : 'dark')}
+                        onClick={event => switchTheme(event.currentTarget)}
                         className="gallery-icon-button"
                         aria-label={isDark ? 'Attiva tema chiaro' : 'Attiva tema scuro'}
                     >
