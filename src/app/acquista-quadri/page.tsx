@@ -5,6 +5,7 @@ import { getArtworkImageSizes } from '@/lib/painting-images';
 import { siteFileKey } from '@/lib/site-files';
 import GalleryWall from '@/components/GalleryWall';
 import PaintingCard from '@/components/PaintingCard';
+import ArtQuote from '@/components/ArtQuote';
 import PublicPageHeading from '@/components/PublicPageHeading';
 import { galleryPainting } from '@/lib/gallery-page';
 import { artworkStatus, contactEmailHref } from '@/lib/painting-commerce';
@@ -95,6 +96,7 @@ export default async function AcquireArtworks() {
                             Gianmi non spiega cosa significano: sceglie gli oggetti, li mette uno accanto all’altro e lascia il resto a chi guarda.
                             Per questo Darius Bogdan, in «Pennellate di verità», vede «un’impronta ermetica» in ogni sua opera.
                         </p>
+                        <ArtQuote name="kandinsky" className="art-quote--aside" />
                         <Link href="/stile/pennellate-di-verit" className="gallery-text-link">
                             Leggi il testo completo <ArrowUpRight aria-hidden="true" size={16} />
                         </Link>

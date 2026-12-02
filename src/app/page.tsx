@@ -4,7 +4,8 @@ import Gallery from '@/components/Gallery';
 import HeroContours from '@/components/HeroContours';
 import InkRule from '@/components/InkRule';
 import WallLight from '@/components/WallLight';
-import ColourChips from '@/components/ColourChips';
+import { getColourOptions } from '@/components/ColourChips';
+import ArtQuote from '@/components/ArtQuote';
 import { JsonLd } from '@/components/JsonLd';
 import { galleryPainting } from '@/lib/gallery-page';
 import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
@@ -41,10 +42,11 @@ export async function generateMetadata() {
 }
 
 export default async function Home() {
-    const [{ data, hasMore }, seo, total] = await Promise.all([
+    const [{ data, hasMore }, seo, total, colours] = await Promise.all([
         getPaintings(1, GALLERY_PAGE_SIZE),
         getPageSeo('home'),
         getPaintingCount().catch(() => null),
+        getColourOptions(),
     ]);
     const heading = seo?.h1 && seo.h1 !== 'Opere Uniche, Dipinti di Gianmi' ? seo.h1 : 'I dipinti di Gianmi';
     const introduction = seo?.subtitle && !seo.subtitle.startsWith('Percorsi pittorici istintivi ed ermetici:')
@@ -79,14 +81,15 @@ export default async function Home() {
                 </header>
                 {data.length > 0 && (
                     <>
-                        <ColourChips />
-                        <Gallery initialPaintings={data.map(galleryPainting)} initialHasMore={hasMore} total={total} />
+                        <Gallery initialPaintings={data.map(galleryPainting)} initialHasMore={hasMore} total={total} colours={colours} />
                         <Link className="gallery-text-link mt-3" href="/opere" prefetch={false}>
                             Indice dei dipinti per titolo <ArrowUpRight aria-hidden="true" size={17} />
                         </Link>
                     </>
                 )}
             </section>
+
+            <div className="gallery-shell"><ArtQuote name="cezanne" /></div>
 
             <section id="lodigiano" aria-labelledby="lodigiano-title" className="gallery-shell gallery-local">
                 <h2 id="lodigiano-title" className="gallery-section-title">Una galleria d’arte nel Lodigiano</h2>

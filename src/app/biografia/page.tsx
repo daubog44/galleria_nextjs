@@ -14,6 +14,7 @@ import { getPublishedPress } from '@/lib/press-sources';
 import { criticalNotes, exhibitions } from '@/lib/artist-profile';
 import { getPaintingCount } from '@/app/actions';
 import { JsonLd } from '@/components/JsonLd';
+import ArtQuote from '@/components/ArtQuote';
 import ReactMarkdown from 'react-markdown';
 
 const legacyTitle = 'Gianmario Ferrari (Gianmi) – Pittore Autodidatta e Pittura Ermetica';
@@ -154,6 +155,8 @@ export default async function Biography() {
                         ))}
                     </ol>
                 </section>
+
+                <ArtQuote name="klee" />
 
                 <section className="artist-section" aria-labelledby="artist-critics">
                     <h2 id="artist-critics" className="gallery-section-title">Cosa scrive la critica</h2>

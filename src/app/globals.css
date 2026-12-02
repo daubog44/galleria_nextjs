@@ -2253,53 +2253,64 @@ a.press-admin-primary:hover {
   }
 }
 
-.room-placeholder {
+/* 3D loading: the scene's own wall colour, an ink cylinder drawing itself, then the room fades in. */
+.artwork-room-viewport[data-ready="false"] {
+  background: #e5d6bd;
+}
+
+.artwork-room-viewport canvas {
+  transition: opacity .5s ease-out;
+}
+
+.artwork-room-viewport[data-ready="false"] canvas {
+  visibility: visible;
+  opacity: 0;
+}
+
+.room-loading {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-}
-
-.room-placeholder-scene {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: max(100cqw, 133.34cqh);
-  aspect-ratio: 4 / 3;
-  translate: -50% -50%;
-  background: url("/studio-preview.webp") center / cover;
-}
-
-.room-placeholder-scene img {
-  position: absolute;
-  bottom: 30%;
-  left: 50%;
-  max-width: 30%;
-  max-height: 40%;
-  translate: -50% 0;
-  box-shadow: 0 14px 24px -14px rgb(0 0 0 / .5);
-}
-
-.artwork-room-loading span {
-  padding: .35rem .8rem;
-  border-radius: 999px;
-  background: var(--gallery-paper);
-  box-shadow: 0 0 0 1.5px var(--gallery-ink);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .9rem;
+  color: #29221b;
+  font-size: .88rem;
   font-weight: 600;
 }
 
-.artwork-room-loading {
-  align-items: end;
-  padding-bottom: 3.25rem;
+.room-loading svg {
+  width: 4.5rem;
+  height: 4.5rem;
+  overflow: visible;
+}
+
+.room-loading path,
+.room-loading ellipse {
+  fill: none;
+  stroke: #29221b;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  vector-effect: non-scaling-stroke;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .artwork-room-loading span {
-    animation: room-pulse 1.4s ease-in-out infinite alternate;
+  .room-loading path,
+  .room-loading ellipse {
+    animation: room-ink 1.8s cubic-bezier(.65, 0, .35, 1) infinite;
+  }
+
+  .room-loading ellipse {
+    animation-delay: .25s;
   }
 }
 
-@keyframes room-pulse {
-  from { opacity: .6; }
+@keyframes room-ink {
+  0% { stroke-dashoffset: 1; }
+  55%, 70% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -1; }
 }
 
 /* Browse by colour. */
@@ -2551,5 +2562,133 @@ a.press-admin-primary:hover {
 
   .site-nav .gallery-shell > div {
     gap: .35rem;
+  }
+}
+
+/* Words from the painters Gianmi's work speaks with. */
+.art-quote {
+  display: grid;
+  justify-items: center;
+  max-width: 46rem;
+  margin: clamp(3rem, 7vw, 6rem) auto;
+  text-align: center;
+}
+
+.art-quote blockquote {
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 3.4vw, 2.6rem);
+  font-weight: 450;
+  font-variation-settings: "SOFT" 100;
+  line-height: 1.18;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+
+.art-quote-rule {
+  margin-block: 1rem .7rem;
+}
+
+.art-quote figcaption {
+  color: var(--gallery-muted);
+  font-size: .9rem;
+}
+
+.art-quote figcaption strong {
+  color: var(--gallery-ink);
+}
+
+.art-quote--aside {
+  justify-items: start;
+  max-width: none;
+  margin: 1.5rem 0 .25rem;
+  text-align: left;
+}
+
+.art-quote--aside blockquote {
+  font-size: clamp(1.15rem, 1.6vw, 1.35rem);
+}
+
+.art-quote--aside .art-quote-rule {
+  order: -1;
+  margin-block: 0 .6rem;
+}
+
+.art-quote--aside figcaption {
+  margin-top: .5rem;
+  font-size: .82rem;
+}
+
+.colour-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  padding-inline: .85rem;
+  border: 1.5px solid var(--gallery-ink);
+  border-radius: 999px;
+  background: var(--gallery-paper);
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s ease;
+}
+
+.colour-chips button:has(> span) {
+  padding-inline-start: .5rem;
+}
+
+.colour-chips button > span {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: var(--chip);
+  box-shadow: 0 0 0 1.5px var(--gallery-ink);
+}
+
+.colour-chips button:hover {
+  background: color-mix(in srgb, var(--chip, var(--gallery-frame)) 16%, var(--gallery-paper));
+}
+
+.colour-chips button[aria-pressed="true"] {
+  background: var(--gallery-ink);
+  color: var(--gallery-paper);
+}
+
+.colour-chips button[aria-pressed="true"] small {
+  color: inherit;
+}
+
+.gallery-results {
+  transition: opacity .2s ease;
+}
+
+.gallery-results[data-busy] {
+  opacity: .45;
+}
+
+@media (max-width: 39.99rem) {
+  .colour-chips {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .35rem;
+  }
+
+  .colour-chips ul {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    margin-inline: calc(var(--gallery-gutter) * -1);
+    padding: .15rem var(--gallery-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+  }
+
+  .colour-chips ul::-webkit-scrollbar {
+    display: none;
+  }
+
+  .colour-chips li {
+    flex: none;
+    scroll-snap-align: start;
   }
 }

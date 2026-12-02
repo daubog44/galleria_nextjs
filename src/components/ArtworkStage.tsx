@@ -160,16 +160,16 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
                 }} />
             </div>}
             <div className="artwork-room-viewport" data-ready={ready} data-renderer={ready ? status : undefined}>
-                {/* While the 3D room compiles, show the same wall as a photo with the painting already hung. */}
+                {/* While the room compiles: the wall colour of the scene and an ink cylinder drawing itself, then the scene fades in. */}
                 {loading && (
-                    <div className="room-placeholder" aria-hidden="true">
-                        <div className="room-placeholder-scene">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={textureUrl} alt="" />
-                        </div>
+                    <div className="room-loading" role="status">
+                        <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+                            <path className="room-loading-body" d="M30 34 L30 88 A30 11 0 0 0 90 88 L90 34" pathLength={1} />
+                            <ellipse className="room-loading-cap" cx="60" cy="34" rx="30" ry="11" pathLength={1} />
+                        </svg>
+                        <span>Preparo la stanza 3D…</span>
                     </div>
                 )}
-                {loading && <p className="artwork-room-loading" role="status"><span>Preparo la stanza 3D…</span></p>}
                 {status === 'fallback' && <p className="artwork-room-loading" role="status">Vista 3D non disponibile. Seleziona Foto per vedere l’opera.</p>}
                 <canvas
                     ref={canvasRef}
