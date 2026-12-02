@@ -5,6 +5,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent,
 import { defaultInterior, interiorAngle, interiorRooms, type Dimensions, type InteriorSettings } from '@/lib/interior-settings';
 import { formatArtworkMeasurements } from '@/lib/painting-commerce';
 import InteriorControls from './InteriorControls';
+import { warmRoom, warmRoomWhenIdle } from '@/lib/warm-room';
 import type { createArtworkRoom } from './artwork-room';
 
 type ArtworkRoom = Awaited<ReturnType<typeof createArtworkRoom>>;
@@ -191,6 +192,8 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     const [settings, setSettings] = useState(defaultInterior);
     const viewport = useId();
 
+    useEffect(() => warmRoomWhenIdle(), []);
+
     return (
         <div className="artwork-stage-shell" data-interior={view === '3d'}
             style={ratio ? { '--artwork-ratio': ratio.toFixed(3) } as React.CSSProperties : undefined}>
@@ -200,6 +203,7 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
                         <ImageIcon aria-hidden="true" size={17} /> Foto
                     </button>
                     <button type="button" aria-pressed={view === '3d'} aria-controls={viewport} onClick={() => setView('3d')}
+                        onPointerEnter={warmRoom} onPointerDown={warmRoom} onFocus={warmRoom}
                         data-umami-event="anteprima-3d" data-umami-event-opera={paintingId}>
                         <Box aria-hidden="true" size={17} /> Vista 3D
                     </button>

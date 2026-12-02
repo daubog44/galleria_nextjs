@@ -6,7 +6,7 @@ import { absoluteUrl, paintingDescription } from '@/lib/seo';
 import { paintingDisplayTitle } from '@/lib/painting-title';
 import { artworkMeasurements, artworkStatus, artworkStatusLabels, formatArtworkMeasurements } from '@/lib/painting-commerce';
 import { paintingInquiryPath, paintingPath } from '@/lib/public-paths';
-import { artworkImageSizes } from '@/lib/gallery-page';
+import { artworkImageSizes, galleryImageQuality, galleryImageSizes } from '@/lib/gallery-page';
 import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
 import ArtworkInquiry from './ArtworkInquiry';
 import ArtworkStage from './ArtworkStage';
@@ -52,6 +52,9 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
     return (
         <div className={`artwork-view ${isModal ? 'artwork-view--modal' : 'gallery-page artwork-view--page'}`} style={paletteStyle} data-palette={palette ? '' : undefined}>
             <ArtworkStage key={painting.id} textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id} ratio={ratio}>
+                {/* In the dialog, the gallery thumbnail is already cached: show it at once, the full photo replaces it when ready. */}
+                {isModal && <Image src={painting.imageUrl} alt="" aria-hidden="true" fill sizes={galleryImageSizes} quality={galleryImageQuality}
+                    className="artwork-image artwork-image--preview" />}
                 <Image
                     src={painting.imageUrl}
                     overrideSrc={painting.imageUrl}

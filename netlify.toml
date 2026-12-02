@@ -27,6 +27,12 @@ to = "https://galleriagianmi.it/:splat"
 status = 301
 force = true
 
+# 3D rooms: models and textures change rarely; keep them in the browser between visits.
+[[headers]]
+for = "/interiors/*"
+[headers.values]
+Cache-Control = "public, max-age=2592000, stale-while-revalidate=31536000"
+
 [[headers]]
 for = "/sitedata/reviews/*.md"
 [headers.values]
