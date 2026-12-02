@@ -55,6 +55,7 @@ body {
   background: var(--gallery-paper);
   color: var(--gallery-ink);
   font-family: var(--font-sans);
+  overflow-x: clip;
 }
 
 .font-serif {
@@ -1688,6 +1689,8 @@ a.press-admin-primary:hover {
   z-index: 0;
   inset-block: .6rem .4rem;
   inset-inline: calc((100% - var(--hero-span)) / 2);
+  /* The drifting shapes must never widen the page on phones. */
+  overflow-x: clip;
   pointer-events: none;
 }
 
