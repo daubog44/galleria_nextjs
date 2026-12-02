@@ -26,12 +26,27 @@ export function formatArtworkMeasurements(dimensions: { width: number; height: n
     return `${centimeters.format(dimensions.width)} × ${centimeters.format(dimensions.height)} cm`;
 }
 
-export function artworkInquiryMessage(title: string, url: string, dimensions?: string, commission = false) {
+// Questions a buyer can add to the inquiry. The answers come from the artist, never from the site.
+export const inquiryQuestions = {
+    misure: 'le misure',
+    cornice: 'se è incorniciato',
+    spedizione: 'come avviene la spedizione',
+    certificato: 'se è accompagnato da un certificato di autenticità',
+} as const;
+
+export type InquiryQuestion = keyof typeof inquiryQuestions;
+
+function italianList(items: string[]) {
+    return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} e ${items.at(-1)}`;
+}
+
+export function artworkInquiryMessage(title: string, url: string, dimensions?: string, commission = false, questions: InquiryQuestion[] = []) {
     const work = `«${title}»${dimensions ? ` (${dimensions})` : ''}`;
     const request = commission
         ? `Buongiorno Gianmi, mi interessa una commissione ispirata all’opera ${work}. Vorrei conoscere le possibilità, il prezzo e i tempi.`
         : `Buongiorno Gianmi, sono interessato all’opera ${work}. Vorrei avere maggiori dettagli su disponibilità, prezzo ed eventuale visione in studio.`;
-    return `${request}\n\n${url}`;
+    const extra = questions.length ? ` Vorrei sapere anche ${italianList(questions.map(key => inquiryQuestions[key]))}.` : '';
+    return `${request}${extra}\n\n${url}`;
 }
 
 export type StudioVisitArtwork = { title: string; url: string; dimensions?: string };

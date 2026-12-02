@@ -17,9 +17,9 @@ export default function CopyArtworkLink({ url }: { url: string }) {
 
     return (
         <span>
-            <button type="button" className="gallery-text-link" aria-label="Copia link dell’opera" onClick={copy}>
-                {status === 'copied' ? <Check aria-hidden="true" size={16} /> : <Link2 aria-hidden="true" size={16} />}
-                {status === 'copied' ? 'Link copiato' : 'Copia link dell’opera'}
+            <button type="button" className="gallery-icon-button" aria-label={status === 'copied' ? 'Link copiato' : 'Copia link dell’opera'}
+                title={status === 'copied' ? 'Link copiato' : 'Copia link dell’opera'} onClick={copy}>
+                {status === 'copied' ? <Check aria-hidden="true" size={18} /> : <Link2 aria-hidden="true" size={18} />}
             </button>
             <span className="sr-only" role="status">{status === 'copied' ? 'Link copiato.' : ''}</span>
             {status === 'error' && <input className="artwork-copy-fallback" aria-label="Link dell’opera"
