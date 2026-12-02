@@ -2301,3 +2301,255 @@ a.press-admin-primary:hover {
 @keyframes room-pulse {
   from { opacity: .6; }
 }
+
+/* Browse by colour. */
+.colour-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem .9rem;
+  margin-bottom: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.gallery-page-heading + .colour-chips {
+  justify-content: flex-start;
+}
+
+.colour-chips-label {
+  color: var(--gallery-muted);
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+.colour-chips ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .4rem;
+}
+
+.colour-chips a {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  padding-inline: .5rem .85rem;
+  border: 1.5px solid var(--gallery-ink);
+  border-radius: 999px;
+  background: var(--gallery-paper);
+  font-size: .85rem;
+  font-weight: 600;
+  transition: background-color .15s ease;
+}
+
+.colour-chips a > span {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: var(--chip);
+  box-shadow: 0 0 0 1.5px var(--gallery-ink);
+}
+
+.colour-chips small {
+  color: var(--gallery-muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.colour-chips a:hover {
+  background: color-mix(in srgb, var(--chip) 16%, var(--gallery-paper));
+}
+
+.colour-chips a[aria-current="page"] {
+  background: var(--gallery-ink);
+  color: var(--gallery-paper);
+}
+
+.colour-chips a[aria-current="page"] small {
+  color: inherit;
+}
+
+/* The visitor's shortlist. */
+.artwork-list-button {
+  position: relative;
+}
+
+.artwork-list-button > span {
+  position: absolute;
+  top: -.2rem;
+  right: -.2rem;
+  display: grid;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--gallery-ink);
+  color: var(--gallery-paper);
+  font-size: .7rem;
+  font-weight: 700;
+}
+
+.artwork-list-dialog {
+  width: min(calc(100% - 1rem), 30rem);
+}
+
+.artwork-list-body {
+  display: grid;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem 1.4rem;
+}
+
+.artwork-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.artwork-list-heading h2 {
+  font-family: var(--font-serif);
+  font-size: 1.6rem;
+  font-weight: var(--gallery-display-weight);
+  font-variation-settings: "SOFT" 100;
+}
+
+.artwork-list-note {
+  color: var(--gallery-muted);
+  font-size: .88rem;
+  line-height: 1.5;
+}
+
+.artwork-list-body ul {
+  display: grid;
+  border-top: 1px solid var(--gallery-rule);
+}
+
+.artwork-list-body li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-block: .35rem;
+  border-bottom: 1px solid var(--gallery-rule);
+}
+
+.artwork-list-body li a {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-variation-settings: "SOFT" 100;
+}
+
+.artwork-list-actions {
+  display: grid;
+  gap: .35rem;
+}
+
+.artwork-list-actions .gallery-text-link {
+  justify-content: flex-start;
+}
+
+/* "La tua parete": the visitor's own photo with the painting on top. */
+.wall-try {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+
+.wall-try--empty {
+  grid-template-rows: none;
+  align-content: center;
+  justify-items: center;
+  gap: .9rem;
+  padding: 1.5rem;
+  text-align: center;
+  background: url("/studio-preview.webp") center / cover;
+}
+
+.wall-try--empty p {
+  max-width: 34ch;
+  padding: .45rem .8rem;
+  border-radius: .6rem;
+  background: color-mix(in srgb, var(--gallery-paper) 88%, transparent);
+  font-size: .88rem;
+  line-height: 1.45;
+}
+
+.wall-try--empty .gallery-primary-link {
+  cursor: pointer;
+  text-align: center;
+}
+
+.wall-try-stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--gallery-frame);
+  touch-action: none;
+}
+
+.wall-try-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+
+.wall-try-painting {
+  position: absolute;
+  translate: -50% -50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 14px 26px -12px rgb(0 0 0 / .55);
+}
+
+.wall-try-painting:active {
+  cursor: grabbing;
+}
+
+.wall-try-controls {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .4rem .75rem;
+  background: var(--gallery-paper);
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.wall-try-controls input[type="range"] {
+  flex: 1;
+  min-height: 2.75rem;
+  accent-color: var(--gallery-ink);
+}
+
+.wall-try-controls label.gallery-icon-button {
+  cursor: pointer;
+}
+
+.wall-try-hint {
+  padding: 0 .75rem .5rem;
+  background: var(--gallery-paper);
+  color: var(--gallery-muted);
+  font-size: .78rem;
+}
+
+@media (max-width: 29.99rem) {
+  .artwork-view-switch button {
+    min-width: 0;
+    padding-inline: .65rem;
+    font-size: .85rem;
+  }
+}
+
+@media (max-width: 29.99rem) {
+  .site-nav .gallery-shell > a:first-child {
+    font-size: 1.4rem;
+    white-space: nowrap;
+  }
+
+  .site-nav .gallery-shell > div {
+    gap: .35rem;
+  }
+}

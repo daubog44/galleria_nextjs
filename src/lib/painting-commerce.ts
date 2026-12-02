@@ -80,3 +80,9 @@ export function artworkInquiryWhatsApp(href: string, message: string) {
     url.searchParams.set('text', message);
     return url.href;
 }
+
+export function artworkListMessage(works: { title: string; url: string }[], questions: InquiryQuestion[] = []) {
+    const list = works.map(work => `• «${work.title}»\n${work.url}`).join('\n');
+    const extra = questions.length ? ` Vorrei sapere anche ${italianList(questions.map(key => inquiryQuestions[key]))}.` : '';
+    return `Buongiorno Gianmi, sono interessato a queste opere:\n\n${list}\n\nVorrei avere maggiori dettagli su disponibilità, prezzo ed eventuale visione in studio.${extra}`;
+}

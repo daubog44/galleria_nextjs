@@ -1,10 +1,11 @@
 'use client';
 
-import { Box, Image as ImageIcon, Minus, Plus } from 'lucide-react';
+import { Box, Frame, Image as ImageIcon, Minus, Plus } from 'lucide-react';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { defaultInterior, interiorAngle, interiorRooms, type Dimensions, type InteriorSettings } from '@/lib/interior-settings';
 import { formatArtworkMeasurements } from '@/lib/painting-commerce';
 import InteriorControls from './InteriorControls';
+import WallTry from './WallTry';
 import { warmRoom, warmRoomWhenIdle } from '@/lib/warm-room';
 import type { createArtworkRoom } from './artwork-room';
 
@@ -197,14 +198,14 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     ratio?: number;
     children: ReactNode;
 }) {
-    const [view, setView] = useState<'photo' | '3d'>('photo');
+    const [view, setView] = useState<'photo' | '3d' | 'wall'>('photo');
     const [settings, setSettings] = useState(defaultInterior);
     const viewport = useId();
 
     useEffect(() => warmRoomWhenIdle(), []);
 
     return (
-        <div className="artwork-stage-shell" data-interior={view === '3d'}
+        <div className="artwork-stage-shell" data-interior={view !== 'photo'}
             style={ratio ? { '--artwork-ratio': ratio.toFixed(3) } as React.CSSProperties : undefined}>
             <div className="artwork-stage">
                 <div className="artwork-view-switch" role="group" aria-label="Visualizzazione dell’opera">
@@ -216,9 +217,14 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
                         data-umami-event="anteprima-3d" data-umami-event-opera={paintingId}>
                         <Box aria-hidden="true" size={17} /> Vista 3D
                     </button>
+                    <button type="button" aria-pressed={view === 'wall'} aria-controls={viewport} onClick={() => setView('wall')}
+                        data-umami-event="parete-apri" data-umami-event-opera={paintingId}>
+                        <Frame aria-hidden="true" size={17} /> La tua parete
+                    </button>
                 </div>
                 <div className="artwork-visual" id={viewport}>
                     {view === '3d' ? <RoomPreview textureUrl={textureUrl} dimensions={dimensions} title={title} settings={settings} onSettingsChange={setSettings} />
+                        : view === 'wall' ? <WallTry paintingSrc={textureUrl} title={title} paintingId={paintingId} />
                         : <PhotoPreview>{children}</PhotoPreview>}
                 </div>
             </div>

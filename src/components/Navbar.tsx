@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useEffect, useState } from 'react';
+import { ListButton } from './ArtworkList';
 
 const navLinks = [
     { name: 'Galleria', href: '/' },
@@ -14,7 +15,7 @@ const navLinks = [
     { name: 'Contatti', href: '/contatti' },
 ];
 
-export default function Navbar({ siteTitle = 'Galleria Ermetica' }: { siteTitle?: string }) {
+export default function Navbar({ siteTitle = 'Galleria Ermetica', contact }: { siteTitle?: string; contact?: { whatsapp?: string; email?: string } }) {
     const [isOpen, setIsOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
     const { setTheme, resolvedTheme } = useTheme();
@@ -76,6 +77,7 @@ export default function Navbar({ siteTitle = 'Galleria Ermetica' }: { siteTitle?
                             </Link>
                         ))}
                     </div>
+                    <ListButton whatsapp={contact?.whatsapp} email={contact?.email} />
                     <button
                         type="button"
                         onClick={() => setTheme(isDark ? 'light' : 'dark')}

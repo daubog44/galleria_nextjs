@@ -11,6 +11,7 @@ import LazyInstallPrompt from '@/components/LazyInstallPrompt';
 import { artistIdentity, SITE_NAME } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { getSettings } from '@/app/actions';
+import { getStudioContact } from '@/lib/studio-contact';
 
 const montserrat = Montserrat({
     subsets: ["latin"],
@@ -43,14 +44,14 @@ export default async function RootLayout({
     children: React.ReactNode;
     modal: React.ReactNode;
 }>) {
-    const setting = await getSettings();
+    const [setting, contact] = await Promise.all([getSettings(), getStudioContact()]);
 
     return (
         <html lang="it" suppressHydrationWarning>
             <body className={`${montserrat.variable} ${fraunces.variable} font-sans antialiased flex flex-col min-h-screen`}>
                 <JsonLd data={{ '@context': 'https://schema.org', ...artistIdentity(setting.email) }} />
                 <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-                    <Navbar siteTitle={setting.navbarTitle || undefined} />
+                    <Navbar siteTitle={setting.navbarTitle || undefined} contact={{ whatsapp: contact.whatsapp, email: contact.email ?? undefined }} />
                     <main className="flex-grow">
                         {children}
                         {modal}

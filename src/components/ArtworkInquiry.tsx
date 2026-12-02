@@ -4,6 +4,7 @@ import { ArrowUpRight, CalendarDays, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { artworkInquiryEmail, artworkInquiryMessage, artworkInquiryWhatsApp, inquiryQuestions, type InquiryQuestion } from '@/lib/painting-commerce';
 import ArtworkInquiryBar from './ArtworkInquiryBar';
+import { ListToggle } from './ArtworkList';
 
 // The inquiry the visitor sends: the selected questions travel with the message on every channel.
 export default function ArtworkInquiry({ actionsId, paintingId, title, url, dimensions, commission, whatsappBase, email, fallbackHref, studioHref, studioExternal }: {
@@ -64,6 +65,7 @@ export default function ArtworkInquiry({ actionsId, paintingId, title, url, dime
                         <Mail aria-hidden="true" size={16} /> Scrivi via email
                     </a>
                 )}
+                <ListToggle artwork={{ id: paintingId, title, url }} />
             </div>
             <ArtworkInquiryBar actionsId={actionsId} href={href} label={commission ? 'Richiedi una commissione' : 'Chiedi a Gianmi'}
                 title={title} external={Boolean(whatsapp)} channel={channel} paintingId={paintingId} />

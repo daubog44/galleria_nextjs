@@ -4,6 +4,7 @@ import Gallery from '@/components/Gallery';
 import HeroContours from '@/components/HeroContours';
 import InkRule from '@/components/InkRule';
 import WallLight from '@/components/WallLight';
+import ColourChips from '@/components/ColourChips';
 import { JsonLd } from '@/components/JsonLd';
 import { galleryPainting } from '@/lib/gallery-page';
 import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
@@ -78,6 +79,7 @@ export default async function Home() {
                 </header>
                 {data.length > 0 && (
                     <>
+                        <ColourChips />
                         <Gallery initialPaintings={data.map(galleryPainting)} initialHasMore={hasMore} total={total} />
                         <Link className="gallery-text-link mt-3" href="/opere" prefetch={false}>
                             Indice dei dipinti per titolo <ArrowUpRight aria-hidden="true" size={17} />
