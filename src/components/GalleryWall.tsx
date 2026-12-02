@@ -1,6 +1,10 @@
 'use client';
 
+import { getImageProps } from 'next/image';
+import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, type ComponentProps, type RefObject } from 'react';
+import { artworkImageSizes } from '@/lib/gallery-page';
+import { paintingPath } from '@/lib/public-paths';
 import PaintingCard from './PaintingCard';
 import { recordOpenOrigin } from '@/lib/open-origin';
 
@@ -13,6 +17,20 @@ export default function GalleryWall({ paintings, eager = false, ref }: {
 }) {
     const internalRef = useRef<HTMLUListElement>(null);
     const wallRef = ref ?? internalRef;
+    const router = useRouter();
+    const warmed = useRef(new Set<number>());
+
+    // Fetch the artwork page and its large photo as soon as the visitor shows intent, so the dialog opens at once.
+    function warm(painting: Painting) {
+        if (warmed.current.has(painting.id)) return;
+        warmed.current.add(painting.id);
+        router.prefetch(paintingPath(painting));
+        const { props } = getImageProps({ src: painting.imageUrl, alt: '', fill: true, sizes: artworkImageSizes });
+        const image = new window.Image();
+        image.sizes = artworkImageSizes;
+        if (props.srcSet) image.srcset = props.srcSet;
+        image.src = props.src;
+    }
 
     useLayoutEffect(() => {
         const wall = wallRef.current;
@@ -66,7 +84,7 @@ export default function GalleryWall({ paintings, eager = false, ref }: {
         <ul ref={wallRef} id="gallery-works" className="gallery-hang" role="list"
             onPointerDown={event => recordOpenOrigin(event.clientX, event.clientY)}>
             {paintings.map((painting, index) => (
-                <li key={painting.id}>
+                <li key={painting.id} onPointerEnter={() => warm(painting)} onPointerDown={() => warm(painting)} onFocus={() => warm(painting)}>
                     <PaintingCard painting={painting} eager={eager && index === 0} />
                 </li>
             ))}
