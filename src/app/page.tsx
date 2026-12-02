@@ -67,14 +67,19 @@ export default async function Home() {
                     <p>{introduction}</p>
                 </header>
                 {data.length > 0 && (
-                    <Gallery initialPaintings={data.map(galleryPainting)} initialHasMore={hasMore} total={total} />
+                    <>
+                        <Gallery initialPaintings={data.map(galleryPainting)} initialHasMore={hasMore} total={total} />
+                        <Link className="gallery-text-link mt-3" href="/opere" prefetch={false}>
+                            Indice dei dipinti per titolo <ArrowUpRight aria-hidden="true" size={17} />
+                        </Link>
+                    </>
                 )}
             </section>
 
             <section id="lodigiano" aria-labelledby="lodigiano-title" className="gallery-shell gallery-local">
                 <h2 id="lodigiano-title" className="gallery-section-title">Gianmi e il Lodigiano</h2>
                 <div>
-                    <p>Galleria Gianmi raccoglie i dipinti di Gianmario Ferrari, nato a Borghetto Lodigiano. Il suo percorso si intreccia con quello delle arti visive nella provincia di Lodi. Nel 2014 ha presentato la mostra <em>Oltre il muro</em> al Cesaris di Casalpusterlengo.</p>
+                    <p>Galleria Gianmi raccoglie i dipinti di Gianmario Ferrari, nato a Borghetto Lodigiano. Nel 2014 l’artista ha presentato al Cesaris di Casalpusterlengo la mostra <Link href="/stile/oltre-il-muro-della-cronaca" className="gallery-accent underline underline-offset-4">Oltre il muro</Link>, a cura di Amedeo Anelli.</p>
                     <p className="mt-3">Il catalogo riunisce composizioni geometriche, dipinti astratti e opere figurative. Dalla scheda di un quadro puoi chiedere all’artista prezzo, disponibilità e modalità di consegna.</p>
                     <div className="gallery-local-links">
                         <Link href="/biografia" className="gallery-text-link">Il percorso dell’artista <ArrowUpRight aria-hidden="true" size={17} /></Link>

@@ -30,7 +30,7 @@ it('lists canonical URLs and preserves image query strings in valid XML', async 
         .map(node => node.textContent)).toEqual([
         'https://gallery.example/', 'https://gallery.example/biografia', 'https://gallery.example/stile',
         'https://gallery.example/contatti', 'https://gallery.example/acquista-quadri', 'https://gallery.example/cookie-policy',
-        'https://gallery.example/opere/2',
+        'https://gallery.example/opere', 'https://gallery.example/opere/2',
         'https://gallery.example/opera/dipinto-blu', 'https://gallery.example/opera/9', 'https://gallery.example/opera/dipinto-rosso',
         ...Array.from({ length: 10 }, (_, index) => `https://gallery.example/opera/${11 + index}`),
         'https://gallery.example/stile/opere-recenti',

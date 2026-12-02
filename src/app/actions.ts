@@ -63,6 +63,12 @@ export const getPaintingCount = unstable_cache(
     { tags: ['paintings'] },
 );
 
+export const getPaintingIndex = unstable_cache(
+    async () => db.select({ id: paintings.id, title: paintings.title, seoTitle: paintings.seoTitle, slug: paintings.slug }).from(paintings),
+    ['public-painting-index'],
+    { tags: ['paintings'] },
+);
+
 export const getAvailablePaintings = unstable_cache(
     async (limit: number) => withArtworkImageSizes(await db.select(publicArtworkColumns).from(paintings)
         .where(and(eq(paintings.acquisitionStatus, 'available'), sql`${paintings.sold} is not true`))

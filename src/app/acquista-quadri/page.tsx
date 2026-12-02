@@ -4,7 +4,7 @@ import { getAvailablePaintings, getPaintings } from '@/app/actions';
 import GalleryWall from '@/components/GalleryWall';
 import PublicPageHeading from '@/components/PublicPageHeading';
 import { galleryPainting } from '@/lib/gallery-page';
-import { artworkStatus } from '@/lib/painting-commerce';
+import { artworkStatus, contactEmailHref } from '@/lib/painting-commerce';
 import { pageMetadata } from '@/lib/seo';
 import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
 
@@ -48,7 +48,27 @@ export default async function AcquireArtworks() {
                     </p>
                     <GalleryWall paintings={selection.map(galleryPainting)} eager />
                 </section>}
-                <Link href="/#opere" className="gallery-text-link mt-6">Sfoglia tutte le opere <ArrowUpRight aria-hidden="true" size={16} /></Link>
+                <Link href="/opere" className="gallery-text-link mt-6">Consulta l’indice delle opere <ArrowUpRight aria-hidden="true" size={16} /></Link>
+
+                <section className="gallery-purchase-selection max-w-3xl" aria-labelledby="purchase-guide">
+                    <h2 className="gallery-section-title" id="purchase-guide">Come scegliere e acquistare un quadro</h2>
+                    <dl className="mt-5 space-y-4">
+                        <div>
+                            <dt className="font-semibold">Disponibilità e prezzo</dt>
+                            <dd className="gallery-muted mt-1">Apri la scheda del quadro che ti interessa e usa il pulsante per chiedere informazioni. Gianmi ti confermerà la disponibilità e ti comunicherà il prezzo.</dd>
+                        </div>
+                        <div>
+                            <dt className="font-semibold">Misure e vista in ambiente</dt>
+                            <dd className="gallery-muted mt-1">Nella scheda puoi consultare le misure di catalogo, quando presenti, e vedere il dipinto in un interno 3D. Puoi cambiare stanza e colore della parete per confrontare gli abbinamenti.</dd>
+                        </div>
+                        <div>
+                            <dt className="font-semibold">Visione in studio e consegna</dt>
+                            <dd className="gallery-muted mt-1">Puoi concordare una visita a Borghetto Lodigiano per vedere l’opera dal vivo, oppure chiedere come organizzare il ritiro o la consegna.{contact.email && (
+                                <> Scrivi a <a href={contactEmailHref(contact.email)} className="gallery-accent break-all underline underline-offset-4">{contact.email}</a>.</>
+                            )}</dd>
+                        </div>
+                    </dl>
+                </section>
             </div>
         </div>
     );
