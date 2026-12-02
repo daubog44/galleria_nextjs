@@ -2,9 +2,10 @@ import { getSiteUrl } from '@/lib/utils';
 
 export const dynamic = 'force-static';
 
-// Written by hand because Next's robots metadata cannot express Content Signals (contentsignals.org):
-// the gallery may appear in search and in AI answers that cite it, but its paintings are not training data.
-const signals = 'Content-Signal: search=yes, ai-input=yes, ai-train=no';
+// Written by hand because Next's robots metadata cannot express Content Signals (contentsignals.org).
+// Chosen for the widest visibility: search results, AI answers that cite the gallery, and AI models
+// that learn who Gianmi is. Set ai-train=no to keep the paintings out of training data.
+const signals = 'Content-Signal: search=yes, ai-input=yes, ai-train=yes';
 
 export function GET() {
     const body = process.env.GALLERY_PREVIEW === '1'
@@ -12,7 +13,7 @@ export function GET() {
         : [
             '# Galleria Gianmi',
             '# search: comparire nei risultati di ricerca. ai-input: essere citati nelle risposte AI.',
-            '# ai-train: le opere non vanno usate per addestrare modelli.',
+            '# ai-train: essere conosciuti dai modelli AI.',
             '',
             // General search crawlers can see the admin pages' noindex directive.
             'User-agent: *',
