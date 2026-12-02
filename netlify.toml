@@ -14,6 +14,19 @@ to = "https://galleriagianmi.it/:splat"
 status = 301
 force = true
 
+# Send every www and plain-http variant to the canonical host in one hop.
+[[redirects]]
+from = "http://www.galleriagianmi.it/*"
+to = "https://galleriagianmi.it/:splat"
+status = 301
+force = true
+
+[[redirects]]
+from = "https://www.galleriagianmi.it/*"
+to = "https://galleriagianmi.it/:splat"
+status = 301
+force = true
+
 [[headers]]
 for = "/sitedata/reviews/*.md"
 [headers.values]

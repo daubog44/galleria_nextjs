@@ -58,6 +58,15 @@ export function publicImageUrl(image?: string | null) {
     }
 }
 
+// Search results show about 155 characters; cut longer descriptions at a word boundary.
+export function metaDescription(text: string, max = 155) {
+    const value = text.replace(/\s+/g, ' ').trim();
+    if (value.length <= max) return value;
+    const cut = value.slice(0, max);
+    const end = cut.lastIndexOf(' ');
+    return (end > max * .6 ? cut.slice(0, end) : cut).replace(/[\s,;:.\-–—(«]+$/, '') + '…';
+}
+
 export function pageMetadata({ path, title, description, image, imageAlt, article }: {
     path: string;
     title: string;
@@ -67,6 +76,7 @@ export function pageMetadata({ path, title, description, image, imageAlt, articl
     article?: { date?: string | null; author?: string | null };
 }): Metadata {
     const url = absoluteUrl(path);
+    description = metaDescription(description);
     const imageUrl = publicImageUrl(image);
     const images = imageUrl && imageAlt ? [{ url: imageUrl, alt: imageAlt }]
         : [imageUrl || absoluteUrl('/sitedata/autore_foto.jpg')];

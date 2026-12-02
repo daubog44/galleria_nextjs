@@ -5,10 +5,12 @@ import { paintingDisplayTitle } from '@/lib/painting-title';
 import { artworkStatus, artworkStatusLabels } from '@/lib/painting-commerce';
 import { galleryImageQuality, galleryImageSizes, type GalleryPainting } from '@/lib/gallery-page';
 
-export default function PaintingCard({ painting, eager = false }: {
+export default function PaintingCard({ painting, eager = false, headingLevel = 'h2' }: {
     painting: GalleryPainting;
     eager?: boolean;
+    headingLevel?: 'h2' | 'h3';
 }) {
+    const Heading = headingLevel;
     const title = paintingDisplayTitle(painting);
     const status = artworkStatus(painting);
     const alt = painting.seoAltText || title;
@@ -31,7 +33,7 @@ export default function PaintingCard({ painting, eager = false }: {
                 />
             </div>
             <div className="gallery-card-caption">
-                <h2 className="gallery-card-title">{title}</h2>
+                <Heading className="gallery-card-title">{title}</Heading>
                 {status !== 'unconfirmed' && <p className="gallery-card-status" data-status={status}>{artworkStatusLabels[status]}</p>}
             </div>
         </Link>
