@@ -1668,3 +1668,183 @@ a.press-admin-primary:hover {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Hero contours: ink lines draw in, colour follows, gentle pointer and scroll parallax. */
+.gallery-index-heading {
+  position: relative;
+  isolation: isolate;
+}
+
+.gallery-index-heading > :not(.hero-contours) {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-contours {
+  --px: 0;
+  --py: 0;
+  --hero-span: min(100vw - 2 * var(--gallery-gutter), 84rem);
+  position: absolute;
+  z-index: 0;
+  inset-block: .6rem .4rem;
+  inset-inline: calc((100% - var(--hero-span)) / 2);
+  pointer-events: none;
+}
+
+.hc-cluster {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: auto;
+  max-width: 30%;
+  overflow: visible;
+}
+
+.hc-cluster--left {
+  left: 0;
+}
+
+.hc-cluster--right {
+  right: 0;
+}
+
+.hc-depth {
+  translate: calc(var(--px) * var(--k) * 1px) calc(var(--py) * var(--k) * 1px);
+}
+
+.hc-line {
+  fill: none;
+  stroke: var(--gallery-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hc-cap {
+  fill: color-mix(in srgb, var(--gallery-yellow) 30%, var(--gallery-paper));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hc-line {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: hc-draw 1.15s cubic-bezier(.65, 0, .35, 1) var(--d, 0s) forwards;
+  }
+
+  .hc-fill {
+    opacity: 0;
+    animation: hc-fill .9s cubic-bezier(.16, 1, .3, 1) calc(var(--d, 0s) + .75s) forwards;
+  }
+
+  @supports (animation-timeline: scroll()) {
+    .hc-cluster {
+      animation: hc-drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 70vh;
+    }
+
+    .hc-cluster--right {
+      animation-name: hc-drift-right;
+    }
+  }
+}
+
+@keyframes hc-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes hc-fill {
+  to { opacity: 1; }
+}
+
+@keyframes hc-drift {
+  to { transform: translate(-2.5rem, 4rem) rotate(-6deg); opacity: .35; }
+}
+
+@keyframes hc-drift-right {
+  to { transform: translate(2.5rem, 5rem) rotate(7deg); opacity: .35; }
+}
+
+/* On narrower screens the shapes sit in a band above the title instead of beside it. */
+@media (max-width: 63.99rem) {
+  .gallery-index-heading {
+    padding-top: clamp(7.5rem, 18vw, 10rem);
+  }
+
+  .hero-contours {
+    inset-block: .75rem auto;
+    height: clamp(6.5rem, 16vw, 9rem);
+  }
+
+  .hc-cluster {
+    max-width: 48%;
+  }
+}
+
+/* Artworks open from an oval as they enter, like the shapes in the paintings. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .gallery-hang > li:not(:first-child) .gallery-card-image img,
+    .artwork-related-list .gallery-card-image img {
+      animation: gallery-oval linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+}
+
+@keyframes gallery-oval {
+  from { clip-path: ellipse(22% 16% at 50% 55%); scale: 1.08; }
+  to { clip-path: ellipse(75% 75% at 50% 50%); scale: 1; }
+}
+
+.hermetic {
+  display: grid;
+  gap: clamp(1.75rem, 4vw, 4rem);
+  align-items: start;
+  padding-top: clamp(1.5rem, 3vw, 2.5rem);
+  border-top: 1px solid var(--gallery-rule);
+}
+
+.hermetic-copy p {
+  max-width: 40ch;
+  margin-block: 1rem 1.25rem;
+  color: var(--gallery-muted);
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+
+.hermetic-copy .gallery-text-link {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.hermetic-works {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.hermetic-works li > p {
+  margin-top: .35rem;
+  color: var(--gallery-muted);
+  font-size: .92rem;
+  line-height: 1.5;
+}
+
+@media (min-width: 40rem) {
+  .hermetic-works {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .hermetic {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  }
+
+  .hermetic-copy {
+    position: sticky;
+    top: 6.5rem;
+  }
+}

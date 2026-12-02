@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import { ArrowUpRight, CalendarDays, Download } from 'lucide-react';
-import { getAvailablePaintings, getPaintings } from '@/app/actions';
+import { getAvailablePaintings, getPainting, getPaintings } from '@/app/actions';
+import { getArtworkImageSizes } from '@/lib/painting-images';
+import { siteFileKey } from '@/lib/site-files';
 import GalleryWall from '@/components/GalleryWall';
+import PaintingCard from '@/components/PaintingCard';
 import PublicPageHeading from '@/components/PublicPageHeading';
 import { galleryPainting } from '@/lib/gallery-page';
 import { artworkStatus, contactEmailHref } from '@/lib/painting-commerce';
@@ -16,8 +19,26 @@ export const metadata = pageMetadata({
     description,
 });
 
+const hermeticSelection = [
+    { slug: 'gianmario-ferrari-dipinto-contemporaneo-arte-ermetica', caption: 'Una sfera di colori occupa lo spazio sopra una piccola barca di carta.' },
+    { slug: 'gianmi-frammenti-blu-pittura-astratta-ermetica', caption: 'Rami e filo spinato attraversano le forme geometriche.' },
+];
+
+async function getHermeticWorks() {
+    const works = await Promise.all(hermeticSelection.map(async ({ slug, caption }) => {
+        const work = await getPainting(slug);
+        return work ? { work, caption } : null;
+    }));
+    const found = works.filter(item => item !== null);
+    const sizes = await getArtworkImageSizes(found.map(({ work }) => work.imageUrl));
+    return found.map(({ work, caption }) => ({
+        work: { ...work, imageSize: sizes.get(siteFileKey(work.imageUrl) || '') ?? null },
+        caption,
+    }));
+}
+
 export default async function AcquireArtworks() {
-    const [available, contact] = await Promise.all([getAvailablePaintings(12), getStudioContact()]);
+    const [available, contact, hermeticWorks] = await Promise.all([getAvailablePaintings(12), getStudioContact(), getHermeticWorks()]);
     const selection = available.length ? available : (await getPaintings(1, 12)).data.filter(painting => {
         const status = artworkStatus(painting);
         return status === 'unconfirmed' || status === 'commission';
@@ -70,14 +91,25 @@ export default async function AcquireArtworks() {
                         </div>
                     </dl>
                 </section>
-                <section className="gallery-purchase-selection max-w-3xl" aria-labelledby="purchase-style">
-                    <h2 className="gallery-section-title scroll-mt-24" id="purchase-style">La pittura ermetica di Gianmi</h2>
-                    <p className="gallery-muted">
-                        In <Link href="/opera/gianmario-ferrari-dipinto-contemporaneo-arte-ermetica" prefetch={false} className="gallery-accent underline underline-offset-4">Sfera sospesa e barchetta di carta</Link> una sfera di colori occupa lo spazio sopra una piccola barca.
-                        In <Link href="/opera/gianmi-frammenti-blu-pittura-astratta-ermetica" prefetch={false} className="gallery-accent underline underline-offset-4">Frammenti di blu e bianco</Link> rami e filo spinato attraversano le forme geometriche.
-                        Sono due modi in cui Gianmi accosta figure riconoscibili e forme astratte, lasciando a chi guarda il compito di leggere il loro rapporto.
-                        Il testo critico <Link href="/stile/pennellate-di-verit" className="gallery-accent underline underline-offset-4">Pennellate di verità</Link> approfondisce questo aspetto della sua pittura.
-                    </p>
+                <section className="gallery-purchase-selection hermetic" aria-labelledby="purchase-style">
+                    <div className="hermetic-copy">
+                        <h2 className="gallery-section-title scroll-mt-24" id="purchase-style">La pittura ermetica di Gianmi</h2>
+                        <p>
+                            Gianmi accosta figure riconoscibili e forme astratte, lasciando a chi guarda il compito di leggere il loro rapporto.
+                            Due opere mostrano bene questo modo di dipingere.
+                        </p>
+                        <Link href="/stile/pennellate-di-verit" className="gallery-text-link">
+                            Leggi il testo critico «Pennellate di verità» <ArrowUpRight aria-hidden="true" size={16} />
+                        </Link>
+                    </div>
+                    <ul className="hermetic-works" role="list">
+                        {hermeticWorks.map(({ work, caption }) => (
+                            <li key={work.id}>
+                                <PaintingCard painting={galleryPainting(work)} headingLevel="h3" />
+                                <p>{caption}</p>
+                            </li>
+                        ))}
+                    </ul>
                 </section>
 
             </div>
