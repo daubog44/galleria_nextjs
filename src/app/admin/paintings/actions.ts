@@ -29,7 +29,8 @@ function decimal(form: FormData, key: 'price' | 'width' | 'height') {
     if (!pattern.test(value) || !Number.isFinite(Math.fround(number))) {
         throw new Error('Controlla prezzo e dimensioni.');
     }
-    return number;
+    // Zero means "not set": a price or measurement of 0 would only ever show as a mistake.
+    return number > 0 ? number : null;
 }
 
 function paintingId(form: FormData) {

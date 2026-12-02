@@ -41,7 +41,7 @@ export default async function PrivacyPage() {
 
                     <section>
                         <h2>A chi arrivano i dati</h2>
-                        <p>I dati tecnici sono trattati dai fornitori che ospitano il sito e il database (Netlify e Neon), che agiscono per conto del titolare. Questi fornitori possono trattare dati anche fuori dall’Unione europea; in quel caso il trasferimento avviene con le garanzie previste dagli artt. 44–49 GDPR, come le clausole contrattuali standard. I dati non sono venduti né usati per pubblicità o profilazione.</p>
+                        <p>I dati tecnici sono trattati dai fornitori che ospitano il sito e il database (Netlify per le pagine, Neon per il database, con server a Francoforte, nell’Unione europea), che agiscono per conto del titolare. Questi fornitori possono trattare dati anche fuori dall’Unione europea; in quel caso il trasferimento avviene con le garanzie previste dagli artt. 44–49 GDPR, come le clausole contrattuali standard. I dati non sono venduti né usati per pubblicità o profilazione.</p>
                     </section>
 
                     <section>
