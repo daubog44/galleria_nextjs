@@ -121,3 +121,16 @@ export function paintingDisplayTitle(painting: PaintingTitleFields) {
 export function paintingSearchTitle(painting: PaintingTitleFields) {
     return configuredSeoTitle(painting) || `${paintingDisplayTitle(painting)} | Galleria Gianmi`;
 }
+
+// A meta title for artworks that have none: the richest form that fits Google's ~60 characters.
+// Returns null when the artwork has no real title yet, so a placeholder never becomes its name.
+export function artworkName(painting: PaintingTitleFields) {
+    return painting.title?.trim() || catalogCaptions[painting.id] || null;
+}
+
+export function artworkMetaTitle(painting: PaintingTitleFields) {
+    const name = artworkName(painting);
+    if (!name) return null;
+    return [`${name} – dipinto di Gianmario Ferrari`, `${name} – dipinto di Gianmi`, `${name} | Galleria Gianmi`]
+        .find(option => option.length <= 60) ?? name.slice(0, 60);
+}

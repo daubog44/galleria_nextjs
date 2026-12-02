@@ -25,4 +25,4 @@ Configura password, token e stringhe di connessione nel gestore dei segreti del 
 ## Rassegna e vendite
 
 - `/stile#rassegna-stampa` e `/admin/press` condividono la tabella `press_entries`. Le bozze restano nel pannello. La biografia e il PDF usano le sole fonti pubblicate.
-- `/acquista-quadri` e `/opera/[slug]` portano alla trattativa diretta. Usa disponibilità, misure e tecnica confermate dall’artista e mantieni il prezzo riservato. L’email pubblica proviene dalle impostazioni.
+- `/acquista-quadri` e `/opera/[slug]` portano alla trattativa diretta. Usa disponibilità, misure e tecnica confermate dall’artista. Il prezzo resta riservato, salvo quando il back office sceglie per la singola opera «A partire da» o «Prezzo indicato». L’email pubblica proviene dalle impostazioni.

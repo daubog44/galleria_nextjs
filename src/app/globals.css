@@ -8,17 +8,17 @@
 
 :root {
   --gallery-gutter: clamp(.75rem, 2.5vw, 2.5rem);
-  /* "Contorno": primed canvas, ink contours, pure pigments used sparingly. */
-  --gallery-paper: #f7f6f2;
-  --gallery-surface: #efede7;
-  --gallery-frame: #e7e4dc;
-  --gallery-ink: #161412;
-  --gallery-muted: #57514a;
-  --gallery-rule: #d5d0c6;
-  --gallery-accent: #b3261e;
-  --gallery-overlay: rgb(18 16 14 / .7);
+  /* "Contorno": gesso-white canvas, ink contours, the painter's ultramarine for links. */
+  --gallery-paper: #fbfbf8;
+  --gallery-surface: #f2f2ee;
+  --gallery-frame: #e9e8e3;
+  --gallery-ink: #141414;
+  --gallery-muted: #55534e;
+  --gallery-rule: #dcdbd5;
+  --gallery-accent: #1d4fc4;
+  --gallery-overlay: rgb(14 14 16 / .72);
   --gallery-contour: 2px;
-  --gallery-display-weight: 520;
+  --gallery-display-weight: 700;
   /* The painter's palette as flat bands, like the shaded cylinders in his work. */
   --gallery-red: #d7261e;
   --gallery-orange: #ef8a17;
@@ -29,26 +29,25 @@
   --gallery-spectrum: linear-gradient(90deg,
       var(--gallery-red) 0 16.66%, var(--gallery-orange) 0 33.33%, var(--gallery-yellow) 0 50%,
       var(--gallery-green) 0 66.66%, var(--gallery-blue) 0 83.33%, var(--gallery-violet) 0);
-  --font-montserrat: 'Montserrat', sans-serif;
-  --font-display: 'Fraunces', serif;
+  --font-bricolage: 'Bricolage Grotesque', system-ui, sans-serif;
 }
 
 :root.dark {
-  --gallery-paper: #121110;
-  --gallery-surface: #1a1917;
-  --gallery-frame: #201f1c;
-  --gallery-ink: #f3f1ec;
-  --gallery-muted: #bdb7ad;
-  --gallery-rule: #36332e;
-  --gallery-accent: #ff8f78;
-  --gallery-overlay: rgb(6 6 5 / .84);
+  --gallery-paper: #111113;
+  --gallery-surface: #18181b;
+  --gallery-frame: #1f1f23;
+  --gallery-ink: #f4f4f1;
+  --gallery-muted: #b9b8b2;
+  --gallery-rule: #34343a;
+  --gallery-accent: #8db0ff;
+  --gallery-overlay: rgb(6 6 8 / .84);
 }
 
 @theme inline {
   --color-background: var(--gallery-paper);
   --color-foreground: var(--gallery-ink);
-  --font-sans: var(--font-montserrat);
-  --font-serif: var(--font-display);
+  --font-sans: var(--font-bricolage);
+  --font-serif: var(--font-bricolage);
 }
 
 body {
@@ -278,16 +277,49 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
 
 .gallery-card-image {
   position: relative;
-  overflow: hidden;
   aspect-ratio: 5 / 4;
   background: var(--gallery-frame);
-  box-shadow: 0 0 0 var(--gallery-contour) var(--gallery-ink);
   transition: box-shadow .35s cubic-bezier(.16, 1, .3, 1), transform .35s cubic-bezier(.16, 1, .3, 1);
 }
 
+/* Hand-drawn frame: four ink strokes crossing at the corners, unique to each painting. */
+.drawn-frame {
+  position: absolute;
+  inset: -5px;
+  width: calc(100% + 10px);
+  height: calc(100% + 10px);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.drawn-frame path {
+  fill: none;
+  stroke: var(--gallery-ink);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  transition: stroke-width .25s ease;
+}
+
+.gallery-card:is(:hover, :focus-visible) .drawn-frame path {
+  stroke-width: 3.5;
+}
+
 .gallery-card:is(:hover, :focus-visible) .gallery-card-image {
-  box-shadow: 0 0 0 3px var(--gallery-ink), 0 14px 28px -18px rgb(0 0 0 / .45);
+  box-shadow: 0 14px 28px -18px rgb(0 0 0 / .45);
   transform: translateY(-3px);
+}
+
+.gallery-card-palette {
+  display: flex;
+  gap: 3px;
+  margin-top: .4rem;
+}
+
+.gallery-card-palette i {
+  width: 1.1rem;
+  height: .4rem;
+  border-radius: 999px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -470,7 +502,7 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
 }
 
 .gallery-nav-brand-accent {
-  color: var(--gallery-accent);
+  color: inherit;
 }
 
 .gallery-icon-button {
@@ -1726,12 +1758,12 @@ a.press-admin-primary:hover {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hc-line {
+  .hero-contours .hc-line {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
   }
 
-  .hc-fill {
+  .hero-contours .hc-fill {
     opacity: 0;
   }
 
@@ -2006,4 +2038,1635 @@ a.press-admin-primary:hover {
     border-radius: 1.25rem;
     font-size: .85rem;
   }
+}
+
+/* Phones: the painting takes the full width, the stage follows its proportions. */
+@media (max-width: 47.99rem) {
+  .artwork-view .artwork-stage,
+  .artwork-view--page .artwork-stage {
+    height: min(82svh, calc(100vw / var(--artwork-ratio, .8) + 3rem));
+  }
+
+  .artwork-view .artwork-stage-shell[data-interior="true"] > .artwork-stage,
+  .artwork-view--page .artwork-stage-shell[data-interior="true"] > .artwork-stage {
+    height: min(74svh, 38rem);
+  }
+
+  .artwork-image {
+    padding: 0;
+  }
+}
+
+/* Phones: an artwork dialog uses the whole screen. */
+@media (max-width: 51.99rem) {
+  .gallery-dialog--artwork {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+/* Each artwork lends its colours to its own room. */
+.artwork-view[data-palette] .artwork-stage {
+  background:
+    radial-gradient(70% 80% at 12% 20%, color-mix(in srgb, var(--art-1) 30%, transparent), transparent 70%),
+    radial-gradient(70% 80% at 88% 85%, color-mix(in srgb, var(--art-2, var(--art-1)) 26%, transparent), transparent 70%),
+    color-mix(in srgb, var(--art-ground) 16%, var(--gallery-paper));
+}
+
+:root.dark .artwork-view[data-palette] .artwork-stage {
+  background:
+    radial-gradient(70% 80% at 12% 20%, color-mix(in srgb, var(--art-1) 20%, transparent), transparent 70%),
+    radial-gradient(70% 80% at 88% 85%, color-mix(in srgb, var(--art-2, var(--art-1)) 16%, transparent), transparent 70%),
+    color-mix(in srgb, var(--art-ground) 10%, var(--gallery-paper));
+}
+
+.artwork-band {
+  display: block;
+  width: min(100%, 16rem);
+  height: 8px;
+  margin-top: 1rem;
+  border-radius: 999px;
+  background: var(--art-band);
+  box-shadow: 0 0 0 1.5px var(--gallery-ink);
+}
+
+.artwork-view[data-palette] .artwork-artist img {
+  box-shadow: 0 0 0 var(--gallery-contour) var(--gallery-ink), 0 0 0 6px var(--art-1);
+}
+
+.artwork-view[data-palette] .artwork-inquiry-primary:hover {
+  background: color-mix(in srgb, var(--art-1) 22%, var(--gallery-paper));
+}
+
+.artwork-view[data-palette] .inquiry-questions input:checked + span {
+  background: var(--gallery-ink);
+  box-shadow: inset 0 -4px 0 var(--art-2, var(--art-1));
+}
+
+/* Hand-drawn ink: under titles, between sections, and the cylinders closing each page. */
+.ink-rule {
+  display: block;
+  width: min(9.5rem, 60%);
+  height: .8rem;
+  overflow: visible;
+}
+
+.ink-rule path {
+  fill: none;
+  stroke: var(--gallery-ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.ink-rule--heading {
+  margin-top: .55rem;
+}
+
+.ink-rule--center {
+  margin-inline: auto;
+}
+
+.gallery-local,
+.artist-section,
+.artwork-related,
+.hermetic {
+  position: relative;
+  border-top: 0;
+}
+
+.gallery-local::before,
+.artist-section::before,
+.artwork-related::before,
+.hermetic::before {
+  content: "";
+  position: absolute;
+  inset: -.4rem 0 auto;
+  height: .8rem;
+  background: var(--gallery-ink);
+  opacity: .5;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 7 C 160 3, 330 10, 520 6 S 860 3, 1010 7 S 1150 9, 1198 5' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+.footer-cylinders {
+  width: min(16rem, 70%);
+  height: auto;
+  overflow: visible;
+}
+
+.footer-cylinders .hc-line {
+  fill: none;
+  stroke: var(--gallery-ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ink-rule path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: hc-draw .9s cubic-bezier(.65, 0, .35, 1) .35s forwards;
+  }
+
+  @supports (animation-timeline: view()) {
+    .footer-cylinders .hc-line {
+      stroke-dasharray: 1;
+      animation: footer-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 40%;
+    }
+
+    .footer-cylinders .hc-fill {
+      animation: footer-fill linear both;
+      animation-timeline: view();
+      animation-range: entry 30% cover 45%;
+    }
+  }
+}
+
+@keyframes footer-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes footer-fill {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Desktop home: a gallery wall. Plaster, a spotlight over each painting, a light that follows the visitor. */
+@media (min-width: 64rem) {
+  .gallery-wall {
+    position: relative;
+    isolation: isolate;
+    --wall: color-mix(in srgb, #efe8da 70%, var(--gallery-paper));
+  }
+
+  :root.dark .gallery-wall {
+    --wall: #1c1b19;
+  }
+
+  .gallery-wall::before {
+    content: "";
+    position: absolute;
+    z-index: -2;
+    inset: 0 calc(50% - 50vw);
+    background:
+      radial-gradient(30rem circle at var(--lx, 50%) var(--ly, 22rem), rgb(255 246 222 / .5), transparent 70%),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+      linear-gradient(var(--gallery-paper), var(--wall) 14rem, var(--wall) calc(100% - 8rem), var(--gallery-paper));
+    pointer-events: none;
+  }
+
+  :root.dark .gallery-wall::before {
+    background:
+      radial-gradient(30rem circle at var(--lx, 50%) var(--ly, 22rem), rgb(255 236 200 / .07), transparent 70%),
+      linear-gradient(var(--gallery-paper), var(--wall) 14rem, var(--wall) calc(100% - 8rem), var(--gallery-paper));
+  }
+
+  .gallery-wall .gallery-card-image {
+    box-shadow: 0 30px 40px -26px rgb(0 0 0 / .45), 0 4px 8px rgb(0 0 0 / .06);
+  }
+
+  .gallery-wall .gallery-card:is(:hover, :focus-visible) .gallery-card-image {
+    box-shadow: 0 40px 50px -28px rgb(0 0 0 / .5), 0 4px 8px rgb(0 0 0 / .06);
+  }
+
+  /* Captions become museum labels pinned under each painting. */
+  .gallery-wall .gallery-card-caption {
+    display: inline-grid;
+    gap: .1rem;
+    max-width: 85%;
+    margin-top: 1rem;
+    padding: .5rem .8rem .55rem;
+    border: 1.5px solid var(--gallery-ink);
+    background: var(--gallery-paper);
+    box-shadow: 0 6px 12px -10px rgb(0 0 0 / .4);
+  }
+
+  .gallery-wall .gallery-card-title {
+    font-size: 1.1rem;
+  }
+
+  .gallery-wall .gallery-card-caption::after {
+    content: "Gianmario Ferrari";
+    color: var(--gallery-muted);
+    font-size: .72rem;
+    font-weight: 600;
+    letter-spacing: .02em;
+  }
+
+  .gallery-wall .gallery-card:is(:hover, :focus-visible) .gallery-card-title {
+    text-decoration: none;
+  }
+
+  .gallery-wall .gallery-card:is(:hover, :focus-visible) .gallery-card-caption {
+    border-color: var(--gallery-accent);
+  }
+}
+
+/* 3D loading: the scene's own wall colour, an ink cylinder drawing itself, then the room fades in. */
+.artwork-room-viewport[data-ready="false"] {
+  background: #e5d6bd;
+}
+
+.artwork-room-viewport canvas {
+  transition: opacity .5s ease-out;
+}
+
+.artwork-room-viewport[data-ready="false"] canvas {
+  visibility: visible;
+  opacity: 0;
+}
+
+.room-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: .9rem;
+  color: #29221b;
+  font-size: .88rem;
+  font-weight: 600;
+}
+
+.room-loading svg {
+  width: 4.5rem;
+  height: 4.5rem;
+  overflow: visible;
+}
+
+.room-loading path,
+.room-loading ellipse {
+  fill: none;
+  stroke: #29221b;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .room-loading path,
+  .room-loading ellipse {
+    animation: room-ink 1.8s cubic-bezier(.65, 0, .35, 1) infinite;
+  }
+
+  .room-loading ellipse {
+    animation-delay: .25s;
+  }
+}
+
+@keyframes room-ink {
+  0% { stroke-dashoffset: 1; }
+  55%, 70% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: -1; }
+}
+
+/* Browse by colour. */
+.colour-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem .9rem;
+  margin-bottom: clamp(1.25rem, 2.5vw, 2rem);
+}
+
+.gallery-page-heading + .colour-chips {
+  justify-content: flex-start;
+}
+
+.colour-chips-label {
+  color: var(--gallery-muted);
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+.colour-chips ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .4rem;
+}
+
+.colour-chips a {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  padding-inline: .5rem .85rem;
+  border: 1.5px solid var(--gallery-ink);
+  border-radius: 999px;
+  background: var(--gallery-paper);
+  font-size: .85rem;
+  font-weight: 600;
+  transition: background-color .15s ease;
+}
+
+.colour-chips a > span {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: var(--chip);
+  box-shadow: 0 0 0 1.5px var(--gallery-ink);
+}
+
+.colour-chips small {
+  color: var(--gallery-muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.colour-chips a:hover {
+  background: color-mix(in srgb, var(--chip) 16%, var(--gallery-paper));
+}
+
+.colour-chips a[aria-current="page"] {
+  background: var(--gallery-ink);
+  color: var(--gallery-paper);
+}
+
+.colour-chips a[aria-current="page"] small {
+  color: inherit;
+}
+
+/* The visitor's shortlist. */
+.artwork-list-button {
+  position: relative;
+}
+
+.artwork-list-button > span {
+  position: absolute;
+  top: -.2rem;
+  right: -.2rem;
+  display: grid;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--gallery-ink);
+  color: var(--gallery-paper);
+  font-size: .7rem;
+  font-weight: 700;
+}
+
+.artwork-list-dialog {
+  width: min(calc(100% - 1rem), 30rem);
+}
+
+.artwork-list-body {
+  display: grid;
+  gap: 1rem;
+  padding: 1.1rem 1.25rem 1.4rem;
+}
+
+.artwork-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.artwork-list-heading h2 {
+  font-family: var(--font-serif);
+  font-size: 1.6rem;
+  font-weight: var(--gallery-display-weight);
+  font-variation-settings: "SOFT" 100;
+}
+
+.artwork-list-note {
+  color: var(--gallery-muted);
+  font-size: .88rem;
+  line-height: 1.5;
+}
+
+.artwork-list-body ul {
+  display: grid;
+  border-top: 1px solid var(--gallery-rule);
+}
+
+.artwork-list-body li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-block: .35rem;
+  border-bottom: 1px solid var(--gallery-rule);
+}
+
+.artwork-list-body li a {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-variation-settings: "SOFT" 100;
+}
+
+.artwork-list-actions {
+  display: grid;
+  gap: .35rem;
+}
+
+.artwork-list-actions .gallery-text-link {
+  justify-content: flex-start;
+}
+
+/* "La tua parete": the visitor's own photo with the painting on top. */
+.wall-try {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+}
+
+.wall-try--empty {
+  grid-template-rows: none;
+  align-content: center;
+  justify-items: center;
+  gap: .9rem;
+  padding: 1.5rem;
+  text-align: center;
+  background: url("/studio-preview.webp") center / cover;
+}
+
+.wall-try--empty p {
+  max-width: 34ch;
+  padding: .45rem .8rem;
+  border-radius: .6rem;
+  background: color-mix(in srgb, var(--gallery-paper) 88%, transparent);
+  font-size: .88rem;
+  line-height: 1.45;
+}
+
+.wall-try--empty .gallery-primary-link {
+  cursor: pointer;
+  text-align: center;
+}
+
+.wall-try-stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--gallery-frame);
+  touch-action: none;
+}
+
+.wall-try-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+
+.wall-try-painting {
+  position: absolute;
+  translate: -50% -50%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 14px 26px -12px rgb(0 0 0 / .55);
+}
+
+.wall-try-painting:active {
+  cursor: grabbing;
+}
+
+.wall-try-controls {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .4rem .75rem;
+  background: var(--gallery-paper);
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.wall-try-controls input[type="range"] {
+  flex: 1;
+  min-height: 2.75rem;
+  accent-color: var(--gallery-ink);
+}
+
+.wall-try-controls label.gallery-icon-button {
+  cursor: pointer;
+}
+
+.wall-try-hint {
+  padding: 0 .75rem .5rem;
+  background: var(--gallery-paper);
+  color: var(--gallery-muted);
+  font-size: .78rem;
+}
+
+@media (max-width: 29.99rem) {
+  .artwork-view-switch button {
+    min-width: 0;
+    padding-inline: .65rem;
+    font-size: .85rem;
+  }
+}
+
+@media (max-width: 29.99rem) {
+  .site-nav .gallery-shell > a:first-child {
+    font-size: 1.4rem;
+    white-space: nowrap;
+  }
+
+  .site-nav .gallery-shell > div {
+    gap: .35rem;
+  }
+}
+
+/* Words from the painters Gianmi's work speaks with. */
+.art-quote {
+  display: grid;
+  justify-items: center;
+  max-width: 46rem;
+  margin: clamp(3rem, 7vw, 6rem) auto;
+  text-align: center;
+}
+
+.art-quote blockquote {
+  font-family: var(--font-serif);
+  font-size: clamp(1.6rem, 3.4vw, 2.6rem);
+  font-weight: 450;
+  font-variation-settings: "SOFT" 100;
+  line-height: 1.18;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+
+.art-quote-rule {
+  margin-block: 1rem .7rem;
+}
+
+.art-quote figcaption {
+  color: var(--gallery-muted);
+  font-size: .9rem;
+}
+
+.art-quote figcaption strong {
+  color: var(--gallery-ink);
+}
+
+.art-quote--aside {
+  justify-items: start;
+  max-width: none;
+  margin: 1.5rem 0 .25rem;
+  text-align: left;
+}
+
+.art-quote--aside blockquote {
+  font-size: clamp(1.15rem, 1.6vw, 1.35rem);
+}
+
+.art-quote--aside .art-quote-rule {
+  order: -1;
+  margin-block: 0 .6rem;
+}
+
+.art-quote--aside figcaption {
+  margin-top: .5rem;
+  font-size: .82rem;
+}
+
+.colour-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  padding-inline: .85rem;
+  border: 1.5px solid var(--gallery-ink);
+  border-radius: 999px;
+  background: var(--gallery-paper);
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s ease;
+}
+
+.colour-chips button:has(> span) {
+  padding-inline-start: .5rem;
+}
+
+.colour-chips button > span {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: var(--chip);
+  box-shadow: 0 0 0 1.5px var(--gallery-ink);
+}
+
+.colour-chips button:hover {
+  background: color-mix(in srgb, var(--chip, var(--gallery-frame)) 16%, var(--gallery-paper));
+}
+
+.colour-chips button[aria-pressed="true"] {
+  background: var(--gallery-ink);
+  color: var(--gallery-paper);
+}
+
+.colour-chips button[aria-pressed="true"] small {
+  color: inherit;
+}
+
+.gallery-results {
+  transition: opacity .2s ease;
+}
+
+.gallery-results[data-busy] {
+  opacity: .45;
+}
+
+@media (max-width: 39.99rem) {
+  .colour-chips {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .35rem;
+  }
+
+  .colour-chips ul {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    margin-inline: calc(var(--gallery-gutter) * -1);
+    padding: .15rem var(--gallery-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+  }
+
+  .colour-chips ul::-webkit-scrollbar {
+    display: none;
+  }
+
+  .colour-chips li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+}
+
+
+.colour-chips button[aria-busy="true"] > span {
+  animation: chip-busy .8s ease-in-out infinite alternate;
+}
+
+@keyframes chip-busy {
+  to { scale: .6; }
+}
+
+.colour-chips a:not(:has(> span)) {
+  padding-inline: .85rem;
+}
+
+.artwork-list-item {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  min-width: 0;
+  padding-block: .3rem;
+}
+
+.artwork-list-thumb {
+  position: relative;
+  flex: none;
+  width: 3.75rem;
+  height: 3.75rem;
+  overflow: hidden;
+  background: var(--gallery-frame);
+  box-shadow: 0 0 0 1.5px var(--gallery-ink);
+}
+
+/* Legal pages: readable, plain. */
+.legal-text {
+  display: grid;
+  gap: 2rem;
+  max-width: 68ch;
+}
+
+.legal-text h2 {
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: var(--gallery-display-weight);
+  font-variation-settings: "SOFT" 100;
+}
+
+.legal-text h3 {
+  margin-top: 1.1rem;
+  font-weight: 650;
+}
+
+.legal-text p {
+  margin-top: .5rem;
+  color: var(--gallery-muted);
+  line-height: 1.7;
+}
+
+.legal-updated {
+  font-size: .82rem;
+}
+
+.legal-text ul {
+  margin-top: .5rem;
+  padding-left: 1.2rem;
+  color: var(--gallery-muted);
+  line-height: 1.7;
+  list-style: disc;
+}
+
+.artwork-privacy-note {
+  color: var(--gallery-muted);
+  font-size: .75rem;
+}
+
+.artwork-privacy-note a {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+/* While the photo loads, the stage glows with the painting itself, blurred. */
+.artwork-view[data-palette] .artwork-stage {
+  isolation: isolate;
+}
+
+.artwork-view[data-palette] .artwork-visual::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--art-blur, none) center / cover;
+  filter: blur(42px) saturate(1.15);
+  opacity: .42;
+  pointer-events: none;
+}
+
+:root.dark .artwork-view[data-palette] .artwork-visual::before {
+  opacity: .3;
+}
+
+.colour-filter-error {
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+/* Moving between artworks: arrows on the photo, keys ← →, swipe on phones. */
+.artwork-pager {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.artwork-pager-link {
+  position: absolute;
+  top: calc(50% - 1.5rem);
+  display: grid;
+  width: 2.9rem;
+  height: 2.9rem;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--gallery-paper) 88%, transparent);
+  color: var(--gallery-ink);
+  box-shadow: 0 0 0 1.5px var(--gallery-ink), 0 8px 18px -10px rgb(0 0 0 / .45);
+  pointer-events: auto;
+  transition: background-color .15s ease, scale .15s ease;
+}
+
+.artwork-pager-link:hover {
+  background: var(--gallery-paper);
+  scale: 1.06;
+}
+
+.artwork-pager-link--prev {
+  left: .75rem;
+}
+
+.artwork-pager-link--next {
+  right: .75rem;
+}
+
+.artwork-pager-count {
+  position: absolute;
+  top: .7rem;
+  right: .75rem;
+  padding: .2rem .55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gallery-paper) 88%, transparent);
+  box-shadow: 0 0 0 1px var(--gallery-rule);
+  font-size: .75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.artwork-photo-viewport:not([data-zoomed]) {
+  touch-action: pan-y;
+}
+
+@media (max-width: 47.99rem) {
+  .artwork-pager-link {
+    width: 2.5rem;
+    height: 2.5rem;
+    opacity: .85;
+  }
+
+  .artwork-pager-link--prev {
+    left: .4rem;
+  }
+
+  .artwork-pager-link--next {
+    right: .4rem;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  .artwork-related-list {
+    grid-auto-flow: column;
+    grid-auto-columns: 78%;
+    margin-inline: calc(var(--gallery-gutter) * -1);
+    padding: .5rem var(--gallery-gutter) 1rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .artwork-related-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .artwork-related-list > li {
+    scroll-snap-align: center;
+  }
+}
+
+/* Photo view: zoom floats over the painting, like the 3D controls; the photo keeps the full height. */
+.artwork-room-preview:has(> .artwork-photo-controls) {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.artwork-photo-controls {
+  position: absolute;
+  z-index: 2;
+  top: .7rem;
+  right: .75rem;
+  padding: 0;
+  background: none;
+}
+
+.artwork-photo-controls .artwork-zoom-controls {
+  min-height: 2.75rem;
+  border-radius: .35rem;
+  background: color-mix(in srgb, var(--gallery-paper) 92%, transparent);
+  box-shadow: 0 2px 9px rgb(22 16 11 / .19);
+}
+
+.artwork-pager-count {
+  top: auto;
+  right: auto;
+  bottom: .7rem;
+  left: 50%;
+  translate: -50% 0;
+}
+
+/* Back office in the gallery's own colours: Tailwind's palette is remapped only inside the admin. */
+.admin-shell {
+  --color-indigo-50: color-mix(in srgb, var(--gallery-ink) 6%, var(--gallery-paper));
+  --color-indigo-100: color-mix(in srgb, var(--gallery-ink) 10%, var(--gallery-paper));
+  --color-indigo-300: var(--gallery-accent);
+  --color-indigo-400: var(--gallery-accent);
+  --color-indigo-500: var(--gallery-ink);
+  --color-indigo-600: #161412;
+  --color-indigo-700: #3a342e;
+  --color-indigo-900: var(--gallery-accent);
+  --color-purple-500: var(--gallery-accent);
+  --color-purple-600: #161412;
+  --color-purple-700: #3a342e;
+  --color-blue-500: var(--gallery-blue);
+  --color-blue-900: var(--gallery-blue);
+  --color-gray-50: var(--gallery-surface);
+  --color-gray-100: var(--gallery-surface);
+  --color-gray-200: var(--gallery-rule);
+  --color-gray-300: var(--gallery-rule);
+  --color-gray-400: var(--gallery-muted);
+  --color-gray-500: var(--gallery-muted);
+  --color-gray-600: var(--gallery-muted);
+  --color-gray-700: var(--gallery-ink);
+  --color-gray-800: var(--gallery-ink);
+  --color-gray-900: var(--gallery-ink);
+  --color-neutral-200: #f3f1ec;
+  --color-neutral-300: #bdb7ad;
+  --color-neutral-500: #8d867b;
+  --color-neutral-600: #4a463f;
+  --color-neutral-700: #36332e;
+  --color-neutral-800: #1a1917;
+  --color-neutral-900: #121110;
+  color: var(--gallery-ink);
+}
+
+:root.dark .admin-shell {
+  --color-purple-600: #1d4fc4;
+  --color-purple-700: #163d99;
+  --color-indigo-600: #1d4fc4;
+  --color-indigo-700: #163d99;
+}
+
+.admin-shell h1,
+.admin-shell h2 {
+  font-family: var(--font-serif);
+  font-variation-settings: "SOFT" 100;
+}
+
+.admin-shell :focus-visible {
+  outline: 2px solid var(--gallery-accent);
+  outline-offset: 2px;
+}
+
+/* Admin: status select and catalogue table. */
+.admin-status select {
+  min-height: 2.5rem;
+  padding: 0 2rem 0 .8rem;
+  border: 1.5px solid var(--gallery-ink);
+  border-radius: 999px;
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-status {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.admin-status::before {
+  content: "";
+  position: absolute;
+  left: .75rem;
+  width: .55rem;
+  height: .55rem;
+  border-radius: 50%;
+  background: var(--gallery-yellow);
+  box-shadow: 0 0 0 1px var(--gallery-ink);
+  pointer-events: none;
+}
+
+.admin-status select {
+  padding-left: 1.7rem;
+}
+
+.admin-status[data-status="available"]::before { background: var(--gallery-green); }
+.admin-status[data-status="commission"]::before { background: var(--gallery-blue); }
+.admin-status:is([data-status="sold"], [data-status="private_collection"])::before { background: var(--gallery-red); }
+
+.admin-missing {
+  color: var(--gallery-accent);
+}
+
+.catalogue-page {
+  max-width: 72rem;
+  margin-inline: auto;
+}
+
+.catalogue-header {
+  display: grid;
+  gap: .75rem;
+  margin-bottom: 1.5rem;
+}
+
+.catalogue-header h1 {
+  font-size: 2.1rem;
+  line-height: 1.1;
+}
+
+.catalogue-header p {
+  max-width: 68ch;
+  color: var(--gallery-muted);
+}
+
+.catalogue-header dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 2rem;
+}
+
+.catalogue-header dt {
+  color: var(--gallery-muted);
+  font-size: .8rem;
+}
+
+.catalogue-header dd {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.catalogue-header progress {
+  width: min(100%, 24rem);
+  height: 6px;
+  appearance: none;
+  border: 0;
+  background: var(--gallery-rule);
+}
+
+.catalogue-header progress::-webkit-progress-bar { background: var(--gallery-rule); }
+.catalogue-header progress::-webkit-progress-value { background: var(--gallery-spectrum); }
+.catalogue-header progress::-moz-progress-bar { background: var(--gallery-spectrum); }
+
+.catalogue-back {
+  width: fit-content;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.catalogue-list {
+  display: grid;
+  gap: .75rem;
+}
+
+.catalogue-row {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: .9rem;
+  border: 1px solid var(--gallery-rule);
+  border-radius: .5rem;
+  background: var(--gallery-paper);
+}
+
+.catalogue-thumb {
+  position: relative;
+  width: 5rem;
+  height: 5rem;
+  overflow: hidden;
+  box-shadow: 0 0 0 1.5px var(--gallery-ink);
+}
+
+.catalogue-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: .6rem .8rem;
+  align-items: end;
+}
+
+.catalogue-title {
+  grid-column: 1 / -1;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  font-variation-settings: "SOFT" 100;
+}
+
+.catalogue-form label {
+  display: grid;
+  min-width: 0;
+  gap: .25rem;
+  color: var(--gallery-muted);
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+.catalogue-form .catalogue-wide {
+  grid-column: span 2;
+}
+
+.catalogue-form :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.6rem;
+  padding: .4rem .6rem;
+  border: 1px solid var(--gallery-muted);
+  border-radius: .35rem;
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+  font-size: .95rem;
+  font-weight: 400;
+}
+
+.catalogue-save {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+}
+
+.catalogue-save button {
+  min-height: 2.6rem;
+  padding-inline: 1.1rem;
+  border-radius: 999px;
+  background: #161412;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.catalogue-save button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.catalogue-save [data-ok="true"] { color: var(--gallery-green); font-size: .8rem; }
+.catalogue-save [data-ok="false"] { color: var(--gallery-accent); font-size: .8rem; }
+
+@media (max-width: 40rem) {
+  .catalogue-row {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+  }
+
+  .catalogue-thumb {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .catalogue-form .catalogue-wide {
+    grid-column: span 1;
+  }
+}
+
+/* Wordmark: the dots of the i's become small spheres of pure colour with an ink contour. */
+.wordmark-i {
+  position: relative;
+  display: inline-block;
+}
+
+.wordmark-i::after {
+  content: "";
+  position: absolute;
+  top: .13em;
+  left: 50%;
+  width: .25em;
+  height: .25em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--dot) 55%, white), var(--dot) 60%);
+  box-shadow: 0 0 0 .045em var(--gallery-ink);
+  translate: -50% 0;
+}
+
+/* Home title: an ink outline that fills with the colours of the first painting, in bands. */
+@supports ((-webkit-background-clip: text) or (background-clip: text)) and (-webkit-text-stroke: 1px black) {
+  .title-paint {
+    color: transparent;
+    -webkit-text-stroke: .028em var(--gallery-ink);
+    background: var(--title-fill) left / 100% 100% no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .title-paint {
+      animation: title-paint 1.6s cubic-bezier(.65, 0, .35, 1) .35s both;
+    }
+  }
+}
+
+@keyframes title-paint {
+  from { background-size: 0% 100%; }
+}
+
+/* Admin fields: one clean focus ring that stays inside the field's box. */
+.admin-shell :is(input, textarea, select):focus,
+.admin-shell :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--gallery-accent);
+  outline-offset: -2px;
+  box-shadow: none;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}
+
+/* Umami: hide the provider's footer line under the embedded statistics. */
+.umami-frame {
+  overflow: hidden;
+  border-radius: .5rem;
+}
+
+.umami-frame iframe {
+  display: block;
+  width: 100%;
+  height: calc(100vh - 140px);
+  margin-bottom: -64px;
+  border: 0;
+}
+
+.artwork-unavailable {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--gallery-rule);
+  color: var(--gallery-muted);
+  line-height: 1.6;
+}
+
+.artwork-unavailable .gallery-text-link {
+  display: inline;
+}
+
+.catalogue-action {
+  width: fit-content;
+  min-height: 2.6rem;
+  padding-inline: 1.1rem;
+  border: 1.5px solid var(--gallery-ink);
+  border-radius: 999px;
+  background: var(--gallery-paper);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.catalogue-action:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.artwork-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem 1rem;
+  margin-top: 1rem;
+}
+
+.artwork-status-row .artwork-status {
+  margin-top: 0;
+}
+
+.artwork-price {
+  font-size: .95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.artwork-price:is([data-mode="reserved"], [data-mode="agree"]) {
+  color: var(--gallery-muted);
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+/* Dark mode in the back office: greys used for text must stay light on dark backgrounds. */
+:root.dark .admin-shell {
+  --color-gray-50: #f4f4f1;
+  --color-gray-100: #f0efea;
+  --color-gray-200: #e6e5e0;
+  --color-gray-300: #d4d3cd;
+  --color-gray-400: #b9b8b2;
+  --color-gray-500: #a3a29c;
+  --color-gray-600: #c4c3bd;
+  --color-gray-700: #e7e6e1;
+  --color-gray-800: #f4f4f1;
+  --color-gray-900: #f4f4f1;
+}
+
+/* The shared content editor (EasyMDE), in the gallery's colours for both themes. */
+.content-editor .EasyMDEContainer .editor-toolbar {
+  border-color: var(--gallery-rule);
+  border-radius: .5rem .5rem 0 0;
+  background: var(--gallery-surface);
+  opacity: 1;
+}
+
+.content-editor .editor-toolbar button {
+  color: var(--gallery-ink) !important;
+  border-color: transparent;
+}
+
+.content-editor .editor-toolbar button:hover,
+.content-editor .editor-toolbar button.active {
+  border-color: var(--gallery-rule);
+  background: var(--gallery-frame);
+}
+
+.content-editor .editor-toolbar i.separator {
+  border-left-color: var(--gallery-rule);
+  border-right-color: transparent;
+}
+
+.content-editor .EasyMDEContainer .CodeMirror {
+  border-color: var(--gallery-rule);
+  border-radius: 0 0 .5rem .5rem;
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.content-editor .CodeMirror-cursor {
+  border-left-color: var(--gallery-ink);
+}
+
+.content-editor .CodeMirror-selected,
+.content-editor .CodeMirror-focused .CodeMirror-selected {
+  background: color-mix(in srgb, var(--gallery-accent) 22%, transparent) !important;
+}
+
+.content-editor .CodeMirror .cm-header {
+  font-weight: 700;
+}
+
+.content-editor .CodeMirror .cm-link,
+.content-editor .CodeMirror .cm-url {
+  color: var(--gallery-accent);
+}
+
+.content-editor .CodeMirror .CodeMirror-placeholder {
+  color: var(--gallery-muted) !important;
+}
+
+.content-editor .editor-preview,
+.content-editor .editor-preview-side {
+  border-color: var(--gallery-rule);
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+}
+
+.content-editor .editor-statusbar {
+  color: var(--gallery-muted);
+}
+
+.content-editor-loading {
+  display: grid;
+  min-height: 12rem;
+  place-items: center;
+  border: 1px dashed var(--gallery-rule);
+  border-radius: .5rem;
+  color: var(--gallery-muted);
+}
+
+/* "Aspetto del sito" switches. */
+@media (max-width: 63.99rem) {
+  .gallery-index-heading--plain {
+    padding-top: clamp(1.6rem, 3.2vw, 3.25rem);
+  }
+}
+
+body:is([data-frames="contour"], [data-frames="none"]) .drawn-frame {
+  display: none;
+}
+
+/* "Contorno nero, come prima": a regular ink line that thickens on hover while the painting lifts. */
+body[data-frames="contour"] .gallery-card-image {
+  box-shadow: 0 0 0 var(--gallery-contour) var(--gallery-ink);
+}
+
+body[data-frames="contour"] .gallery-card:is(:hover, :focus-visible) .gallery-card-image {
+  box-shadow: 0 0 0 3px var(--gallery-ink), 0 14px 28px -18px rgb(0 0 0 / .45);
+}
+
+body[data-frames="contour"] .gallery-wall .gallery-card-image {
+  box-shadow: 0 0 0 var(--gallery-contour) var(--gallery-ink), 0 30px 40px -26px rgb(0 0 0 / .45);
+}
+
+body[data-frames="contour"] .gallery-wall .gallery-card:is(:hover, :focus-visible) .gallery-card-image {
+  box-shadow: 0 0 0 3px var(--gallery-ink), 0 40px 50px -28px rgb(0 0 0 / .5);
+}
+
+body[data-swatches="off"] .gallery-card-palette {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  body[data-columns="2"] .gallery-hang {
+    --gallery-columns: 2;
+  }
+
+  body[data-columns="4"] .gallery-hang {
+    --gallery-columns: 4;
+  }
+}
+
+body[data-motion="reduced"] *,
+body[data-motion="reduced"] *::before,
+body[data-motion="reduced"] *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  animation-timeline: auto !important;
+  transition-duration: 0s !important;
+}
+
+/* Admin: "Aspetto del sito". */
+.appearance-page {
+  max-width: 52rem;
+  margin-inline: auto;
+}
+
+.appearance-page > h1 {
+  font-size: 2.1rem;
+  line-height: 1.1;
+}
+
+.appearance-page > p {
+  margin-block: .5rem 1.5rem;
+  color: var(--gallery-muted);
+}
+
+.appearance-form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.appearance-form fieldset {
+  display: grid;
+  gap: .9rem;
+  padding: 1.1rem 1.25rem 1.3rem;
+  border: 1px solid var(--gallery-rule);
+  border-radius: .6rem;
+  background: var(--gallery-paper);
+}
+
+.appearance-form legend {
+  padding-inline: .35rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.appearance-accents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.appearance-accent {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  padding: 0 .9rem 0 .55rem;
+  border: 1.5px solid var(--gallery-rule);
+  border-radius: 999px;
+  font-size: .88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.appearance-accent input {
+  position: absolute;
+  opacity: 0;
+}
+
+.appearance-accent span {
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 1.5px var(--gallery-ink);
+}
+
+.appearance-accent:has(input:checked) {
+  border-color: var(--gallery-ink);
+  background: var(--gallery-surface);
+}
+
+.appearance-accent:has(input:focus-visible) {
+  outline: 2px solid var(--gallery-accent);
+  outline-offset: 2px;
+}
+
+.appearance-select {
+  display: grid;
+  gap: .3rem;
+  max-width: 24rem;
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.appearance-select select {
+  min-height: 2.75rem;
+  padding: 0 .7rem;
+  border: 1px solid var(--gallery-muted);
+  border-radius: .4rem;
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+  font-weight: 400;
+}
+
+.appearance-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  cursor: pointer;
+}
+
+.appearance-toggle input {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: .15rem;
+  accent-color: var(--gallery-ink);
+}
+
+.appearance-toggle span {
+  display: grid;
+  gap: .1rem;
+}
+
+.appearance-toggle small {
+  color: var(--gallery-muted);
+  font-size: .82rem;
+}
+
+.appearance-save {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1.25rem;
+}
+
+.appearance-save button {
+  min-height: 2.75rem;
+  padding-inline: 1.4rem;
+  border-radius: 999px;
+  background: #161412;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+:root.dark .appearance-save button {
+  background: var(--gallery-accent);
+  color: #111113;
+}
+
+.appearance-save button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.appearance-save a {
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.appearance-save [data-ok="true"] { color: var(--gallery-green); }
+.appearance-save [data-ok="false"] { color: var(--gallery-red); }
+
+.seo-fill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem 1rem;
+}
+
+.seo-fill progress {
+  width: min(100%, 18rem);
+  height: 6px;
+  appearance: none;
+  border: 0;
+  background: var(--gallery-rule);
+}
+
+.seo-fill progress::-webkit-progress-bar { background: var(--gallery-rule); }
+.seo-fill progress::-webkit-progress-value { background: var(--gallery-spectrum); }
+.seo-fill progress::-moz-progress-bar { background: var(--gallery-spectrum); }
+
+.catalogue-note {
+  font-size: .82rem;
+}
+
+/* Theme switch: the new theme opens from an oval grown out of the toggle. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: theme-reveal .85s cubic-bezier(.65, 0, .25, 1) both;
+}
+
+::view-transition-old(root) {
+  animation: theme-recede .85s cubic-bezier(.65, 0, .25, 1) both;
+}
+
+@keyframes theme-reveal {
+  from { clip-path: ellipse(0 0 at var(--theme-x, 90%) var(--theme-y, 2rem)); }
+  to { clip-path: ellipse(160vmax 120vmax at var(--theme-x, 90%) var(--theme-y, 2rem)); }
+}
+
+@keyframes theme-recede {
+  to { scale: .985; filter: saturate(.8); }
+}
+
+.artwork-sheet-link {
+  flex-basis: 100%;
+  justify-content: flex-start;
+  min-height: 2.75rem;
+  font-size: .88rem;
+}
+
+/* Format chips draw their shape instead of a colour dot. */
+.format-chips {
+  margin-top: -.5rem;
+}
+
+.format-chips button > span {
+  width: auto;
+  height: 1.2rem;
+  aspect-ratio: var(--shape);
+  border-radius: 2px;
+  background: var(--gallery-paper);
+  box-shadow: inset 0 0 0 1.5px currentColor;
+}
+
+.format-chips button[aria-pressed="true"] > span {
+  background: transparent;
 }

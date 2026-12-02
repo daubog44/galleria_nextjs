@@ -10,11 +10,12 @@ export default function AdminDashboard() {
                         apri Umami in una nuova scheda
                     </a>.
                 </p>
-                <iframe
-                    src={`${process.env.NEXT_PUBLIC_UMAMI_REACHABLE_URL}/share/${process.env.NEXT_PUBLIC_UMAMI_SHARE_ID}`}
-                    className="w-full h-[calc(100vh-200px)] border-0"
-                    title="Umami Analytics"
-                />
+                <div className="umami-frame" style={{ height: 'calc(100vh - 204px)' }}>
+                    <iframe
+                        src={`${process.env.NEXT_PUBLIC_UMAMI_REACHABLE_URL}/share/${process.env.NEXT_PUBLIC_UMAMI_SHARE_ID}`}
+                        title="Statistiche Umami"
+                    />
+                </div>
             </div>
         </div>
     );

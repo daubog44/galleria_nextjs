@@ -4,6 +4,7 @@ import { contactEmailHref } from '@/lib/painting-commerce';
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
+import FooterCylinders from './FooterCylinders';
 import { Mail, Phone, Instagram, Facebook, MessageCircle, Twitter, Linkedin, Youtube, Globe } from 'lucide-react';
 
 const ICONS = {
@@ -29,6 +30,7 @@ export default function FooterClient({ settings, links }: { settings: any, links
 
     return (
         <footer className="gallery-footer py-9 md:py-12">
+            <div className="gallery-shell mb-8 flex justify-center"><FooterCylinders /></div>
             <div className="gallery-shell flex flex-col md:flex-row justify-between items-center gap-8">
                 <div className="text-center md:text-left">
                     <p className="text-sm">
@@ -78,7 +80,10 @@ export default function FooterClient({ settings, links }: { settings: any, links
                 <p>
                     Statistiche anonime con <a href="https://umami.is" target="_blank" rel="noopener noreferrer" className="underline">Umami Analytics</a>: nessun IP raccolto, nessun dato condiviso con terze parti.
                 </p>
-                <Link href="/cookie-policy" className="underline">Informativa sui cookie</Link>
+                <p className="flex flex-wrap justify-center gap-x-4 md:justify-end">
+                    <Link href="/privacy" className="underline">Privacy</Link>
+                    <Link href="/cookie-policy" className="underline">Cookie</Link>
+                </p>
             </div>
         </footer>
     );

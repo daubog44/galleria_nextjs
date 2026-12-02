@@ -26,14 +26,17 @@ export default function AdminSidebar() {
     const toggleSidebar = () => setIsOpen(!isOpen);
     const closeSidebar = () => setIsOpen(false);
 
-    const isActive = (path: string) => pathname === path || (path !== '/admin' && pathname.startsWith(path + '/'));
+    const isActive = (path: string) => pathname === path || (path !== '/admin' && path !== '/admin/paintings' && pathname.startsWith(path + '/'))
+        || (path === '/admin/paintings' && pathname.startsWith('/admin/paintings/') && !pathname.startsWith('/admin/paintings/catalogo'));
 
     const navLinks = [
         { href: '/admin', label: 'Dashboard' },
         { href: '/admin/paintings', label: 'Quadri' },
+        { href: '/admin/paintings/catalogo', label: 'Completa catalogo' },
         { href: '/admin/biography', label: 'Biografia' },
-        { href: '/admin/reviews', label: 'Recensioni' },
+        { href: '/admin/reviews', label: 'Testi e articoli' },
         { href: '/admin/press', label: 'Rassegna stampa' },
+        { href: '/admin/aspetto', label: 'Aspetto del sito' },
         { href: '/admin/settings', label: 'Impostazioni' },
     ];
 
@@ -106,7 +109,7 @@ export default function AdminSidebar() {
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-5 h-5">
                             <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
                         </svg>
-                        Torna al Sito
+                        Torna al sito
                     </Link>
 
                     <button
@@ -118,14 +121,14 @@ export default function AdminSidebar() {
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
                                     <circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
                                 </svg>
-                                Light Mode
+                                Tema chiaro
                             </>
                         ) : (
                             <>
                                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
                                     <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
                                 </svg>
-                                Dark Mode
+                                Tema scuro
                             </>
                         )}
                     </button>

@@ -2,8 +2,14 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import Gallery from '@/components/Gallery';
 import HeroContours from '@/components/HeroContours';
+import InkRule from '@/components/InkRule';
+import WallLight from '@/components/WallLight';
+import { getColourOptions } from '@/components/ColourChips';
+import { getFormatOptions } from '@/lib/artwork-formats';
+import ArtQuote from '@/components/ArtQuote';
 import { JsonLd } from '@/components/JsonLd';
-import { galleryPainting } from '@/lib/gallery-page';
+import { withPalettes } from '@/lib/gallery-palette';
+import { getAppearance } from '@/lib/appearance-server';
 import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
 import { paintingDisplayTitle } from '@/lib/painting-title';
 import { absoluteUrl, ARTIST_NAME, getPageSeo, pageMetadata, SITE_NAME } from '@/lib/seo';
@@ -38,15 +44,25 @@ export async function generateMetadata() {
 }
 
 export default async function Home() {
-    const [{ data, hasMore }, seo, total] = await Promise.all([
+    const [{ data, hasMore }, seo, total, colourOptions, formats, appearance] = await Promise.all([
         getPaintings(1, GALLERY_PAGE_SIZE),
         getPageSeo('home'),
         getPaintingCount().catch(() => null),
+        getColourOptions(),
+        getFormatOptions(),
+        getAppearance(),
     ]);
+    const colours = appearance.colourFilter ? colourOptions : [];
     const heading = seo?.h1 && seo.h1 !== 'Opere Uniche, Dipinti di Gianmi' ? seo.h1 : 'I dipinti di Gianmi';
     const introduction = seo?.subtitle && !seo.subtitle.startsWith('Percorsi pittorici istintivi ed ermetici:')
         ? seo.subtitle
         : 'Galleria Gianmi è la galleria d’arte online di Gianmario Ferrari, pittore di Borghetto Lodigiano.';
+    const initialPaintings = await withPalettes(data);
+    // The title borrows the colours of the first painting on the wall.
+    const titleColours = initialPaintings[0]?.palette ?? [];
+    const titleFill = appearance.paintedTitle && titleColours.length >= 2
+        ? `linear-gradient(100deg, ${titleColours.map((colour, index, all) => `${colour} ${index / all.length * 100}% ${(index + 1) / all.length * 100}%`).join(', ')})`
+        : null;
     const jsonLd = {
         '@context': 'https://schema.org',
         '@type': 'WebSite',
@@ -62,25 +78,32 @@ export default async function Home() {
     return (
         <div className="gallery-page min-h-screen">
             <JsonLd data={jsonLd} />
-            <section id="opere" aria-labelledby="gallery-title" className="gallery-shell gallery-exhibition">
-                <header className="gallery-intro gallery-index-heading">
-                    <HeroContours />
-                    <h1 id="gallery-title">{heading}</h1>
+            <section id="opere" aria-labelledby="gallery-title" className={`gallery-shell gallery-exhibition${appearance.wall ? ' gallery-wall' : ''}`}>
+                {appearance.wall && <WallLight />}
+                <header className={`gallery-intro gallery-index-heading${appearance.heroShapes ? '' : ' gallery-index-heading--plain'}`}>
+                    {appearance.heroShapes && <HeroContours />}
+                    <h1 id="gallery-title" className={titleFill ? 'title-paint' : undefined}
+                        style={titleFill ? { '--title-fill': titleFill } as React.CSSProperties : undefined}>{heading}</h1>
+                    <InkRule variant={1} className="ink-rule--heading ink-rule--center" />
                     <p>{introduction}</p>
-                    <p className="gallery-promise">
-                        Opere originali, trattativa diretta con l’artista
-                        <Link href="/acquista-quadri" className="gallery-text-link">Come acquistare <ArrowUpRight aria-hidden="true" size={15} /></Link>
-                    </p>
+                    {appearance.promise && (
+                        <p className="gallery-promise">
+                            Opere originali, trattativa diretta con l’artista
+                            <Link href="/acquista-quadri" className="gallery-text-link">Come acquistare <ArrowUpRight aria-hidden="true" size={15} /></Link>
+                        </p>
+                    )}
                 </header>
                 {data.length > 0 && (
                     <>
-                        <Gallery initialPaintings={data.map(galleryPainting)} initialHasMore={hasMore} total={total} />
+                        <Gallery initialPaintings={initialPaintings} initialHasMore={hasMore} total={total} colours={colours} formats={formats} />
                         <Link className="gallery-text-link mt-3" href="/opere" prefetch={false}>
                             Indice dei dipinti per titolo <ArrowUpRight aria-hidden="true" size={17} />
                         </Link>
                     </>
                 )}
             </section>
+
+            {appearance.quotes && <div className="gallery-shell"><ArtQuote name="cezanne" /></div>}
 
             <section id="lodigiano" aria-labelledby="lodigiano-title" className="gallery-shell gallery-local">
                 <h2 id="lodigiano-title" className="gallery-section-title">Una galleria d’arte nel Lodigiano</h2>

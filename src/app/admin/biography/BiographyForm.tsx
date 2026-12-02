@@ -3,10 +3,7 @@
 import { stageAdminFile } from '@/lib/admin-upload-client';
 import { updateBiography, uploadBiographyImageAction } from './actions';
 import { useState } from 'react';
-import dynamic from 'next/dynamic';
-import 'easymde/dist/easymde.min.css';
-
-const SimpleMDE = dynamic(() => import('react-simplemde-editor'), { ssr: false });
+import MarkdownEditor from '@/components/admin/MarkdownEditor';
 import { toast } from 'sonner';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -17,7 +14,6 @@ interface BiographyFormProps {
 }
 
 export default function BiographyForm({ initialContent, initialImageUrl }: BiographyFormProps) {
-    const [content, setContent] = useState(initialContent);
     const [preview, setPreview] = useState(initialImageUrl);
     const [uploading, setUploading] = useState(false);
     const router = useRouter();
@@ -119,21 +115,7 @@ export default function BiographyForm({ initialContent, initialImageUrl }: Biogr
                     <label htmlFor="content" className="block text-sm font-semibold text-gray-900 dark:text-gray-100">
                         Biografia (Markdown)
                     </label>
-                    <div className="prose-editor dark:invert [&_.CodeMirror]:!bg-white [&_.CodeMirror]:!text-gray-900 [&_.editor-toolbar]:!bg-gray-50 [&_.editor-toolbar]:!border-gray-200 [&_.editor-toolbar_i]:!text-gray-700 [&_.editor-statusbar]:!text-gray-500">
-                        <SimpleMDE
-                            id="content"
-                            value={content}
-                            onChange={(value) => setContent(value)}
-                            options={{
-                                spellChecker: false,
-                                placeholder: "Scrivi qui la tua biografia...",
-                                status: false,
-                                minHeight: "400px",
-                            }}
-                        />
-                        {/* Hidden input to submit the content value in FormData */}
-                        <input type="hidden" name="content" value={content} />
-                    </div>
+                    <MarkdownEditor initialValue={initialContent} name="content" placeholder="Scrivi qui la biografia…" minHeight={400} />
                 </div>
             </div>
 
@@ -153,7 +135,7 @@ export default function BiographyForm({ initialContent, initialImageUrl }: Biogr
                             </svg>
                             Salvataggio in corso...
                         </>
-                    ) : 'Salva Modifiche'}
+                    ) : 'Salva modifiche'}
                 </button>
             </div>
         </form>

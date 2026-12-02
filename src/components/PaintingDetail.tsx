@@ -1,15 +1,19 @@
 import Image, { getImageProps } from 'next/image';
 import Link from 'next/link';
-import { ArrowDownLeft, Maximize } from 'lucide-react';
+import { ArrowDownLeft, FileText, Maximize } from 'lucide-react';
 import type { getPainting } from '@/app/actions';
 import { absoluteUrl, paintingDescription } from '@/lib/seo';
 import { paintingDisplayTitle } from '@/lib/painting-title';
-import { artworkMeasurements, artworkStatus, artworkStatusLabels, formatArtworkMeasurements } from '@/lib/painting-commerce';
+import { artworkMeasurements, artworkStatus, artworkStatusLabels, formatArtworkMeasurements, publicPrice } from '@/lib/painting-commerce';
 import { paintingInquiryPath, paintingPath } from '@/lib/public-paths';
-import { artworkImageSizes } from '@/lib/gallery-page';
+import { artworkImageSizes, galleryImageQuality, galleryImageSizes } from '@/lib/gallery-page';
 import { getStudioContact, studioVisitHref } from '@/lib/studio-contact';
 import ArtworkInquiry from './ArtworkInquiry';
 import ArtworkStage from './ArtworkStage';
+import { getArtworkNeighbours } from '@/app/actions';
+import { getArtworkImageSizes } from '@/lib/painting-images';
+import { getArtworkPalette } from '@/lib/artwork-palette';
+import { siteFileKey } from '@/lib/site-files';
 import CopyArtworkLink from './CopyArtworkLink';
 
 interface PaintingDetailProps {
@@ -36,10 +40,31 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
     ] as const).filter(([, value]) => value);
     const imageAlt = painting.seoAltText || title;
     const { props: texture } = getImageProps({ src: painting.imageUrl, alt: imageAlt, width: 960, height: 960 });
+    const [sizes, palette, neighbours] = await Promise.all([
+        getArtworkImageSizes([painting.imageUrl]), getArtworkPalette(painting.imageUrl), getArtworkNeighbours(painting.id),
+    ]);
+    const neighbourLink = (work: { id: number; slug: string | null; title: string | null; seoTitle: string | null } | null) =>
+        work ? { href: paintingPath(work), title: paintingDisplayTitle(work) } : null;
+    const navigation = neighbours ? {
+        prev: neighbourLink(neighbours.prev), next: neighbourLink(neighbours.next),
+        position: neighbours.position, total: neighbours.total, replace: isModal,
+    } : undefined;
+    const photoSize = sizes.get(siteFileKey(painting.imageUrl) || '');
+    // Each artwork's own colours tint its room, its colour band and its accents.
+    const paletteStyle = palette ? {
+        '--art-ground': palette.ground,
+        '--art-band': `linear-gradient(90deg, ${palette.colors.map((color, index, all) => `${color} ${index / all.length * 100}% ${(index + 1) / all.length * 100}%`).join(', ')})`,
+        ...Object.fromEntries(palette.colors.map((color, index) => [`--art-${index + 1}`, color])),
+        ...(palette.blur ? { '--art-blur': `url("${palette.blur}")` } : {}),
+    } as React.CSSProperties : undefined;
+    const ratio = photoSize ? photoSize.width / photoSize.height : undefined;
 
     return (
-        <div className={`artwork-view ${isModal ? 'artwork-view--modal' : 'gallery-page artwork-view--page'}`}>
-            <ArtworkStage key={painting.id} textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id}>
+        <div className={`artwork-view ${isModal ? 'artwork-view--modal' : 'gallery-page artwork-view--page'}`} style={paletteStyle} data-palette={palette ? '' : undefined}>
+            <ArtworkStage key={painting.id} textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id} ratio={ratio} navigation={navigation}>
+                {/* In the dialog, the gallery thumbnail is already cached: show it at once, the full photo replaces it when ready. */}
+                {isModal && <Image src={painting.imageUrl} alt="" aria-hidden="true" fill sizes={galleryImageSizes} quality={galleryImageQuality}
+                    className="artwork-image artwork-image--preview" />}
                 <Image
                     src={painting.imageUrl}
                     overrideSrc={painting.imageUrl}
@@ -48,6 +73,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                     sizes={artworkImageSizes}
                     className="artwork-image"
                     priority
+                    {...(palette?.blur && !isModal ? { placeholder: 'blur' as const, blurDataURL: palette.blur } : {})}
                 />
             </ArtworkStage>
             <div className="artwork-details">
@@ -56,8 +82,12 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                         <ArrowDownLeft aria-hidden="true" size={16} /> Tutte le opere
                     </Link>
                 )}
-                <Heading className="artwork-title">{title}</Heading>
-                {status !== 'unconfirmed' && <p className="artwork-status" data-status={status}>{artworkStatusLabels[status]}</p>}
+                <Heading className="artwork-title" id={isModal ? 'artwork-dialog-title' : undefined}>{title}</Heading>
+                {palette && <span className="artwork-band" aria-hidden="true" />}
+                <div className="artwork-status-row">
+                    <p className="artwork-status" data-status={status}>{artworkStatusLabels[status]}</p>
+                    {canInquire && <p className="artwork-price" data-mode={publicPrice(painting).mode}>{publicPrice(painting).label}</p>}
+                </div>
                 {specs.length > 0 && (
                     <dl className="artwork-specs">
                         {specs.map(([label, value]) => (
@@ -66,13 +96,19 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                     </dl>
                 )}
 
+                {!canInquire && (
+                    <p className="artwork-unavailable">
+                        {status === 'sold' ? 'Quest’opera è stata venduta.' : 'Quest’opera fa parte di una collezione privata e non è in vendita.'}{' '}
+                        <Link href="/acquista-quadri" className="gallery-text-link">Guarda le opere disponibili</Link>
+                    </p>
+                )}
                 {contact && (
                     <>
                         <div className="artwork-artist">
                             <Image src="/sitedata/autore_foto.jpg" alt="Gianmario Ferrari, in arte Gianmi, al cavalletto" width={112} height={112} sizes="56px" />
                             <p><strong>Scrivi direttamente a Gianmi.</strong> Risponde l’artista, dal suo studio a Borghetto Lodigiano.</p>
                         </div>
-                        <ArtworkInquiry actionsId={actionsId} paintingId={painting.id} title={title} url={url} dimensions={formattedDimensions}
+                        <ArtworkInquiry actionsId={actionsId} paintingId={painting.id} title={title} url={url} image={painting.imageUrl} dimensions={formattedDimensions}
                             commission={status === 'commission'} whatsappBase={contact.whatsapp} email={contact.email}
                             fallbackHref={paintingInquiryPath(painting)} studioHref={studioVisitHref(contact, { title, url, dimensions: formattedDimensions })}
                             studioExternal={Boolean(contact.whatsapp)} />
@@ -80,6 +116,10 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                 )}
                 {description && <p className="artwork-description">{description}</p>}
                 <div className="artwork-original">
+                    <a href={`${paintingPath(painting)}/scheda.pdf`} target="_blank" rel="noopener" className="gallery-text-link artwork-sheet-link"
+                        data-umami-event="scheda-pdf" data-umami-event-opera={painting.id}>
+                        <FileText aria-hidden="true" size={16} /> Scheda PDF per architetti e designer
+                    </a>
                     <CopyArtworkLink url={url} />
                     <a href={painting.imageUrl} target="_blank" rel="noopener noreferrer" className="gallery-icon-button"
                         aria-label="Apri immagine originale" title="Apri immagine originale">

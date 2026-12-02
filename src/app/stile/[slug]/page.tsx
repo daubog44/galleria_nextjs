@@ -11,6 +11,7 @@ import { JsonLd } from '@/components/JsonLd';
 import { ArrowLeft } from 'lucide-react';
 import { absoluteUrl, pageMetadata, publicImageUrl } from '@/lib/seo';
 import { reviewPath } from '@/lib/public-paths';
+import { reviewAuthor, reviewDisclosure } from '@/lib/review-notes';
 
 function reviewDescription(review: typeof reviews.$inferSelect) {
     return review.seoDescription || review.content.replace(/\s+/g, ' ').trim().slice(0, 160);
@@ -60,7 +61,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
         title: review.seoTitle || review.title || 'Recensione su Gianmi',
         description: reviewDescription(review),
         image: review.imageUrl,
-        article: { date: review.date, author: review.author },
+        article: { date: review.date, author: reviewAuthor(review) },
     });
 }
 
@@ -79,7 +80,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
         description: reviewDescription(review),
         url: absoluteUrl(reviewPath(slug)),
         inLanguage: 'it',
-        author: review.author ? { '@type': 'Person', name: review.author } : undefined,
+        author: reviewAuthor(review) ? { '@type': 'Person', name: reviewAuthor(review) } : undefined,
         datePublished: review.date || undefined,
         image: publicImageUrl(review.imageUrl),
     };
@@ -99,7 +100,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
 
                 <header className="mb-10 text-center">
                     <div className="gallery-accent flex flex-wrap items-center justify-center gap-2 text-sm font-medium mb-4">
-                        <span>{review.type === 'article' ? 'Articolo' : 'Recensione'}</span>
+                        <span>{review.type === 'article' ? 'Articolo' : review.type === 'post' ? 'Post' : 'Recensione'}</span>
                         {review.date && (
                             <>
                                 <span className="w-1 h-1 bg-current rounded-full" />
@@ -113,11 +114,12 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
                     </h1>
 
                     <div className="gallery-muted flex flex-col items-center gap-2 mx-auto max-w-xl">
-                        {review.author && (
+                        {reviewAuthor(review) && (
                             <p className="font-medium text-lg italic font-serif">
-                                di {review.author}
+                                di {reviewAuthor(review)}
                             </p>
                         )}
+                        {reviewDisclosure(review.slug) && <p className="text-sm">{reviewDisclosure(review.slug)}</p>}
                         {review.source && (
                             <p className="text-sm opacity-80 uppercase tracking-wider">
                                 {review.source}

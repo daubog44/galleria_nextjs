@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
+    "@netlify/blobs": "11.1.9",
     "adm-zip": "^0.6.1",
     "bcryptjs": "^3.0.3",
     "dotenv": "^17.2.3",

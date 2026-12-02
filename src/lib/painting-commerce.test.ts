@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { artworkInquiryEmail, artworkInquiryMessage, artworkInquiryWhatsApp, artworkMeasurements, artworkStatus, formatArtworkMeasurements, studioVisitMessage } from './painting-commerce';
+import { publicPrice, artworkListMessage, artworkInquiryEmail, artworkInquiryMessage, artworkInquiryWhatsApp, artworkMeasurements, artworkStatus, formatArtworkMeasurements, studioVisitMessage } from './painting-commerce';
 import { paintingInquiryPath } from './public-paths';
 
 it('preserves sold records and requires an explicit positive availability status', () => {
@@ -34,4 +34,23 @@ it('prefills the request with the selected artwork on supported contact links', 
     expect(new URL(artworkInquiryWhatsApp('https://wa.me/123?text=old', message)!).searchParams.get('text')).toBe(message);
     expect(paintingInquiryPath({ id: 21, slug: 'blu & oro' })).toBe('/contatti?opera=blu%20%26%20oro');
     expect(paintingInquiryPath({ id: 21 })).toBe('/contatti?opera=21');
+});
+
+it('lists every shortlisted artwork in one message', () => {
+    const message = artworkListMessage([
+        { title: 'Ovali sospesi', url: 'https://example.test/opera/ovali' },
+        { title: 'Contenitori', url: 'https://example.test/opera/contenitori' },
+    ], ['spedizione']);
+    expect(message).toContain('• «Ovali sospesi»\nhttps://example.test/opera/ovali');
+    expect(message).toContain('• «Contenitori»');
+    expect(message).toContain('Vorrei sapere anche come avviene la spedizione.');
+});
+
+it('shows a price only when the artwork is set to show one', () => {
+    expect(publicPrice({ price: 900, priceMode: null }).label).toBe('Prezzo su richiesta');
+    expect(publicPrice({ price: 900, priceMode: 'reserved' }).amount).toBeNull();
+    expect(publicPrice({ price: 900, priceMode: 'agree' }).label).toBe('Prezzo da concordare con l’artista');
+    expect(publicPrice({ price: 350, priceMode: 'from' }).label.replace(/\s/g, ' ')).toBe('Da 350 €');
+    expect(publicPrice({ price: 1200, priceMode: 'fixed' }).amount).toBe(1200);
+    expect(publicPrice({ price: null, priceMode: 'fixed' }).label).toBe('Prezzo su richiesta');
 });

@@ -8,6 +8,7 @@ import { generatePaintingMetadata } from '@/app/admin/actions/seo-ai';
 import { SeoFields, type SeoValues } from '@/components/admin/SeoFields';
 import ArtworkDetailsFields from '@/components/admin/ArtworkDetailsFields';
 import { useRouter } from 'next/navigation';
+import PriceModeField from '@/components/admin/PriceModeField';
 
 export default function NewPaintingPage() {
     const router = useRouter();
@@ -75,7 +76,7 @@ export default function NewPaintingPage() {
         <div className="max-w-3xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
             <div className="bg-white dark:bg-neutral-900 shadow-xl rounded-2xl overflow-hidden border border-gray-100 dark:border-neutral-800">
                 <div className="px-6 py-8 sm:p-10">
-                    <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-8 text-center">Aggiungi Nuovo Quadro</h1>
+                    <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-8 text-center">Aggiungi quadro</h1>
                     <form onSubmit={onSubmit} className="space-y-8">
                         <div className="space-y-6">
                             <div>
@@ -108,10 +109,12 @@ export default function NewPaintingPage() {
                                 />
                             </div>
 
+                            <PriceModeField value={null} />
+
                             <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-3">
                                 <div>
                                     <label htmlFor="price" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                                        Prezzo interno (€)
+                                        Prezzo (€)
                                     </label>
                                     <input
                                         type="number"

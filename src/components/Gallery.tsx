@@ -7,12 +7,19 @@ import { ArrowDown } from 'lucide-react';
 import GalleryWall from './GalleryWall';
 import { galleryImageQuality, galleryImageSizes, type GalleryPage, type GalleryPainting } from '@/lib/gallery-page';
 import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
+import type { ColourOption } from './ColourChips';
+import type { FormatOption } from '@/lib/artwork-formats';
 
 interface GalleryProps {
     initialPaintings: GalleryPainting[];
     initialHasMore: boolean;
     total: number | null;
+    colours?: ColourOption[];
+    formats?: FormatOption[];
 }
+
+type FilterKind = 'colore' | 'formato';
+type Filter = { kind: FilterKind; value: string };
 
 function warmGalleryImages(paintings: GalleryPainting[]) {
     const count = window.matchMedia('(min-width: 64rem)').matches ? 3 : 2;
@@ -32,7 +39,55 @@ function nextPaint() {
     });
 }
 
-export default function Gallery({ initialPaintings, initialHasMore, total }: GalleryProps) {
+export default function Gallery({ initialPaintings, initialHasMore, total, colours = [], formats = [] }: GalleryProps) {
+    // Colour and format filters: one at a time, applied in place, so the chips and the page stay where they are.
+    const [filter, setFilter] = useState<Filter | null>(null);
+    const colour = filter?.kind === 'colore' ? filter.value : null;
+    const format = filter?.kind === 'formato' ? filter.value : null;
+    const [filtered, setFiltered] = useState<GalleryPainting[] | null>(null);
+    const [filtering, setFiltering] = useState(false);
+    const filterRequest = useRef(0);
+
+    const filterAbort = useRef<AbortController | null>(null);
+    const [filterError, setFilterError] = useState<Filter | null>(null);
+
+    const applyFilter = useCallback(async (next: Filter | null) => {
+        // Every call supersedes the previous one: abort it and always settle the loading state.
+        filterAbort.current?.abort();
+        const controller = new AbortController();
+        filterAbort.current = controller;
+        const request = ++filterRequest.current;
+        setFilter(next);
+        setFilterError(null);
+        const url = new URL(window.location.href);
+        url.searchParams.delete('colore');
+        url.searchParams.delete('formato');
+        if (next) url.searchParams.set(next.kind, next.value);
+        window.history.replaceState(window.history.state, '', url);
+        if (!next) {
+            setFiltering(false);
+            setFiltered(null);
+            return;
+        }
+        setFiltering(true);
+        const timeout = setTimeout(() => controller.abort(), 10_000);
+        const page = await fetch(`/api/opere/${next.kind}/${next.value}`, { signal: controller.signal })
+            .then(response => response.ok ? response.json() as Promise<GalleryPage> : null)
+            .catch(() => null)
+            .finally(() => clearTimeout(timeout));
+        if (request !== filterRequest.current) return;
+        setFiltering(false);
+        if (page) setFiltered(page.data);
+        else setFilterError(next);
+    }, []);
+
+    useEffect(() => {
+        const search = new URLSearchParams(window.location.search);
+        const initialColour = search.get('colore'), initialFormat = search.get('formato');
+        if (initialColour && colours.some(option => option.family === initialColour)) void applyFilter({ kind: 'colore', value: initialColour });
+        else if (initialFormat && formats.some(option => option.format === initialFormat)) void applyFilter({ kind: 'formato', value: initialFormat });
+    }, [applyFilter, colours, formats]);
+
     const [paintings, setPaintings] = useState<GalleryPainting[]>(initialPaintings);
     const [page, setPage] = useState(1);
     const [hasMore, setHasMore] = useState(initialHasMore);
@@ -133,26 +188,84 @@ export default function Gallery({ initialPaintings, initialHasMore, total }: Gal
 
     return (
         <>
-            <GalleryWall paintings={paintings} eager ref={wall} />
-
-            <div className="gallery-continuation">
-                <div className="gallery-browse-progress">
-                    <p><strong>{visible}</strong>{displayTotal === null ? ' opere mostrate' : ` di ${displayTotal} opere`}</p>
-                    {displayTotal !== null && <progress aria-hidden="true" value={visible} max={displayTotal} />}
+            {colours.length > 0 && (
+                <div className="colour-chips" role="group" aria-label="Filtra per colore">
+                    <span className="colour-chips-label">Cerca per colore</span>
+                    <ul role="list">
+                        <li>
+                            <button type="button" aria-pressed={!filter} onClick={() => void applyFilter(null)}>Tutti</button>
+                        </li>
+                        {colours.map(option => (
+                            <li key={option.family}>
+                                <button type="button" aria-pressed={colour === option.family} aria-busy={(filtering && colour === option.family) || undefined}
+                                    onClick={() => void applyFilter(colour === option.family ? null : { kind: 'colore', value: option.family })}
+                                    style={{ '--chip': option.swatch } as React.CSSProperties} data-umami-event="filtro-colore" data-umami-event-colore={option.family}>
+                                    <span aria-hidden="true" />{option.name}<small>{option.count}</small>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
-                {hasMore && (
-                    <div className="gallery-browse-action">
-                        <Link ref={loadMore} className="gallery-primary-link" href={`/opere/${page + 1}`} prefetch={false}
-                            aria-controls="gallery-works" onClick={loadMorePaintings} aria-disabled={isLoading || undefined}>
-                            <span>{isLoading ? 'Caricamento…' : loadError ? 'Riprova' : moreLabel}</span>
-                            <ArrowDown aria-hidden="true" size={18} />
-                        </Link>
-                    </div>
-                )}
-                <p className={loadError ? 'gallery-browse-error' : 'sr-only'} role="status">
-                    {loadError ? 'Impossibile caricare altre opere.' : announcement}
+            )}
+            {formats.length > 0 && (
+                <div className="colour-chips format-chips" role="group" aria-label="Filtra per formato">
+                    <span className="colour-chips-label">Formato</span>
+                    <ul role="list">
+                        {formats.map(option => (
+                            <li key={option.format}>
+                                <button type="button" aria-pressed={format === option.format} aria-busy={(filtering && format === option.format) || undefined}
+                                    onClick={() => void applyFilter(format === option.format ? null : { kind: 'formato', value: option.format })}
+                                    style={{ '--shape': option.ratio } as React.CSSProperties} data-umami-event="filtro-formato" data-umami-event-formato={option.format}>
+                                    <span aria-hidden="true" />{option.name}<small>{option.count}</small>
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+
+            {filterError && (
+                <p className="gallery-browse-error colour-filter-error" role="alert">
+                    Non riesco a caricare queste opere.{' '}
+                    <button type="button" className="gallery-text-link" onClick={() => void applyFilter(filterError)}>Riprova</button>
                 </p>
+            )}
+            <div className="gallery-results" data-busy={filtering || undefined}>
+                {filtered
+                    ? <GalleryWall key={`${filter?.kind}-${filter?.value}`} paintings={filtered} />
+                    : <GalleryWall paintings={paintings} eager ref={wall} />}
             </div>
+
+            {filtered ? (
+                <div className="gallery-continuation">
+                    <p className="gallery-browse-progress"><span><strong>{filtered.length}</strong> {colour
+                        ? `opere con toni ${colours.find(option => option.family === colour)?.name.toLowerCase()}`
+                        : `opere in formato ${formats.find(option => option.format === format)?.name.toLowerCase()}`}</span></p>
+                    <div className="gallery-browse-action">
+                        <button type="button" className="gallery-primary-link" onClick={() => void applyFilter(null)}>Mostra tutte le opere</button>
+                    </div>
+                </div>
+            ) : (
+                <div className="gallery-continuation">
+                    <div className="gallery-browse-progress">
+                        <p><strong>{visible}</strong>{displayTotal === null ? ' opere mostrate' : ` di ${displayTotal} opere`}</p>
+                        {displayTotal !== null && <progress aria-hidden="true" value={visible} max={displayTotal} />}
+                    </div>
+                    {hasMore && (
+                        <div className="gallery-browse-action">
+                            <Link ref={loadMore} className="gallery-primary-link" href={`/opere/${page + 1}`} prefetch={false}
+                                aria-controls="gallery-works" onClick={loadMorePaintings} aria-disabled={isLoading || undefined}>
+                                <span>{isLoading ? 'Caricamento…' : loadError ? 'Riprova' : moreLabel}</span>
+                                <ArrowDown aria-hidden="true" size={18} />
+                            </Link>
+                        </div>
+                    )}
+                    <p className={loadError ? 'gallery-browse-error' : 'sr-only'} role="status">
+                        {loadError ? 'Impossibile caricare altre opere.' : announcement}
+                    </p>
+                </div>
+            )}
+            <p className="sr-only" role="status">{filtered ? `${filtered.length} opere mostrate.` : ''}</p>
         </>
     );
 }

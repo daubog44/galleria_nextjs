@@ -103,3 +103,42 @@ On the first deployment, Ansible will provision the server.
 After deployment, wait a few minutes for Traefik to obtain SSL certificates.
 
 Access your site at `https://tuo-sito.com`.
+
+## Prezzo sul sito (migrazione 0004)
+
+Prima di pubblicare la versione con le opzioni di prezzo, applica una volta la migrazione al database di produzione con la connessione diretta:
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0004_price_mode.sql
+```
+
+Senza la colonna `price_mode` la build non riesce e la produzione resta sulla versione precedente.
+
+## Backup
+
+Ci sono tre livelli di protezione.
+
+1. **Backup settimanale automatico.** Il workflow `.github/workflows/backup.yml` esegue `pg_dump` del database ogni lunedì alle 03:00 UTC, oppure a mano da *Actions → Backup Galleria Gianmi → Run workflow*. Il file contiene dati, immagini e l'hash della password admin, quindi viene cifrato con GPG prima di essere salvato come artifact per 90 giorni. Nel repository servono due segreti (*Settings → Secrets and variables → Actions*):
+   - `BACKUP_DATABASE_URL`: la connessione diretta (non pooled) al database di produzione, meglio con un utente in sola lettura;
+   - `BACKUP_PASSPHRASE`: una frase lunga, da conservare anche fuori da GitHub (senza questa i backup non si possono aprire).
+2. **Ripristino su una nuova istanza.** Scarica l'artifact, crea il database di destinazione (per esempio un nuovo progetto o branch Neon) e lancia:
+
+   ```bash
+   BACKUP_PASSPHRASE='…' TARGET_DATABASE_URL='postgres://…' bash scripts/restore-backup.sh galleria-AAAA-MM-GG.dump.gpg
+   ```
+
+   Poi imposta `DATABASE_URL` del nuovo ambiente su quel database.
+3. **Copia dal pannello.** *Impostazioni → Esporta contenuti* scarica uno ZIP con opere, testi, rassegna stampa, impostazioni e immagini; *Importa* lo carica in un'altra istanza della galleria. Gli account admin non sono inclusi.
+
+Neon conserva inoltre la cronologia del database per il periodo previsto dal piano, utile per tornare indietro di poche ore o giorni dalla console.
+
+## Traffico verso Neon e cache delle immagini
+
+Le foto restano nella tabella `sitedata_files`, che è la fonte originale e finisce nei backup. Per non consumare il traffico mensile di Neon, ogni file, l'intestazione delle immagini e la palette dei colori vengono letti dal database una sola volta e poi conservati nello store Netlify Blobs `galleria-cache`, condiviso da produzione e anteprime e mantenuto tra un deploy e l'altro. Quando un file viene sostituito o cancellato dal pannello, le voci collegate nello store vengono rimosse. Le foto delle opere hanno inoltre `Netlify-CDN-Cache-Control: durable`.
+
+In locale lo store non è disponibile e tutto viene letto dal database di sviluppo.
+
+Per tenere basso il traffico:
+
+- preferisci i deploy dal push su `main` (build su Netlify, con accesso a Blobs) alle bozze costruite in locale con `scripts/deploy-serverless.sh`, che leggono dal database di produzione;
+- evita test automatici che scaricano ripetutamente tutte le immagini del sito.

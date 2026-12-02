@@ -2,6 +2,7 @@
 
 import { stageAdminFile } from '@/lib/admin-upload-client';
 import { updatePainting } from '../actions';
+import { paintingDisplayTitle, paintingSearchTitle } from '@/lib/painting-title';
 import { generatePaintingMetadata } from '@/app/admin/actions/seo-ai';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -10,12 +11,14 @@ import { toast } from 'sonner';
 
 import { SeoFields, type SeoValues } from '@/components/admin/SeoFields';
 import ArtworkDetailsFields from '@/components/admin/ArtworkDetailsFields';
+import PriceModeField from '@/components/admin/PriceModeField';
 
 interface Painting {
     id: number;
     title: string | null;
     description: string | null;
     price: number | null;
+    priceMode: string | null;
     width: number | null;
     height: number | null;
     imageUrl: string;
@@ -102,7 +105,7 @@ export default function EditForm({ painting }: { painting: Painting }) {
             <div className="space-y-6">
                 <div>
                     <label htmlFor="title" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                        Title
+                        Titolo
                     </label>
                     <input
                         type="text"
@@ -110,6 +113,7 @@ export default function EditForm({ painting }: { painting: Painting }) {
                         id="title"
                         value={title}
                         onChange={event => setTitle(event.target.value)}
+                        placeholder={`Sul sito: «${paintingDisplayTitle(painting)}»`}
                         className="block w-full rounded-lg border-gray-300 dark:border-neutral-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:bg-neutral-800 dark:text-white py-3 px-4 transition-colors"
                     />
                 </div>
@@ -129,10 +133,12 @@ export default function EditForm({ painting }: { painting: Painting }) {
                     />
                 </div>
 
+                <PriceModeField value={painting.priceMode} />
+
                 <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-3">
                     <div>
                         <label htmlFor="price" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Prezzo interno (€)
+                            Prezzo (€)
                         </label>
                         <input
                             type="number"
@@ -230,7 +236,7 @@ export default function EditForm({ painting }: { painting: Painting }) {
                     <div className="relative h-64 w-full sm:w-1/2 rounded-lg overflow-hidden border border-gray-200 dark:border-neutral-700 bg-gray-50 dark:bg-neutral-800">
                         <Image
                             src={preview}
-                            alt={painting.title || 'Painting'}
+                            alt={paintingDisplayTitle(painting)}
                             fill
                             className="object-contain"
                         />
@@ -261,6 +267,7 @@ export default function EditForm({ painting }: { painting: Painting }) {
                 <SeoFields
                     value={seo}
                     onChange={setSeo}
+                    titlePlaceholder={`Se vuoto: «${paintingSearchTitle(painting)}»`}
                     showAltText
                     hideH1
                     hideSubtitle

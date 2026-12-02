@@ -1,4 +1,4 @@
-import { pgTable, serial, text, real, boolean, timestamp, customType, integer, primaryKey, uuid, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, serial, text, real, boolean, timestamp, customType, integer, primaryKey, uuid, uniqueIndex, jsonb } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => 'bytea' });
@@ -20,6 +20,7 @@ export const paintings = pgTable('paintings', {
     title: text('title'),
     description: text('description'),
     price: real('price'),
+    priceMode: text('price_mode'),
     width: real('width'),
     height: real('height'),
     sold: boolean('sold').default(false),
@@ -85,6 +86,7 @@ export const settings = pgTable('settings', {
     whatsapp: text('whatsapp'),
     instagram: text('instagram'),
     facebook: text('facebook'),
+    appearance: jsonb('appearance'),
 });
 
 export const externalLinks = pgTable('external_links', {

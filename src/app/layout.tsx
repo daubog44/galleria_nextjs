@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Montserrat, Fraunces } from "next/font/google";
+import { Bricolage_Grotesque } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import { getSiteUrl } from "@/lib/utils";
@@ -11,19 +11,16 @@ import LazyInstallPrompt from '@/components/LazyInstallPrompt';
 import { artistIdentity, SITE_NAME } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { getSettings } from '@/app/actions';
+import { getAppearance } from '@/lib/appearance-server';
+import { accentChoices } from '@/lib/appearance';
+import { getStudioContact } from '@/lib/studio-contact';
 
-const montserrat = Montserrat({
+// One family for the whole site: a grotesque with slightly irregular, hand-made details,
+// closer to an artist's poster than to the usual serif-on-cream gallery look.
+const bricolage = Bricolage_Grotesque({
     subsets: ["latin"],
-    variable: "--font-montserrat",
-});
-
-// Soft, volumetric display serif: echoes the rounded cylinders in Gianmi's paintings.
-const fraunces = Fraunces({
-    subsets: ["latin"],
-    axes: ["SOFT"],
-    variable: "--font-display",
-    // Headings can swap in after the first painting, which is the largest element on most pages.
-    preload: false,
+    axes: ["opsz"],
+    variable: "--font-bricolage",
 });
 
 export const metadata: Metadata = {
@@ -43,14 +40,19 @@ export default async function RootLayout({
     children: React.ReactNode;
     modal: React.ReactNode;
 }>) {
-    const setting = await getSettings();
+    const [setting, contact, appearance] = await Promise.all([getSettings(), getStudioContact(), getAppearance()]);
+    const accent = accentChoices[appearance.accent];
 
     return (
         <html lang="it" suppressHydrationWarning>
-            <body className={`${montserrat.variable} ${fraunces.variable} font-sans antialiased flex flex-col min-h-screen`}>
+            <body className={`${bricolage.variable} font-sans antialiased flex flex-col min-h-screen`}
+                data-columns={appearance.columns} data-frames={appearance.frames}
+                data-swatches={appearance.swatches ? 'on' : 'off'} data-motion={appearance.motion}>
+                {/* Accent chosen in "Aspetto del sito", for the light and the dark theme. */}
+                <style>{`:root{--gallery-accent:${accent.light}}:root.dark{--gallery-accent:${accent.dark}}`}</style>
                 <JsonLd data={{ '@context': 'https://schema.org', ...artistIdentity(setting.email) }} />
-                <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-                    <Navbar siteTitle={setting.navbarTitle || undefined} />
+                <ThemeProvider attribute="class" defaultTheme={appearance.theme} enableSystem disableTransitionOnChange>
+                    <Navbar siteTitle={setting.navbarTitle || undefined} contact={{ whatsapp: contact.whatsapp, email: contact.email ?? undefined }} />
                     <main className="flex-grow">
                         {children}
                         {modal}

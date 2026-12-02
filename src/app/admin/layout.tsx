@@ -16,7 +16,7 @@ export default function AdminLayout({
     children: React.ReactNode;
 }) {
     return (
-        <div className="min-h-screen bg-gray-100 dark:bg-neutral-900 flex flex-col md:flex-row">
+        <div className="admin-shell min-h-screen bg-gray-100 dark:bg-neutral-900 flex flex-col md:flex-row">
             <Toaster richColors position="top-center" />
             <AdminSidebar />
 

@@ -10,6 +10,31 @@ export const artworkStatusLabels = {
 
 export type ArtworkStatus = keyof typeof artworkStatusLabels;
 
+// How the price is shown on the public site; the internal price is never shown for the first two.
+export const priceModeLabels = {
+    reserved: 'Prezzo su richiesta',
+    agree: 'Prezzo da concordare',
+    from: 'A partire da…',
+    fixed: 'Prezzo indicato',
+} as const;
+
+export type PriceMode = keyof typeof priceModeLabels;
+
+const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+
+export function priceMode(value?: string | null): PriceMode {
+    return value === 'agree' || value === 'from' || value === 'fixed' ? value : 'reserved';
+}
+
+export function publicPrice(painting: { price?: number | null; priceMode?: string | null }) {
+    const mode = priceMode(painting.priceMode);
+    const price = painting.price && painting.price > 0 ? painting.price : null;
+    if (mode === 'from' && price) return { mode, label: `Da ${euro.format(price)}`, amount: price };
+    if (mode === 'fixed' && price) return { mode, label: euro.format(price), amount: price };
+    if (mode === 'agree') return { mode, label: 'Prezzo da concordare con l’artista', amount: null };
+    return { mode: 'reserved' as const, label: 'Prezzo su richiesta', amount: null };
+}
+
 export function artworkStatus(painting: { sold?: boolean | null; acquisitionStatus?: string | null }): ArtworkStatus {
     if (painting.sold) return 'sold';
     const status = painting.acquisitionStatus;
@@ -79,4 +104,10 @@ export function artworkInquiryWhatsApp(href: string, message: string) {
     if (url.protocol !== 'https:' || !['wa.me', 'api.whatsapp.com'].includes(url.hostname)) return null;
     url.searchParams.set('text', message);
     return url.href;
+}
+
+export function artworkListMessage(works: { title: string; url: string }[], questions: InquiryQuestion[] = []) {
+    const list = works.map(work => `• «${work.title}»\n${work.url}`).join('\n');
+    const extra = questions.length ? ` Vorrei sapere anche ${italianList(questions.map(key => inquiryQuestions[key]))}.` : '';
+    return `Buongiorno Gianmi, sono interessato a queste opere:\n\n${list}\n\nVorrei avere maggiori dettagli su disponibilità, prezzo ed eventuale visione in studio.${extra}`;
 }

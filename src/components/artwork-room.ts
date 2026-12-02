@@ -125,7 +125,9 @@ export async function createArtworkRoom(
         camera.aspect = stageWidth / stageHeight;
         camera.zoom = zoom;
         camera.updateProjectionMatrix();
-        const fieldHeight = Math.max(2.67, artwork.position.y + height * .60 + .25, Math.max(3.13, width + .72) / camera.aspect);
+        // Portrait phones frame the painting and the nearby wall instead of the whole piece of furniture.
+        const fieldWidth = camera.aspect < 1.2 ? Math.max(1.9, width + .7) : Math.max(3.13, width + .72);
+        const fieldHeight = Math.max(camera.aspect < 1.2 ? 2.1 : 2.67, artwork.position.y + height * .60 + .25, fieldWidth / camera.aspect);
         const distance = fieldHeight / (2 * Math.tan(camera.fov * Math.PI / 360));
         const yaw = angle * Math.PI / 180;
         const lookY = 1.11 + (artwork.position.y - 1.11) * Math.min(1, (zoom - 1) * 1.1);

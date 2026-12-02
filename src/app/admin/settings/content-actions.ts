@@ -1,7 +1,7 @@
 'use server';
 
 import { db } from '@/db';
-import { paintings, biography, reviews, externalLinks, seoMetadata, settings, siteFiles, transferChunks } from '@/db/schema';
+import { paintings, biography, reviews, externalLinks, seoMetadata, settings, siteFiles, transferChunks, pressEntries } from '@/db/schema';
 import { sql, eq } from 'drizzle-orm';
 import AdmZip from 'adm-zip';
 import { randomUUID } from 'node:crypto';
@@ -28,6 +28,7 @@ export async function exportContent() {
         const allLinks = await db.select().from(externalLinks);
         const allSeo = await db.select().from(seoMetadata);
         const allSettings = await db.select().from(settings);
+        const allPress = await db.select().from(pressEntries);
 
         // Construct Content JSON
         const content = {
@@ -37,7 +38,8 @@ export async function exportContent() {
             externalLinks: allLinks,
             seoMetadata: allSeo,
             settings: allSettings,
-            version: 1,
+            pressEntries: allPress,
+            version: 2,
             exportedAt: new Date().toISOString(),
         };
 
@@ -109,7 +111,8 @@ export async function importContent(formData: FormData) {
 
         // 3. Restore Database (Transaction)
         await db.transaction(async (tx) => {
-            // Delete all existing data
+            // Delete all existing data (press entries first: they can point to a painting)
+            await tx.delete(pressEntries);
             await tx.delete(paintings);
             await tx.delete(biography);
             await tx.delete(reviews);
@@ -131,6 +134,13 @@ export async function importContent(formData: FormData) {
             if (data.settings?.length > 0) await tx.insert(settings).values(data.settings);
             if (data.externalLinks?.length > 0) await tx.insert(externalLinks).values(data.externalLinks);
             if (data.seoMetadata?.length > 0) await tx.insert(seoMetadata).values(data.seoMetadata);
+            if (data.pressEntries?.length > 0) {
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                await tx.insert(pressEntries).values(data.pressEntries.map((entry: any) => ({
+                    ...entry,
+                    createdAt: entry.createdAt ? new Date(entry.createdAt) : undefined,
+                })));
+            }
 
             // Reset Sequences
             await tx.execute(sql`SELECT setval(pg_get_serial_sequence('paintings', 'id'), coalesce(max(id), 1), true) FROM paintings`);

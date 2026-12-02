@@ -1,10 +1,14 @@
 'use client';
 
-import { Box, Image as ImageIcon, Minus, Plus } from 'lucide-react';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { Box, ChevronLeft, ChevronRight, Frame, Image as ImageIcon, Minus, Plus } from 'lucide-react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { defaultInterior, interiorAngle, interiorRooms, type Dimensions, type InteriorSettings } from '@/lib/interior-settings';
 import { formatArtworkMeasurements } from '@/lib/painting-commerce';
 import InteriorControls from './InteriorControls';
+import WallTry from './WallTry';
+import { warmRoom, warmRoomWhenIdle } from '@/lib/warm-room';
 import type { createArtworkRoom } from './artwork-room';
 
 type ArtworkRoom = Awaited<ReturnType<typeof createArtworkRoom>>;
@@ -32,10 +36,11 @@ function ZoomControls({ value, onChange, disabled = false }: {
     );
 }
 
-function PhotoPreview({ children }: { children: ReactNode }) {
+function PhotoPreview({ children, onSwipe }: { children: ReactNode; onSwipe?: (direction: 'prev' | 'next') => void }) {
     const [zoom, setZoom] = useState(1);
     const viewport = useRef<HTMLDivElement>(null);
     const centre = useRef({ x: .5, y: .5 });
+    const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
 
     useLayoutEffect(() => {
         const element = viewport.current;
@@ -57,7 +62,17 @@ function PhotoPreview({ children }: { children: ReactNode }) {
 
     return (
         <div className="artwork-room-preview">
-            <div className="artwork-photo-viewport" ref={viewport} tabIndex={zoom > 1 ? 0 : undefined}
+            <div className="artwork-photo-viewport" ref={viewport} tabIndex={zoom > 1 ? 0 : undefined} data-zoomed={zoom > 1 || undefined}
+                onPointerDown={event => { if (zoom === 1 && event.pointerType !== 'mouse') swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY }; }}
+                onPointerUp={event => {
+                    const start = swipe.current;
+                    swipe.current = null;
+                    if (!start || start.id !== event.pointerId || zoom !== 1) return;
+                    const dx = event.clientX - start.x, dy = event.clientY - start.y;
+                    // A clear horizontal swipe moves to the neighbouring artwork.
+                    if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * .6) onSwipe?.(dx < 0 ? 'next' : 'prev');
+                }}
+                onPointerCancel={() => { swipe.current = null; }}
                 aria-label={zoom > 1 ? 'Foto ingrandita. Scorri per esplorare i dettagli.' : undefined}>
                 <div className="artwork-photo-media" style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
                     {children}
@@ -81,9 +96,11 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
     const roomRef = useRef<ArtworkRoom | null>(null);
     const drag = useRef<{ id: number; x: number; angle: number } | null>(null);
     const [status, setStatus] = useState<'loading' | 'fallback' | ArtworkRoom['backend']>('loading');
-    const [zoom, setZoom] = useState(1);
+    // Phones start closer to the painting; the room is still one tap away with the zoom controls.
+    const [zoom, setZoom] = useState(() => matchMedia('(max-width: 47.99rem)').matches ? 1.5 : 1);
     const [angle, setAngle] = useState<number>(interiorAngle.initial);
     const [initialSettings] = useState(settings);
+    const initialZoom = useRef(zoom);
     const hint = useId();
 
     useEffect(() => {
@@ -111,6 +128,7 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
                 return;
             }
             roomRef.current = room;
+            room.setZoom(initialZoom.current);
             setStatus(room.backend);
         }).catch(showFallback);
 
@@ -155,7 +173,16 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
                 }} />
             </div>}
             <div className="artwork-room-viewport" data-ready={ready} data-renderer={ready ? status : undefined}>
-                {loading && <p className="artwork-room-loading" role="status">Caricamento della vista 3D…</p>}
+                {/* While the room compiles: the wall colour of the scene and an ink cylinder drawing itself, then the scene fades in. */}
+                {loading && (
+                    <div className="room-loading" role="status">
+                        <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+                            <path className="room-loading-body" d="M30 34 L30 88 A30 11 0 0 0 90 88 L90 34" pathLength={1} />
+                            <ellipse className="room-loading-cap" cx="60" cy="34" rx="30" ry="11" pathLength={1} />
+                        </svg>
+                        <span>Preparo la stanza 3D…</span>
+                    </div>
+                )}
                 {status === 'fallback' && <p className="artwork-room-loading" role="status">Vista 3D non disponibile. Seleziona Foto per vedere l’opera.</p>}
                 <canvas
                     ref={canvasRef}
@@ -176,32 +203,88 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
     );
 }
 
-export default function ArtworkStage({ textureUrl, dimensions, title, paintingId, children }: {
+type Neighbour = { href: string; title: string } | null;
+
+export default function ArtworkStage({ textureUrl, dimensions, title, paintingId, ratio, navigation, children }: {
     textureUrl: string;
     dimensions: Dimensions | null;
     title: string;
     paintingId: number;
+    ratio?: number;
+    navigation?: { prev: Neighbour; next: Neighbour; position: number; total: number; replace: boolean };
     children: ReactNode;
 }) {
-    const [view, setView] = useState<'photo' | '3d'>('photo');
+    const router = useRouter();
+    const [view, setView] = useState<'photo' | '3d' | 'wall'>('photo');
     const [settings, setSettings] = useState(defaultInterior);
     const viewport = useId();
+    const stageRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => warmRoomWhenIdle(), []);
+
+    const go = useCallback((direction: 'prev' | 'next') => {
+        const target = navigation?.[direction];
+        if (!target) return;
+        if (navigation.replace) router.replace(target.href, { scroll: false });
+        else router.push(target.href);
+    }, [navigation, router]);
+
+    // ← and → move between artworks, unless the visitor is typing or another dialog is on top.
+    useEffect(() => {
+        if (!navigation) return;
+        function onKey(event: KeyboardEvent) {
+            if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            const target = event.target as HTMLElement | null;
+            if (target?.closest('input, textarea, select, [contenteditable="true"], .artwork-photo-viewport[data-zoomed]')) return;
+            const openDialog = document.querySelector('dialog[open]');
+            if (navigation?.replace ? !openDialog?.contains(stageRef.current) : openDialog) return;
+            event.preventDefault();
+            go(event.key === 'ArrowLeft' ? 'prev' : 'next');
+        }
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [navigation, go]);
 
     return (
-        <div className="artwork-stage-shell" data-interior={view === '3d'}>
-            <div className="artwork-stage">
+        <div className="artwork-stage-shell" data-interior={view !== 'photo'}
+            style={ratio ? { '--artwork-ratio': ratio.toFixed(3) } as React.CSSProperties : undefined}>
+            <div className="artwork-stage" ref={stageRef}>
                 <div className="artwork-view-switch" role="group" aria-label="Visualizzazione dell’opera">
                     <button type="button" aria-pressed={view === 'photo'} aria-controls={viewport} onClick={() => setView('photo')}>
                         <ImageIcon aria-hidden="true" size={17} /> Foto
                     </button>
                     <button type="button" aria-pressed={view === '3d'} aria-controls={viewport} onClick={() => setView('3d')}
+                        onPointerEnter={warmRoom} onPointerDown={warmRoom} onFocus={warmRoom}
                         data-umami-event="anteprima-3d" data-umami-event-opera={paintingId}>
                         <Box aria-hidden="true" size={17} /> Vista 3D
+                    </button>
+                    <button type="button" aria-pressed={view === 'wall'} aria-controls={viewport} onClick={() => setView('wall')}
+                        data-umami-event="parete-apri" data-umami-event-opera={paintingId}>
+                        <Frame aria-hidden="true" size={17} /> La tua parete
                     </button>
                 </div>
                 <div className="artwork-visual" id={viewport}>
                     {view === '3d' ? <RoomPreview textureUrl={textureUrl} dimensions={dimensions} title={title} settings={settings} onSettingsChange={setSettings} />
-                        : <PhotoPreview>{children}</PhotoPreview>}
+                        : view === 'wall' ? <WallTry paintingSrc={textureUrl} title={title} paintingId={paintingId} />
+                        : <PhotoPreview onSwipe={go}>{children}</PhotoPreview>}
+                    {view === 'photo' && navigation && (
+                        <nav className="artwork-pager" aria-label="Opere vicine">
+                            {navigation.prev && (
+                                <Link href={navigation.prev.href} replace={navigation.replace} scroll={!navigation.replace} className="artwork-pager-link artwork-pager-link--prev"
+                                    aria-label={`Opera precedente: ${navigation.prev.title}`} title={navigation.prev.title}>
+                                    <ChevronLeft aria-hidden="true" size={22} />
+                                </Link>
+                            )}
+                            {navigation.next && (
+                                <Link href={navigation.next.href} replace={navigation.replace} scroll={!navigation.replace} className="artwork-pager-link artwork-pager-link--next"
+                                    aria-label={`Opera successiva: ${navigation.next.title}`} title={navigation.next.title}>
+                                    <ChevronRight aria-hidden="true" size={22} />
+                                </Link>
+                            )}
+                            <span className="artwork-pager-count">{navigation.position} di {navigation.total}</span>
+                        </nav>
+                    )}
                 </div>
             </div>
         </div>

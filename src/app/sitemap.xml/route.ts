@@ -2,6 +2,7 @@ import { db } from '@/db';
 import { paintings, reviews } from '@/db/schema';
 import { GALLERY_PAGE_SIZE, paintingPath, reviewPath } from '@/lib/public-paths';
 import { absoluteUrl, publicImageUrl } from '@/lib/seo';
+import { colourFamilies, colourPath, getColourFamilyCounts, MIN_FAMILY_WORKS, type ColourFamily } from '@/lib/colour-families';
 
 export const revalidate = 3600;
 
@@ -10,15 +11,18 @@ function escapeXml(value: string) {
 }
 
 export async function GET() {
-    const [allPaintings, allReviews] = await Promise.all([
+    const [allPaintings, allReviews, colourCounts] = await Promise.all([
         db.select({ id: paintings.id, slug: paintings.slug, image: paintings.imageUrl }).from(paintings),
         db.select({ slug: reviews.slug, image: reviews.imageUrl }).from(reviews),
+        getColourFamilyCounts().catch(() => null),
     ]);
+    const colourPages = colourCounts ? (Object.keys(colourFamilies) as ColourFamily[]).filter(family => colourCounts[family] >= MIN_FAMILY_WORKS) : [];
 
     const additionalPages = Math.max(0, Math.ceil(allPaintings.length / GALLERY_PAGE_SIZE) - 1);
     const entries = [
-        ...['/', '/biografia', '/stile', '/contatti', '/acquista-quadri', '/cookie-policy', '/opere'].map(path => ({ path, image: null })),
+        ...['/', '/biografia', '/stile', '/contatti', '/acquista-quadri', '/privacy', '/cookie-policy', '/opere'].map(path => ({ path, image: null })),
         ...Array.from({ length: additionalPages }, (_, index) => ({ path: `/opere/${index + 2}`, image: null })),
+        ...colourPages.map(family => ({ path: colourPath(family), image: null })),
         ...allPaintings.map(painting => ({ path: paintingPath(painting), image: painting.image })),
         ...allReviews.flatMap(review => review.slug ? [{ path: reviewPath(review.slug), image: review.image }] : []),
     ];

@@ -13,7 +13,8 @@ import { suggestArtworkMetadata } from '@/lib/gemini';
 import { artworkImagePart, readArtworkImage, storedArtworkKey } from '@/lib/painting-images';
 import { deleteSiteFile, readSiteFile, siteFileKey, writeSiteFile } from '@/lib/site-files';
 import { paintingPath } from '@/lib/public-paths';
-import { artworkStatusLabels } from '@/lib/painting-commerce';
+import { artworkStatusLabels, priceModeLabels } from '@/lib/painting-commerce';
+import { artworkMetaTitle, artworkName } from '@/lib/painting-title';
 
 function text(form: FormData, key: string) {
     const value = form.get(key);
@@ -37,6 +38,13 @@ function paintingId(form: FormData) {
     return id;
 }
 
+function priceModeValue(form: FormData) {
+    const mode = text(form, 'priceMode');
+    if (!mode) return undefined;
+    if (!Object.hasOwn(priceModeLabels, mode)) throw new Error('Scegli come mostrare il prezzo.');
+    return mode === 'reserved' ? null : mode;
+}
+
 function paintingFields(form: FormData) {
     const externalLink = text(form, 'externalLink');
     if (externalLink && !['https:', 'http:'].includes(new URL(externalLink).protocol)) {
@@ -56,6 +64,7 @@ function paintingFields(form: FormData) {
         title: text(form, 'title') || null,
         description: text(form, 'description') || null,
         price: decimal(form, 'price'),
+        priceMode: priceModeValue(form),
         width: decimal(form, 'width'),
         height: decimal(form, 'height'),
         sold: status ? status === 'sold' : form.get('sold') === 'on',
@@ -199,16 +208,6 @@ async function removeUnusedArtworkImage(imageUrl: string) {
     }
 }
 
-export async function deleteAllPaintings() {
-    await requireAdminSession();
-    const deleted = await db.delete(paintings).returning({ imageUrl: paintings.imageUrl });
-    for (const imageUrl of new Set(deleted.map(painting => painting.imageUrl))) {
-        await removeUnusedArtworkImage(imageUrl);
-    }
-    refreshArtwork();
-    return { success: true };
-}
-
 export async function deletePainting(formData: FormData) {
     await requireAdminSession();
     const id = paintingId(formData);
@@ -226,4 +225,100 @@ export async function toggleSold(formData: FormData) {
     const [updated] = await db.update(paintings).set({ sold })
         .where(eq(paintings.id, id)).returning({ id: paintings.id, slug: paintings.slug });
     if (updated) refreshArtwork(updated);
+}
+
+// Quick edits from the list and the catalogue table: only the fields sent are changed.
+export async function saveCatalogueDetails(formData: FormData): Promise<{ ok: boolean; message: string }> {
+    await requireAdminSession();
+    try {
+        const id = paintingId(formData);
+        const update: Partial<typeof paintings.$inferInsert> = {};
+        if (formData.has('acquisitionStatus')) {
+            const status = text(formData, 'acquisitionStatus');
+            if (!Object.hasOwn(artworkStatusLabels, status)) throw new Error('Seleziona uno stato valido.');
+            update.sold = status === 'sold';
+            if (status !== 'sold') update.acquisitionStatus = status === 'unconfirmed' ? null : status;
+        }
+        if (formData.has('price')) update.price = decimal(formData, 'price');
+        if (formData.has('priceMode')) update.priceMode = priceModeValue(formData) ?? null;
+        if (formData.has('width')) update.width = decimal(formData, 'width');
+        if (formData.has('height')) update.height = decimal(formData, 'height');
+        if (formData.has('year')) {
+            const yearText = text(formData, 'year');
+            const year = yearText ? Number(yearText) : null;
+            if (year !== null && (!/^\d{4}$/.test(yearText) || year < 1000 || year > new Date().getFullYear())) throw new Error('Inserisci un anno valido.');
+            update.year = year;
+        }
+        for (const key of ['medium', 'support'] as const) {
+            if (!formData.has(key)) continue;
+            const value = text(formData, key);
+            if (value.length > 90) throw new Error('Tecnica e supporto possono contenere fino a 90 caratteri.');
+            update[key] = value || null;
+        }
+        if (!Object.keys(update).length) return { ok: true, message: 'Niente da salvare.' };
+        const [updated] = await db.update(paintings).set(update).where(eq(paintings.id, id)).returning({ id: paintings.id, slug: paintings.slug });
+        if (!updated) return { ok: false, message: 'Opera non trovata.' };
+        refreshArtwork(updated);
+        return { ok: true, message: 'Salvato.' };
+    } catch (error) {
+        return { ok: false, message: error instanceof Error ? error.message : 'Salvataggio non riuscito.' };
+    }
+}
+
+// SEO fields an artwork can miss. Existing values are never overwritten.
+type SeoField = 'seoTitle' | 'seoDescription' | 'seoAltText';
+
+function missingSeoFields(row: { seoTitle: string | null; seoDescription: string | null; seoAltText: string | null }) {
+    return (['seoTitle', 'seoDescription', 'seoAltText'] as SeoField[]).filter(field => !row[field]?.trim());
+}
+
+export async function listArtworksMissingSeo(): Promise<number[]> {
+    await requireAdminSession();
+    const rows = await db.select({ id: paintings.id, seoTitle: paintings.seoTitle, seoDescription: paintings.seoDescription, seoAltText: paintings.seoAltText })
+        .from(paintings).orderBy(paintings.id);
+    return rows.filter(row => missingSeoFields(row).length).map(row => row.id);
+}
+
+// Fills one artwork: meta title from its name; description and alt text from Gemini looking at the photo,
+// or a neutral sentence built from the title when Gemini is not available.
+export async function fillArtworkSeo(id: number): Promise<{ ok: boolean; filled: SeoField[]; source: 'ai' | 'testo' | null; message?: string }> {
+    await requireAdminSession();
+    if (!Number.isSafeInteger(id) || id < 1) return { ok: false, filled: [], source: null, message: 'Opera non valida.' };
+    const [row] = await db.select().from(paintings).where(eq(paintings.id, id)).limit(1);
+    if (!row) return { ok: false, filled: [], source: null, message: 'Opera non trovata.' };
+    const missing = missingSeoFields(row);
+    if (!missing.length) return { ok: true, filled: [], source: null };
+
+    const name = artworkName(row);
+    const update: Partial<Record<SeoField, string>> = {};
+    let source: 'ai' | 'testo' | null = null;
+    if (missing.includes('seoTitle')) {
+        const title = artworkMetaTitle(row);
+        if (title) update.seoTitle = title;
+    }
+    if (missing.includes('seoDescription') || missing.includes('seoAltText')) {
+        try {
+            const imageKey = await storedArtworkKey(row.imageUrl);
+            const content = imageKey ? await readSiteFile(imageKey) : null;
+            if (!content) throw new Error('Immagine non disponibile.');
+            const suggestion = await suggestArtworkMetadata(await artworkImagePart(content), name ?? '', row.description ?? '');
+            if (missing.includes('seoDescription')) update.seoDescription = suggestion.seoDescription;
+            if (missing.includes('seoAltText')) update.seoAltText = suggestion.seoAltText;
+            source = 'ai';
+        } catch {
+            if (name) {
+                if (missing.includes('seoDescription')) update.seoDescription = `«${name}», dipinto originale di Gianmario Ferrari (Gianmi), pittore di Borghetto Lodigiano. Disponibilità e prezzo su richiesta all’artista.`;
+                if (missing.includes('seoAltText')) update.seoAltText = `«${name}», dipinto di Gianmario Ferrari (Gianmi)`;
+                source = 'testo';
+            }
+        }
+    }
+    const filled = Object.keys(update) as SeoField[];
+    if (filled.length) await db.update(paintings).set(update).where(eq(paintings.id, id));
+    return { ok: true, filled, source };
+}
+
+export async function finishArtworkSeoFill() {
+    await requireAdminSession();
+    refreshArtwork();
 }

@@ -1,75 +1,58 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import PublicPageHeading from '@/components/PublicPageHeading';
 import { pageMetadata, SITE_NAME } from '@/lib/seo';
 
 export const metadata: Metadata = pageMetadata({
     path: '/cookie-policy',
     title: `Cookie Policy | ${SITE_NAME}`,
-    description: "Informativa sull’utilizzo dei cookie e delle tecnologie simili.",
+    description: 'Il sito non usa cookie di profilazione né di terze parti: ecco cosa viene salvato nel tuo browser e perché.',
 });
 
 export default function CookiePolicyPage() {
     return (
-        <div className="gallery-page min-h-screen px-4 py-12 sm:px-6 lg:px-8">
-            <div className="max-w-3xl mx-auto space-y-8">
-                <h1 className="text-4xl md:text-5xl font-semibold font-serif mb-8 text-balance">Cookie Policy</h1>
+        <div className="gallery-page min-h-screen">
+            <div className="gallery-shell pb-20">
+                <PublicPageHeading title="Cookie policy" subtitle="Cosa salva il sito nel tuo browser, e perché non serve chiederti il consenso." />
+                <div className="legal-text">
+                    <section>
+                        <h2>In breve</h2>
+                        <p>Per chi visita la galleria il sito non usa cookie di profilazione, pubblicitari o di terze parti. Per questo non trovi un banner per il consenso.</p>
+                    </section>
 
-                <section className="space-y-4">
-                    <h2 className="text-xl font-medium">Cosa sono i cookie?</h2>
-                    <p className="gallery-muted leading-relaxed">
-                        I cookie sono piccoli file di testo che i siti visitati dagli utenti inviano ai loro terminali, dove vengono memorizzati per essere ritrasmessi agli stessi siti in occasione di visite successive. I cookie sono utilizzati per diverse finalità, hanno caratteristiche diverse e possono essere utilizzati sia dal titolare del sito che si sta visitando, sia da terze parti.
-                    </p>
-                </section>
-
-                <section className="space-y-4">
-                    <h2 className="text-xl font-medium">Tipologie di cookie utilizzati da questo sito</h2>
-
-                    <div className="gallery-review p-5 sm:p-6">
-                        <h3 className="text-lg font-medium mb-2">Cookie Tecnici</h3>
-                        <p className="gallery-muted text-sm mb-4">
-                            Questi cookie sono essenziali per il corretto funzionamento del sito e per fornire i servizi richiesti dagli utenti. Non richiedono il consenso preventivo dell&apos;utente.
-                        </p>
-                        <ul className="list-disc list-inside gallery-muted text-sm space-y-1">
-                            <li>Navigazione e sessione</li>
-                            <li>Preferenze (es. tema scuro/chiaro)</li>
-                            <li>Consenso cookie</li>
+                    <section>
+                        <h2>Cosa resta nel tuo browser</h2>
+                        <p>Alcune scelte che fai vengono salvate nella memoria locale del browser (localStorage) e non vengono inviate al sito:</p>
+                        <ul>
+                            <li>la preferenza per il tema chiaro o scuro;</li>
+                            <li>la lista delle opere che hai aggiunto con «Aggiungi alla lista»;</li>
+                            <li>la scelta di non vedere più l’invito a installare il sito sul telefono.</li>
                         </ul>
-                    </div>
+                        <p>Servono solo a farti trovare il sito come l’hai lasciato. Puoi cancellarle dalle impostazioni del browser in qualsiasi momento.</p>
+                    </section>
 
-                    <div className="gallery-review p-5 sm:p-6">
-                        <h3 className="text-lg font-medium mb-2">Cookie Analitici (Umami)</h3>
-                        <p className="gallery-muted text-sm mb-4">
-                            Utilizziamo Umami Analytics per raccogliere statistiche anonime sull&apos;utilizzo del sito. Umami è una soluzione privacy-focused che:
-                        </p>
-                        <ul className="list-disc list-inside gallery-muted text-sm space-y-1">
-                            <li>Non utilizza cookie per tracciare gli utenti tra diversi siti.</li>
-                            <li>Anonimizza gli indirizzi IP.</li>
-                            <li>Non raccoglie dati personali identificabili.</li>
-                            <li>I dati sono ospitati sui nostri server e non vengono condivisi con terze parti.</li>
-                        </ul>
-                    </div>
-                </section>
+                    <section>
+                        <h2>Statistiche senza cookie</h2>
+                        <p>Le statistiche di visita sono raccolte con Umami, installato su un server del titolare. Umami non usa cookie, non conserva l’indirizzo IP e mostra solo dati aggregati, come il numero di visite a una pagina.</p>
+                    </section>
 
-                <section className="space-y-4">
-                    <h2 className="text-xl font-medium">Gestione dei cookie</h2>
-                    <p className="gallery-muted leading-relaxed">
-                        Puoi gestire le tue preferenze sui cookie anche attraverso le impostazioni del tuo browser. La maggior parte dei browser consente di rifiutare o accettare i cookie, oppure di essere avvisati quando un cookie viene inviato.
-                    </p>
-                    <p className="gallery-muted leading-relaxed">
-                        Per maggiori informazioni su come gestire i cookie nel tuo browser, puoi consultare le guide ufficiali:
-                    </p>
-                    <ul className="flex flex-wrap gap-4 text-sm gallery-muted">
-                        <li><a href="https://support.google.com/chrome/answer/95647" target="_blank" rel="noopener noreferrer" className="hover:underline">Google Chrome</a></li>
-                        <li><a href="https://support.mozilla.org/en-US/kb/enhanced-tracking-protection-firefox-desktop" target="_blank" rel="noopener noreferrer" className="hover:underline">Mozilla Firefox</a></li>
-                        <li><a href="https://support.apple.com/guide/safari/manage-cookies-and-website-data-sfri11471/mac" target="_blank" rel="noopener noreferrer" className="hover:underline">Apple Safari</a></li>
-                        <li><a href="https://support.microsoft.com/en-us/microsoft-edge/delete-cookies-in-microsoft-edge-63947406-40ac-c3b8-57b9-2a946a29ae09" target="_blank" rel="noopener noreferrer" className="hover:underline">Microsoft Edge</a></li>
-                    </ul>
-                </section>
+                    <section>
+                        <h2>Area riservata</h2>
+                        <p>Solo chi gestisce la galleria, accedendo al pannello di amministrazione, riceve un cookie tecnico di sessione necessario per restare collegato.</p>
+                    </section>
 
-                <section className="pt-8 border-t gallery-rule">
-                    <p className="text-xs gallery-muted">
-                        Ultimo aggiornamento: Novembre 2025
-                    </p>
-                </section>
+                    <section>
+                        <h2>Link esterni</h2>
+                        <p>I pulsanti WhatsApp e i link ai social portano a servizi di terzi, che applicano le proprie regole quando li apri. Prima di aprirli il sito non carica nulla da questi servizi.</p>
+                    </section>
+
+                    <section>
+                        <h2>Più informazioni</h2>
+                        <p>Come vengono trattati i dati è spiegato nell’<Link href="/privacy" className="gallery-accent underline underline-offset-4">informativa privacy</Link>.</p>
+                    </section>
+
+                    <p className="legal-updated">Ultimo aggiornamento: dicembre 2026</p>
+                </div>
             </div>
         </div>
     );
