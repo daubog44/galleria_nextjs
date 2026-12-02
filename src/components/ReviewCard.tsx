@@ -32,7 +32,7 @@ function ReviewCredit({ review }: { review: ReviewData }) {
 export default function ReviewCard({ review }: { review: ReviewData }) {
     const [isOpen, setIsOpen] = useState(false);
     const isLong = review.content.length > 300;
-    const type = review.type === 'article' ? 'Articolo' : 'Recensione';
+    const type = review.type === 'article' ? 'Articolo' : review.type === 'post' ? 'Post' : 'Recensione';
     const title = review.title || type;
 
     return (

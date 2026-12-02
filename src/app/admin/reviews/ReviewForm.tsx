@@ -135,7 +135,7 @@ export default function ReviewForm({ initialData, isEditing = false }: ReviewFor
                     >
                         <option value="review">Recensione</option>
                         <option value="article">Articolo</option>
-                        <option value="post">Post Blog</option>
+                        <option value="post">Post</option>
                     </select>
                 </div>
 
@@ -158,7 +158,7 @@ export default function ReviewForm({ initialData, isEditing = false }: ReviewFor
                 <label htmlFor="content" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Contenuto (Markdown)
                 </label>
-                <MarkdownEditor initialValue={initialData?.content || ''} name="content" />
+                <MarkdownEditor initialValue={initialData?.content || ''} name="content" placeholder="Scrivi qui il testo…" />
             </div>
 
             <SeoFields
@@ -176,7 +176,7 @@ export default function ReviewForm({ initialData, isEditing = false }: ReviewFor
                     type="submit"
                     className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer"
                 >
-                    {isEditing ? 'Aggiorna Post' : 'Crea Recensione'}
+                    {isEditing ? 'Salva modifiche' : 'Pubblica testo'}
                 </button>
             </div>
         </form >

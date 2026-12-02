@@ -19,7 +19,7 @@ export default async function ReviewsPage() {
     return (
         <div className="max-w-6xl mx-auto">
             <div className="flex justify-between items-center mb-6">
-                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Recensioni & Articoli</h1>
+                <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Testi e articoli</h1>
                 <Link
                     href="/admin/reviews/new"
                     className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 cursor-pointer"

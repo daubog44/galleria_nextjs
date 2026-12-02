@@ -11,6 +11,8 @@ import LazyInstallPrompt from '@/components/LazyInstallPrompt';
 import { artistIdentity, SITE_NAME } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
 import { getSettings } from '@/app/actions';
+import { getAppearance } from '@/lib/appearance-server';
+import { accentChoices } from '@/lib/appearance';
 import { getStudioContact } from '@/lib/studio-contact';
 
 // One family for the whole site: a grotesque with slightly irregular, hand-made details,
@@ -38,13 +40,18 @@ export default async function RootLayout({
     children: React.ReactNode;
     modal: React.ReactNode;
 }>) {
-    const [setting, contact] = await Promise.all([getSettings(), getStudioContact()]);
+    const [setting, contact, appearance] = await Promise.all([getSettings(), getStudioContact(), getAppearance()]);
+    const accent = accentChoices[appearance.accent];
 
     return (
         <html lang="it" suppressHydrationWarning>
-            <body className={`${bricolage.variable} font-sans antialiased flex flex-col min-h-screen`}>
+            <body className={`${bricolage.variable} font-sans antialiased flex flex-col min-h-screen`}
+                data-columns={appearance.columns} data-frames={appearance.frames ? 'on' : 'off'}
+                data-swatches={appearance.swatches ? 'on' : 'off'} data-motion={appearance.motion}>
+                {/* Accent chosen in "Aspetto del sito", for the light and the dark theme. */}
+                <style>{`:root{--gallery-accent:${accent.light}}:root.dark{--gallery-accent:${accent.dark}}`}</style>
                 <JsonLd data={{ '@context': 'https://schema.org', ...artistIdentity(setting.email) }} />
-                <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+                <ThemeProvider attribute="class" defaultTheme={appearance.theme} enableSystem disableTransitionOnChange>
                     <Navbar siteTitle={setting.navbarTitle || undefined} contact={{ whatsapp: contact.whatsapp, email: contact.email ?? undefined }} />
                     <main className="flex-grow">
                         {children}

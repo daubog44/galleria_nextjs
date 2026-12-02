@@ -15,6 +15,7 @@ import { criticalNotes, exhibitions } from '@/lib/artist-profile';
 import { getPaintingCount } from '@/app/actions';
 import { JsonLd } from '@/components/JsonLd';
 import ArtQuote from '@/components/ArtQuote';
+import { getAppearance } from '@/lib/appearance-server';
 import { drawnFramePath } from '@/lib/drawn-frame';
 import ReactMarkdown from 'react-markdown';
 
@@ -77,6 +78,7 @@ const getBiography = unstable_cache(
 );
 
 export default async function Biography() {
+    const appearance = await getAppearance();
     const [{ content, imageUrl }, seo, press, total] = await Promise.all([
         getBiography(), getPageSeo('biography'), getPublishedPress(), getPaintingCount().catch(() => null),
     ]);
@@ -160,7 +162,7 @@ export default async function Biography() {
                     </ol>
                 </section>
 
-                <ArtQuote name="klee" />
+                {appearance.quotes && <ArtQuote name="klee" />}
 
                 <section className="artist-section" aria-labelledby="artist-critics">
                     <h2 id="artist-critics" className="gallery-section-title">Cosa scrive la critica</h2>

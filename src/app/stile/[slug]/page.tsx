@@ -99,7 +99,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ slug: s
 
                 <header className="mb-10 text-center">
                     <div className="gallery-accent flex flex-wrap items-center justify-center gap-2 text-sm font-medium mb-4">
-                        <span>{review.type === 'article' ? 'Articolo' : 'Recensione'}</span>
+                        <span>{review.type === 'article' ? 'Articolo' : review.type === 'post' ? 'Post' : 'Recensione'}</span>
                         {review.date && (
                             <>
                                 <span className="w-1 h-1 bg-current rounded-full" />

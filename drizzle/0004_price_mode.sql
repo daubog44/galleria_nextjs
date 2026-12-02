@@ -8,3 +8,7 @@ DO $$ BEGIN
         CHECK ("price_mode" IS NULL OR "price_mode" IN ('reserved', 'agree', 'from', 'fixed'));
 EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
+
+-- Look and layout of the public site, chosen in "Aspetto del sito".
+ALTER TABLE "settings"
+    ADD COLUMN IF NOT EXISTS "appearance" jsonb;
