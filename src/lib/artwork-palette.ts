@@ -2,7 +2,7 @@ import { unstable_cache } from 'next/cache';
 import sharp from 'sharp';
 import { readSiteFile, siteFileKey } from '@/lib/site-files';
 
-export type ArtworkPalette = { colors: string[]; ground: string };
+export type ArtworkPalette = { colors: string[]; ground: string; blur?: string };
 
 const hex = (r: number, g: number, b: number) => '#' + [r, g, b].map(value => Math.round(value).toString(16).padStart(2, '0')).join('');
 
@@ -51,12 +51,18 @@ export const getArtworkPalette = unstable_cache(
         try {
             const file = await readSiteFile(key);
             if (!file) return null;
-            const { data, info } = await sharp(file).rotate().resize(48, 48, { fit: 'inside' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
-            return paletteFromPixels(data, info.channels);
+            const image = sharp(file).rotate();
+            const [{ data, info }, tiny] = await Promise.all([
+                image.clone().resize(48, 48, { fit: 'inside' }).removeAlpha().raw().toBuffer({ resolveWithObject: true }),
+                // A tiny version of the painting, shown blurred while the real photo loads.
+                image.clone().resize(16, 16, { fit: 'inside' }).webp({ quality: 45 }).toBuffer(),
+            ]);
+            const palette = paletteFromPixels(data, info.channels);
+            return palette ? { ...palette, blur: `data:image/webp;base64,${tiny.toString('base64')}` } : null;
         } catch {
             return null;
         }
     },
-    ['artwork-palette-v1'],
+    ['artwork-palette-v2'],
     { tags: ['paintings'] },
 );

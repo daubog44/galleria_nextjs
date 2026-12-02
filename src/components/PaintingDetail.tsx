@@ -46,6 +46,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
         '--art-ground': palette.ground,
         '--art-band': `linear-gradient(90deg, ${palette.colors.map((color, index, all) => `${color} ${index / all.length * 100}% ${(index + 1) / all.length * 100}%`).join(', ')})`,
         ...Object.fromEntries(palette.colors.map((color, index) => [`--art-${index + 1}`, color])),
+        ...(palette.blur ? { '--art-blur': `url("${palette.blur}")` } : {}),
     } as React.CSSProperties : undefined;
     const ratio = photoSize ? photoSize.width / photoSize.height : undefined;
 
@@ -63,6 +64,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                     sizes={artworkImageSizes}
                     className="artwork-image"
                     priority
+                    {...(palette?.blur && !isModal ? { placeholder: 'blur' as const, blurDataURL: palette.blur } : {})}
                 />
             </ArtworkStage>
             <div className="artwork-details">

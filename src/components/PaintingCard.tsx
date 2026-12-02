@@ -31,6 +31,7 @@ export default function PaintingCard({ painting, eager = false, headingLevel = '
                     quality={galleryImageQuality}
                     loading={eager ? 'eager' : 'lazy'}
                     fetchPriority={eager ? 'high' : 'low'}
+                    {...(painting.blur ? { placeholder: 'blur' as const, blurDataURL: painting.blur } : {})}
                 />
                 <svg className="drawn-frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
                     <path d={drawnFramePath(painting.id)} />
