@@ -1,0 +1,128 @@
+name: Gallery admin recovery - manual password entry required
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths: ['.github/workflows/recover-gallery-admin.yml']
+permissions:
+  contents: read
+jobs:
+  preflight:
+    if: github.repository == 'daubog44/galleria_nextjs' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/recover-gallery-admin-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the existing VPS connection without changing data
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.HOST_IP }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$DEPLOY_HOST" = "80.211.131.59"
+          test -n "$SSH_PRIVATE_KEY"
+          key_file=$(mktemp)
+          known_hosts_file=$(mktemp)
+          trap 'rm -f "$key_file" "$known_hosts_file"' EXIT
+          chmod 600 "$key_file" "$known_hosts_file"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          printf '%s\n' '80.211.131.59 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBAineGVUgJCfLN3jpCleEMP6/zoSZUz4K96HD4hFLh1' > "$known_hosts_file"
+          ssh -i "$key_file" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts_file" -o ConnectTimeout=15 root@80.211.131.59 'bash -se' <<'REMOTE'
+          set -euo pipefail
+          test "$(hostname)" = "galleria"
+          docker ps --format '{{.Names}} {{.Status}}'
+          docker exec -i app node --input-type=commonjs <<'NODE'
+          const postgres = require('postgres');
+          const sql = postgres(process.env.DATABASE_URL, {max:1, connect_timeout:10});
+          (async () => {
+            try {
+              const db = await sql.unsafe('select current_database() as name');
+              if(db[0].name !== 'galleria') throw new Error('Unexpected database');
+              const admin = await sql.unsafe('select count(*)::int as n from users where username = $1', ['admin']);
+              const paintings = await sql.unsafe('select count(*)::int as n from paintings');
+              if(admin[0].n !== 1) throw new Error('Expected exactly one admin');
+              console.log('GALLERY_RECOVERY_DIAGNOSTIC ' + JSON.stringify({database:db[0].name,adminCount:admin[0].n,paintingsCount:paintings[0].n,bcryptAvailable:typeof require('bcryptjs').hash === 'function'}));
+            } finally { await sql.end(); }
+          })().catch(e => { console.error('Preflight failed', e.code || e.name); process.exitCode = 1; });
+          NODE
+          REMOTE
+
+  manual_password_change:
+    name: Manual password change - owner rerun only
+    needs: preflight
+    if: github.run_attempt > 1 && github.triggering_actor == 'daubog44' && github.repository == 'daubog44/galleria_nextjs' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'codex/recover-gallery-admin-20261201'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Apply the password entered by the owner after their manual rerun
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.HOST_IP }}
+          RECOVERY_PASSWORD: ${{ secrets.GALLERY_ADMIN_RECOVERY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_RUN_ATTEMPT" -gt 1
+          test "$GITHUB_TRIGGERING_ACTOR" = "daubog44"
+          test "$DEPLOY_HOST" = "80.211.131.59"
+          test -n "$SSH_PRIVATE_KEY"
+          test -n "$RECOVERY_PASSWORD"
+          key_file=$(mktemp)
+          known_hosts_file=$(mktemp)
+          trap 'rm -f "$key_file" "$known_hosts_file"' EXIT
+          chmod 600 "$key_file" "$known_hosts_file"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key_file"
+          printf '%s\n' '80.211.131.59 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBAineGVUgJCfLN3jpCleEMP6/zoSZUz4K96HD4hFLh1' > "$known_hosts_file"
+          password_b64=$(printf '%s' "$RECOVERY_PASSWORD" | base64 -w0)
+          unset RECOVERY_PASSWORD
+          {
+            printf "export RECOVERY_PASSWORD_B64='%s'\n" "$password_b64"
+            cat <<'REMOTE'
+          set -euo pipefail
+          test "$(hostname)" = "galleria"
+          docker exec --env RECOVERY_PASSWORD_B64 -i app node --input-type=commonjs <<'NODE'
+          const postgres = require('postgres');
+          const bcrypt = require('bcryptjs');
+          const sql = postgres(process.env.DATABASE_URL,{max:1,connect_timeout:10});
+          const password = Buffer.from(process.env.RECOVERY_PASSWORD_B64 || '', 'base64').toString('utf8');
+          if (password.length < 16 || Buffer.byteLength(password,'utf8') > 72) {
+            console.error('Choose a password with at least 16 characters and at most 72 UTF-8 bytes.');
+            process.exit(1);
+          }
+          async function integrity(tx, adminId) {
+            const tables = await tx.unsafe("select tablename from pg_tables where schemaname='public' order by tablename");
+            const result = {};
+            for (const {tablename} of tables) {
+              const quoted = '"' + tablename.replace(/"/g,'""') + '"';
+              const row = tablename === 'users' ? "(case when t.id = $1 then to_jsonb(t) - 'password' else to_jsonb(t) end)" : 'to_jsonb(t)';
+              const params = tablename === 'users' ? [adminId] : [];
+              const rows = await tx.unsafe("select count(*)::int as n, md5(coalesce(jsonb_agg(" + row + " order by (" + row + ")::text)::text,'[]')) as digest from public." + quoted + " t",params);
+              result[tablename] = rows[0];
+            }
+            return result;
+          }
+          (async () => {
+            try {
+              const hash = await bcrypt.hash(password,12);
+              const result = await sql.begin(async tx => {
+                await tx.unsafe('set transaction isolation level serializable');
+                const db = await tx.unsafe('select current_database() as name');
+                if(db[0].name !== 'galleria') throw new Error('Unexpected database');
+                const admins = await tx.unsafe('select id,password from public.users where username=$1 for update',['admin']);
+                if(admins.length !== 1) throw new Error('Expected exactly one admin');
+                const before = await integrity(tx,admins[0].id);
+                if(!before.paintings || before.paintings.n !== 101) throw new Error('Unexpected paintings count');
+                const alreadyMatches = await bcrypt.compare(password,admins[0].password);
+                if(!alreadyMatches) {
+                  const updated = await tx.unsafe('update public.users set password=$1 where id=$2 and username=$3 returning id,password',[hash,admins[0].id,'admin']);
+                  if(updated.length !== 1 || !await bcrypt.compare(password,updated[0].password)) throw new Error('Password verification failed');
+                }
+                const after = await integrity(tx,admins[0].id);
+                if(JSON.stringify(before) !== JSON.stringify(after)) throw new Error('Other database content changed; rolling back');
+                return {changedUsers:alreadyMatches?0:1,passwordVerified:true,paintingsCount:after.paintings.n,otherDatabaseContentUnchanged:true};
+              });
+              console.log('GALLERY_MANUAL_RECOVERY_RESULT ' + JSON.stringify(result));
+            } finally { await sql.end(); }
+          })().catch(e=>{ console.error('Recovery did not complete',e.code || e.name); process.exitCode=1; });
+          NODE
+          REMOTE
+          } | ssh -i "$key_file" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts_file" -o ConnectTimeout=15 root@80.211.131.59 'bash -se'
