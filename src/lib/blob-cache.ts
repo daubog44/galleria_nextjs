@@ -6,6 +6,18 @@ import { getStore } from '@netlify/blobs';
 // Outside Netlify (local development) the store is unavailable and every call falls back to the loader.
 
 type Store = ReturnType<typeof getStore>;
+
+// Why a custom fetch: for a missing key the store answers 404 at once, but the client then discards the
+// body with `await res.body.cancel()`, which never settles in Netlify Functions, so every first read
+// hung until the 30 s timeout. Error bodies are read in full here, so there is nothing left to cancel.
+// The original fetch also keeps these calls out of Next's data cache.
+const baseFetch = (globalThis.fetch as typeof fetch & { _nextOriginalFetch?: typeof fetch })._nextOriginalFetch ?? globalThis.fetch;
+export const bufferedFetch: typeof fetch = async (input, init) => {
+    const response = await baseFetch(input, init);
+    if (response.ok || !response.body) return response;
+    const body = await response.arrayBuffer();
+    return new Response(body.byteLength ? body : null, { status: response.status, statusText: response.statusText, headers: response.headers });
+};
 let store: Store | null | undefined;
 
 // The cache must never hold a request hostage: a slow or failing store is skipped, and after a failure
@@ -29,11 +41,9 @@ async function guarded<T>(operation: () => Promise<T>): Promise<T | null> {
 
 function cacheStore() {
     if (store !== undefined) return store;
-    // Off unless enabled: on this site the store answered every request with retryable errors, and the
-    // client's five 5-second retries held image requests until the 30 s function timeout.
-    if (process.env.GALLERY_BLOB_CACHE !== '1') return (store = null);
+    if (process.env.GALLERY_BLOB_CACHE === '0') return (store = null);
     try {
-        store = getStore({ name: 'galleria-cache', consistency: 'eventual' });
+        store = getStore({ name: 'galleria-cache', consistency: 'eventual', fetch: bufferedFetch });
     } catch {
         store = null;
     }
