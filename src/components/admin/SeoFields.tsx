@@ -74,7 +74,7 @@ export function SeoFields({ titlePlaceholder, initialTitle, initialH1, initialSu
     }
 
     return (
-        <div className="border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800/50 mt-6 overflow-hidden">
+        <div className="border border-gray-200 dark:border-neutral-700 rounded-lg bg-gray-50 dark:bg-neutral-800/50 mt-6 overflow-hidden">
             <div className="flex items-center justify-between gap-3 p-4">
                 <button type="button" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)} className="flex items-center gap-2 text-left font-bold text-gray-900 dark:text-gray-100">
                     {isOpen ? <ChevronUp aria-hidden="true" size={20} /> : <ChevronDown aria-hidden="true" size={20} />}
@@ -93,7 +93,7 @@ export function SeoFields({ titlePlaceholder, initialTitle, initialH1, initialSu
                 )}
             </div>
 
-            <div hidden={!isOpen} className="space-y-4 border-t border-gray-200 px-4 pb-4 dark:border-gray-700">
+            <div hidden={!isOpen} className="space-y-4 border-t border-gray-200 px-4 pb-4 dark:border-neutral-700">
                 <div className="pt-4">
                     {error && <p role="alert" className="text-red-500 text-sm mb-4">{error}</p>}
 
@@ -109,7 +109,7 @@ export function SeoFields({ titlePlaceholder, initialTitle, initialH1, initialSu
                                     value={title}
                                     onChange={(e) => update('title', e.target.value)}
                                     maxLength={60}
-                                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                    className="w-full px-3 py-2 border border-gray-300 dark:border-neutral-600 rounded-md bg-white dark:bg-neutral-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                                     placeholder={titlePlaceholder || "Titolo per i risultati di ricerca"}
                                 />
                                 <p className={`mt-1 text-xs ${title.length > 60 ? 'text-red-500' : 'text-gray-500'}`} aria-live="polite">
@@ -129,7 +129,7 @@ export function SeoFields({ titlePlaceholder, initialTitle, initialH1, initialSu
                                         name="seoH1"
                                         value={h1}
                                         onChange={(e) => update('h1', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                        className="w-full px-3 py-2 border border-gray-300 dark:border-neutral-600 rounded-md bg-white dark:bg-neutral-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                                         placeholder="Titolo grande nella pagina"
                                     />
                                 </div>
@@ -145,7 +145,7 @@ export function SeoFields({ titlePlaceholder, initialTitle, initialH1, initialSu
                                         name="seoSubtitle"
                                         value={subtitle}
                                         onChange={(e) => update('subtitle', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                        className="w-full px-3 py-2 border border-gray-300 dark:border-neutral-600 rounded-md bg-white dark:bg-neutral-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                                         placeholder="Frase introduttiva o sottotitolo"
                                     />
                                 </div>
@@ -160,7 +160,7 @@ export function SeoFields({ titlePlaceholder, initialTitle, initialH1, initialSu
                                 onChange={(e) => update('description', e.target.value)}
                                 maxLength={160}
                                 rows={3}
-                                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                className="w-full px-3 py-2 border border-gray-300 dark:border-neutral-600 rounded-md bg-white dark:bg-neutral-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                                 placeholder="Descrizione per motori di ricerca"
                             />
                             <p className={`mt-1 text-xs ${description.length > 160 ? 'text-red-500' : 'text-gray-500'}`} aria-live="polite">
@@ -178,7 +178,7 @@ export function SeoFields({ titlePlaceholder, initialTitle, initialH1, initialSu
                                     name="seoAltText"
                                     value={altText}
                                     onChange={(e) => update('altText', e.target.value)}
-                                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                    className="w-full px-3 py-2 border border-gray-300 dark:border-neutral-600 rounded-md bg-white dark:bg-neutral-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                                     placeholder="Testo alternativo immagine"
                                 />
                             </div>

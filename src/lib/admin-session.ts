@@ -19,11 +19,13 @@ export async function getAdminAccess(): Promise<{ owner: true } | { owner: false
 
 // section: the part of the panel an action belongs to. 'owner' is reserved to the password login;
 // no section means any signed-in user (shared helpers such as AI suggestions).
-export async function requireAdminSession(section?: ShareScope | 'owner') {
+// A list of sections means any of them may use the action (e.g. the catalogue page's own actions).
+export async function requireAdminSession(section?: ShareScope | 'owner' | ShareScope[]) {
     const access = await getAdminAccess();
     if (!access) throw new Error('Sessione amministratore scaduta.');
     if (access.owner || section === undefined) return;
-    if (section === 'owner' || (access.scope !== 'all' && access.scope !== section)) {
+    const allowed = Array.isArray(section) ? section : [section];
+    if (allowed.includes('owner') || (access.scope !== 'all' && !allowed.includes(access.scope))) {
         throw new Error('Questo accesso condiviso non comprende questa sezione.');
     }
 }

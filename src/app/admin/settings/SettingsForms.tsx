@@ -25,7 +25,7 @@ export function ContactForm({ initialData }: { initialData: any }) {
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Appare in alto a sinistra su tutte le pagine.</p>
             </div>
 
-            <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+            <div className="border-t border-gray-200 dark:border-neutral-700 pt-4">
                 <h3 className="text-sm font-medium text-gray-900 dark:text-gray-200 mb-4">Contatti</h3>
                 <div className="space-y-4">
                     <div>

@@ -3705,3 +3705,19 @@ html.dark .theme-toggle:hover > .theme-toggle-sun {
     transition: opacity .15s ease;
   }
 }
+
+/* Dark back office: light surfaces written without a dark: variant would carry the light greys
+   above as text on white. Give them the dark surface instead, also on hover. */
+:root.dark .admin-shell :is(.bg-white, .bg-gray-50, .bg-gray-100, .bg-gray-200):not([class*="dark:bg-"]) {
+  background-color: var(--color-neutral-800);
+}
+
+:root.dark .admin-shell :is([class*="hover:bg-white"], [class*="hover:bg-gray-"]):not([class*="dark:hover:bg-"]):hover {
+  background-color: var(--color-neutral-700);
+}
+
+:root.dark .admin-shell :is(.border-gray-200, .border-gray-300):not([class*="dark:border-"]),
+:root.dark .admin-shell :is(.ring-gray-200, .ring-gray-300):not([class*="dark:ring-"]) {
+  border-color: var(--color-neutral-600);
+  --tw-ring-color: var(--color-neutral-600);
+}

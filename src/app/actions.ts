@@ -92,7 +92,10 @@ export async function getArtworkNeighbours(id: number) {
     const order = await getCatalogueOrder();
     const position = order.findIndex(painting => painting.id === id);
     if (position < 0) return null;
-    return { prev: order[position - 1] ?? null, next: order[position + 1] ?? null, position: position + 1, total: order.length };
+    // The carousel preloads a window around the current work: three ahead and two behind.
+    const ahead = order.slice(position + 1, position + 4);
+    const behind = order.slice(Math.max(0, position - 2), position).reverse();
+    return { prev: order[position - 1] ?? null, next: order[position + 1] ?? null, ahead, behind, position: position + 1, total: order.length };
 }
 
 // Works whose palette is closest to this one ("colori affini"): a buyer who stops on a painting is

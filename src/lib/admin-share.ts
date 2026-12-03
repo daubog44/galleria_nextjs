@@ -3,7 +3,8 @@
 
 export const shareScopes = {
     all: { label: 'Tutto il pannello', home: '/admin', prefixes: ['/admin'] },
-    paintings: { label: 'Quadri e catalogo', home: '/admin/paintings', prefixes: ['/admin/paintings'] },
+    paintings: { label: 'Quadri (tutto, catalogo compreso)', home: '/admin/paintings', prefixes: ['/admin/paintings'] },
+    catalogo: { label: 'Completa catalogo (misure, stato, prezzi, SEO)', home: '/admin/paintings/catalogo', prefixes: ['/admin/paintings/catalogo'] },
     biography: { label: 'Biografia', home: '/admin/biography', prefixes: ['/admin/biography'] },
     reviews: { label: 'Testi e articoli', home: '/admin/reviews', prefixes: ['/admin/reviews'] },
     press: { label: 'Rassegna stampa', home: '/admin/press', prefixes: ['/admin/press'] },

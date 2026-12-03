@@ -45,7 +45,7 @@ export default function IconUploader() {
 
             <div className="flex items-center gap-4">
                 <div className="relative group cursor-pointer" onClick={() => fileInputRef.current?.click()}>
-                    <div className="w-24 h-24 rounded-2xl bg-gray-100 dark:bg-neutral-700 flex items-center justify-center border-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-500 transition-colors overflow-hidden">
+                    <div className="w-24 h-24 rounded-2xl bg-gray-100 dark:bg-neutral-700 flex items-center justify-center border-2 border-dashed border-gray-300 dark:border-neutral-600 hover:border-blue-500 dark:hover:border-blue-500 transition-colors overflow-hidden">
                         {isUploading ? (
                             <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
                         ) : (
