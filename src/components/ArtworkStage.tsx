@@ -72,7 +72,7 @@ function PhotoPreview({ children, onSwipe, fullscreen, onFullscreen }: {
                 onPointerUp={event => {
                     const start = swipe.current;
                     swipe.current = null;
-                    if (!start || start.id !== event.pointerId || zoom !== 1 || fullscreen) return;
+                    if (!start || start.id !== event.pointerId || zoom !== 1) return;
                     const dx = event.clientX - start.x, dy = event.clientY - start.y;
                     // A clear horizontal swipe moves to the neighbouring artwork.
                     if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * .6) onSwipe?.(dx < 0 ? 'next' : 'prev');
@@ -217,6 +217,7 @@ type Neighbour = { href: string; title: string; image?: { src: string; srcSet?: 
 // Preloads the photos and pages around the current work, so the carousel moves without waiting.
 // Downloads live across artworks: moving on keeps the ones still in the window and cancels the rest.
 const warming = new Map<string, HTMLImageElement>();
+let fullscreenWanted = false;
 
 function warmWindow(works: Neighbour[], prefetch: (href: string) => void) {
     const wanted = works.filter((work): work is NonNullable<Neighbour> => !!work?.image);
@@ -256,22 +257,41 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     const viewport = useId();
     const stageRef = useRef<HTMLDivElement>(null);
     const visualRef = useRef<HTMLDivElement>(null);
-    // Full screen uses the browser's own mode where it exists; on iPhone the photo covers the window instead.
-    const [fullscreen, setFullscreen] = useState(false);
+    // Full screen survives moving between artworks: the page itself goes full screen and the photo covers it.
+    // On iPhone, where pages cannot go full screen, the photo covers the window.
+    // Hydration always starts out of full screen: the flag is only set after a click in this window.
+    const [fullscreen, setFullscreen] = useState(() => fullscreenWanted);
 
     useEffect(() => {
-        const sync = () => setFullscreen(document.fullscreenElement === visualRef.current && !!visualRef.current);
+        return () => {
+            // Leaving the artworks (closing the dialog or the page) ends full screen; the next artwork keeps it.
+            setTimeout(() => {
+                if (!fullscreenWanted || location.pathname.startsWith('/opera/')) return;
+                fullscreenWanted = false;
+                if (document.fullscreenElement) void document.exitFullscreen();
+            }, 0);
+        };
+    }, []);
+
+    useEffect(() => {
+        function sync() {
+            if (document.fullscreenElement || !fullscreenWanted) return;
+            // The browser left full screen (Esc or its own control): the photo goes back into the dialog too.
+            fullscreenWanted = false;
+            setFullscreen(false);
+        }
         document.addEventListener('fullscreenchange', sync);
         return () => document.removeEventListener('fullscreenchange', sync);
     }, []);
 
-    // Esc leaves the window-filling mode without closing the dialog behind it.
+    // Without the browser's full screen, Esc leaves the window-filling photo without closing the dialog behind it.
     useEffect(() => {
-        if (!fullscreen || document.fullscreenElement) return;
+        if (!fullscreen) return;
         function onKey(event: KeyboardEvent) {
-            if (event.key !== 'Escape') return;
+            if (event.key !== 'Escape' || document.fullscreenElement) return;
             event.preventDefault();
             event.stopPropagation();
+            fullscreenWanted = false;
             setFullscreen(false);
         }
         window.addEventListener('keydown', onKey, true);
@@ -279,20 +299,16 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     }, [fullscreen]);
 
     const toggleFullscreen = useCallback(() => {
-        const element = visualRef.current;
-        if (!element) return;
-        if (document.fullscreenElement) {
-            void document.exitFullscreen();
-            return;
-        }
-        if (fullscreen) {
+        if (fullscreenWanted) {
+            fullscreenWanted = false;
             setFullscreen(false);
+            if (document.fullscreenElement) void document.exitFullscreen();
             return;
         }
-        if (document.fullscreenEnabled && element.requestFullscreen) {
-            element.requestFullscreen().catch(() => setFullscreen(true));
-        } else setFullscreen(true);
-    }, [fullscreen]);
+        fullscreenWanted = true;
+        setFullscreen(true);
+        if (document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    }, []);
 
     useEffect(() => warmRoomWhenIdle(), []);
 
@@ -321,7 +337,6 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
         function onKey(event: KeyboardEvent) {
             if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-            if (visualRef.current?.matches('[data-fullscreen], :fullscreen')) return;
             const target = event.target as HTMLElement | null;
             if (target?.closest('input, textarea, select, [contenteditable="true"], .artwork-photo-viewport[data-zoomed]')) return;
             const openDialog = document.querySelector('dialog[open]');
@@ -355,7 +370,7 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
                     {view === '3d' ? <RoomPreview textureUrl={textureUrl} dimensions={dimensions} title={title} settings={settings} onSettingsChange={setSettings} />
                         : view === 'wall' ? <WallTry paintingSrc={textureUrl} title={title} paintingId={paintingId} />
                         : <PhotoPreview onSwipe={go} fullscreen={fullscreen} onFullscreen={toggleFullscreen}>{children}</PhotoPreview>}
-                    {view === 'photo' && navigation && !fullscreen && (
+                    {view === 'photo' && navigation && (
                         <nav className="artwork-pager" aria-label="Opere vicine">
                             {navigation.prev && (
                                 <Link href={navigation.prev.href} replace={navigation.replace} scroll={!navigation.replace} className="artwork-pager-link artwork-pager-link--prev"

@@ -3985,3 +3985,9 @@ html.dark .theme-toggle:hover > .theme-toggle-sun {
   top: max(.75rem, env(safe-area-inset-top));
   right: max(.75rem, env(safe-area-inset-right));
 }
+
+/* While the photo is full screen, what sits under it is hidden, also from the keyboard. */
+.artwork-view:has(.artwork-visual[data-fullscreen]) :is(.artwork-details, .artwork-view-switch),
+.gallery-dialog:has(.artwork-visual[data-fullscreen]) > .gallery-dialog-toolbar {
+  visibility: hidden;
+}
