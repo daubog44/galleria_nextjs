@@ -9,6 +9,7 @@ import { formatArtworkMeasurements } from '@/lib/painting-commerce';
 import InteriorControls from './InteriorControls';
 import WallTry from './WallTry';
 import InkLoader from './InkLoader';
+import { flickHeading } from '@/lib/flick-heading';
 import { warmRoom, warmRoomWhenIdle } from '@/lib/warm-room';
 import type { createArtworkRoom } from './artwork-room';
 
@@ -39,8 +40,17 @@ function ZoomControls({ value, onChange, disabled = false }: {
 
 const swipeHintKey = 'gallery-swipe-learned';
 
+// Fingers on the screen, wherever they went down. When the next page arrives in the middle of a swipe,
+// its photo has not seen the finger go down: it picks the swipe up from here instead of losing it.
+const fingers = new Map<number, { x: number; y: number }>();
+if (typeof document !== 'undefined') {
+    document.addEventListener('pointerdown', event => { if (event.pointerType !== 'mouse') fingers.set(event.pointerId, { x: event.clientX, y: event.clientY }); }, true);
+    for (const type of ['pointerup', 'pointercancel'] as const) document.addEventListener(type, event => fingers.delete(event.pointerId), true);
+}
+
 // Where the visitor has flicked to: steps from the work of this page, and the work shown there (none when back home).
-type Flick = { step: number; from: 'prev' | 'next'; work: { title: string; image: { src: string; srcSet?: string; sizes: string } } | null };
+// `resumed`: a flick carried over from the previous page, already on screen, so it does not slide in again.
+type Flick = { step: number; from: 'prev' | 'next'; work: { title: string; image: NonNullable<NonNullable<Neighbour>['image']> } | null; resumed?: boolean };
 
 function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen, flick }: {
     children: ReactNode;
@@ -107,7 +117,7 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen,
     // A new work slides in from the side it comes from.
     useLayoutEffect(() => {
         const element = media.current;
-        if (!element || !flick) return;
+        if (!element || !flick || flick.resumed) return;
         const width = element.parentElement?.clientWidth || 400;
         element.style.transition = 'none';
         element.style.translate = `${flick.from === 'next' ? width * .35 : -width * .35}px 0`;
@@ -206,6 +216,10 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen,
                         changeZoom(pinch.current.zoom * distance / pinch.current.distance, focus);
                         return;
                     }
+                    const finger = fingers.get(event.pointerId);
+                    if (!swipe.current && finger && zoom === 1 && onSwipe && event.isPrimary && !touches.current.size) {
+                        swipe.current = { id: event.pointerId, x: finger.x, y: finger.y, axis: null, dx: 0 };
+                    }
                     const start = swipe.current;
                     if (!start || start.id !== event.pointerId) return;
                     const dx = event.clientX - start.x, dy = event.clientY - start.y;
@@ -227,10 +241,14 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen,
                     style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
                     {children}
                     {pending && (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img key={pending.image.src} className="artwork-image artwork-image--pending" alt={pending.title} decoding="async"
-                            src={pending.image.src} srcSet={pending.image.srcSet} sizes={pending.image.sizes}
-                            onLoad={() => setLoaded(pending.image.src)} onError={() => setLoaded(pending.image.src)} />
+                        // While the photo loads: its tiny blurred version, never the work left behind.
+                        <span key={pending.image.src} className="artwork-pending" data-loaded={loaded === pending.image.src || undefined}
+                            style={pending.image.blur ? { '--pending-blur': `url("${pending.image.blur}")` } as React.CSSProperties : undefined}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img className="artwork-image artwork-image--pending" alt={pending.title} decoding="async"
+                                src={pending.image.src} srcSet={pending.image.srcSet} sizes={pending.image.sizes}
+                                onLoad={() => setLoaded(pending.image.src)} onError={() => setLoaded(pending.image.src)} />
+                        </span>
                     )}
                 </div>
             </div>
@@ -369,7 +387,31 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
     );
 }
 
-type Neighbour = { href: string; title: string; image?: { src: string; srcSet?: string; sizes: string } } | null;
+type Neighbour = { href: string; title: string; image?: { src: string; srcSet?: string; sizes: string; blur?: string } } | null;
+
+
+function windowWork(navigation: StageNavigation | undefined, offset: number): Neighbour | undefined {
+    if (!navigation) return undefined;
+    if (offset === 0) return navigation.current ? { ...navigation.current } : undefined;
+    const side = offset > 0 ? navigation.ahead ?? [navigation.next] : navigation.behind ?? [navigation.prev];
+    return side[Math.abs(offset) - 1] ?? undefined;
+}
+
+type StageNavigation = {
+    prev: Neighbour; next: Neighbour; preload?: Neighbour[]; ahead?: Neighbour[]; behind?: Neighbour[];
+    current?: { href: string; title: string }; position: number; total: number; replace: boolean;
+};
+
+// The flick this page takes over from the previous one, if the visitor had already moved past it.
+function resumedFlick(navigation: StageNavigation | undefined): Flick | null {
+    const own = navigation?.current?.href, heading = flickHeading.current;
+    if (!heading || !own || heading.href === own || performance.now() - heading.at > 15000) return null;
+    for (let offset = -6; offset <= 6; offset++) {
+        const work = offset ? windowWork(navigation, offset) : undefined;
+        if (work?.href === heading.href) return { step: offset, from: heading.from, work: work.image ? { title: work.title, image: work.image } : null, resumed: true };
+    }
+    return null;
+}
 
 // A plain click moves at once inside the window; a click with a modifier still opens the link as usual.
 function followLink(event: React.MouseEvent<HTMLAnchorElement>, move: () => void) {
@@ -412,25 +454,22 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     title: string;
     paintingId: number;
     ratio?: number;
-    navigation?: {
-        prev: Neighbour; next: Neighbour; preload?: Neighbour[]; ahead?: Neighbour[]; behind?: Neighbour[];
-        current?: { href: string; title: string }; position: number; total: number; replace: boolean;
-    };
+    navigation?: StageNavigation;
     children: ReactNode;
 }) {
     const router = useRouter();
     // Quick flicks move through the preloaded works at once; the page follows when the visitor pauses.
-    const [flick, setFlick] = useState<Flick | null>(null);
+    const [flick, setFlick] = useState<Flick | null>(() => resumedFlick(navigation));
     const [navigating, startNavigation] = useTransition();
     const step = flick?.step ?? 0;
-    const wanted = useRef<string | null>(null);
     const touching = useRef(false);
-    // Back on this page's address (closing a dialog opened over it): its own work again.
+    // Back on this page's own address (a dialog opened over it has closed): its own work again.
+    // Any other change of address is the next page on its way: the work on screen stays until it arrives.
     const pathname = usePathname();
     const [seenPath, setSeenPath] = useState(pathname);
     if (seenPath !== pathname) {
         setSeenPath(pathname);
-        setFlick(null);
+        if (pathname === navigation?.current?.href) setFlick(null);
     }
     const [view, setView] = useState<'photo' | '3d' | 'wall'>('photo');
     const [settings, setSettings] = useState(defaultInterior);
@@ -446,7 +485,9 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
         return () => {
             // Leaving the artworks (closing the dialog or the page) ends full screen; the next artwork keeps it.
             setTimeout(() => {
-                if (!fullscreenWanted || location.pathname.startsWith('/opera/')) return;
+                if (location.pathname.startsWith('/opera/')) return;
+                flickHeading.current = null;
+                if (!fullscreenWanted) return;
                 fullscreenWanted = false;
                 if (document.fullscreenElement) void document.exitFullscreen();
             }, 0);
@@ -508,12 +549,7 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     useEffect(() => warmRoomWhenIdle(), []);
 
     // The work `offset` steps away from this page's work, within the preloaded window.
-    const workAt = useCallback((offset: number): Neighbour | undefined => {
-        if (!navigation) return undefined;
-        if (offset === 0) return navigation.current ? { ...navigation.current } : undefined;
-        const side = offset > 0 ? navigation.ahead ?? [navigation.next] : navigation.behind ?? [navigation.prev];
-        return side[Math.abs(offset) - 1] ?? undefined;
-    }, [navigation]);
+    const workAt = useCallback((offset: number) => windowWork(navigation, offset), [navigation]);
 
     useEffect(() => {
         if (!navigation) return;
@@ -535,34 +571,41 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
         });
     }, [navigation, router]);
 
-    // After a short pause on a work, its page loads; the dialog stays as it is until then.
+    // This page is where the flick was heading: it has arrived. A flick heading beyond this page's window
+    // (very fast, on a slow network) goes straight there.
+    useEffect(() => {
+        const own = navigation?.current?.href, heading = flickHeading.current;
+        if (!heading || !own) return;
+        if (heading.href === own || performance.now() - heading.at > 15000) flickHeading.current = null;
+        else if (!resumedFlick(navigation)) open(heading.href);
+    }, [navigation, open]);
+
+    // Back on this page after a dialog opened over it: the flick is over.
+    useEffect(() => {
+        if (pathname === navigation?.current?.href) flickHeading.current = null;
+    }, [pathname, navigation]);
+
+    // After a short pause on a work, its page loads; the work stays on screen until then.
     useEffect(() => {
         const target = step ? workAt(step) : null;
-        wanted.current = target?.href ?? null;
         if (!target) return;
         // Not while a finger is still on the photo: the visitor is still flicking.
         let timer: ReturnType<typeof setTimeout>;
         const later = (delay: number) => {
             timer = setTimeout(() => {
                 if (touching.current) return later(150);
-                wanted.current = null;
                 open(target.href);
             }, delay);
         };
-        later(400);
+        later(flick?.resumed ? 0 : 650);
         return () => clearTimeout(timer);
-    }, [step, workAt, open]);
-
-    // A flick made while the previous page was loading still counts once it arrives.
-    useEffect(() => () => {
-        const href = wanted.current;
-        if (href) setTimeout(() => { if (location.pathname.startsWith('/opera/') && location.pathname !== href) open(href); }, 0);
-    }, [open]);
+    }, [step, workAt, open, flick?.resumed]);
 
     const go = useCallback((direction: 'prev' | 'next') => {
         const next = step + (direction === 'next' ? 1 : -1);
         const work = workAt(next);
         if (!work) return;
+        flickHeading.current = { href: work.href, from: direction, at: performance.now() };
         setFlick({ step: next, from: direction, work: next === 0 || !work.image ? null : { title: work.title, image: work.image } });
     }, [step, workAt]);
 

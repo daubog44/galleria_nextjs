@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import InkLoader from './InkLoader';
+import { flickHeading } from '@/lib/flick-heading';
 
 type Opening = { href: string; src: string; title: string; from: DOMRect; ratio: number; placeholder: string };
 
@@ -32,6 +33,7 @@ export default function ArtworkOpening() {
             const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>('a[href^="/opera/"]');
             if (!link || link.target || link.hasAttribute('download') || link.closest('.artwork-pager, .admin-shell')) return;
             const href = new URL(link.href).pathname;
+            flickHeading.current = null;
             if (href === location.pathname || /\/(scheda\.pdf|anteprima\.jpg)$/.test(href)) return;
             const dialog = document.querySelector<HTMLDialogElement>('dialog[open]');
             if (dialog) {

@@ -43,11 +43,16 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
     const [sizes, palette, neighbours] = await Promise.all([
         getArtworkImageSizes([painting.imageUrl]), getArtworkPalette(painting.imageUrl), getArtworkNeighbours(painting.id),
     ]);
-    // Each neighbour carries the srcset of its photo, so the stage can load it before the visitor moves on.
+    // Each neighbour carries the srcset of its photo, so the stage can load it before the visitor moves on,
+    // and a tiny blurred version shown at once while it loads.
+    const windowWorks = neighbours ? [...neighbours.ahead, ...neighbours.behind] : [];
+    const blurs = new Map(await Promise.all(windowWorks.map(async work =>
+        [work.id, (await getArtworkPalette(work.imageUrl).catch(() => null))?.blur] as const)));
     const neighbourLink = (work: { id: number; slug: string | null; title: string | null; seoTitle: string | null; imageUrl: string } | null) => {
         if (!work) return null;
         const { props } = getImageProps({ src: work.imageUrl, alt: '', fill: true, sizes: artworkImageSizes });
-        return { href: paintingPath(work), title: paintingDisplayTitle(work), image: { src: props.src, srcSet: props.srcSet, sizes: artworkImageSizes } };
+        const blur = blurs.get(work.id);
+        return { href: paintingPath(work), title: paintingDisplayTitle(work), image: { src: props.src, srcSet: props.srcSet, sizes: artworkImageSizes, ...(blur ? { blur } : {}) } };
     };
     const navigation = neighbours ? {
         prev: neighbourLink(neighbours.prev), next: neighbourLink(neighbours.next),
