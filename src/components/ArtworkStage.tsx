@@ -275,7 +275,7 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
 
     useEffect(() => {
         function sync() {
-            if (document.fullscreenElement || !fullscreenWanted) return;
+            if (document.fullscreenElement) return;
             // The browser left full screen (Esc or its own control): the photo goes back into the dialog too.
             fullscreenWanted = false;
             setFullscreen(false);
@@ -299,7 +299,7 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     }, [fullscreen]);
 
     const toggleFullscreen = useCallback(() => {
-        if (fullscreenWanted) {
+        if (fullscreen) {
             fullscreenWanted = false;
             setFullscreen(false);
             if (document.fullscreenElement) void document.exitFullscreen();
@@ -308,7 +308,22 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
         fullscreenWanted = true;
         setFullscreen(true);
         if (document.fullscreenEnabled && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
-    }, []);
+    }, [fullscreen]);
+
+    // Everything under the full screen photo leaves the keyboard and screen readers' reach until it closes.
+    useEffect(() => {
+        const visual = visualRef.current;
+        if (!fullscreen || !visual) return;
+        const made: Element[] = [];
+        for (let node: Element | null = visual; node && node !== document.body; node = node.parentElement) {
+            for (const sibling of node.parentElement?.children ?? []) {
+                if (sibling === node || sibling.hasAttribute('inert') || ['SCRIPT', 'STYLE', 'LINK'].includes(sibling.tagName)) continue;
+                sibling.setAttribute('inert', '');
+                made.push(sibling);
+            }
+        }
+        return () => made.forEach(element => element.removeAttribute('inert'));
+    }, [fullscreen]);
 
     useEffect(() => warmRoomWhenIdle(), []);
 

@@ -97,6 +97,11 @@ const nextConfig: NextConfig = {
                 source: '/icon.png',
                 destination: '/sitedata/icon.png',
             },
+            // Browsers and search engines ask for /favicon.ico even when the page names its icons.
+            {
+                source: '/favicon.ico',
+                destination: '/sitedata/icon.png',
+            },
             {
                 source: '/apple-icon.png',
                 destination: '/sitedata/icon-192x192.png',

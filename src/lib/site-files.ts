@@ -50,9 +50,13 @@ export async function readSiteFile(key: string, database: StoreDb = db) {
         // Inside a transaction read the database directly; otherwise read through the Blobs cache.
         if (database !== db) return readDatabaseFile(key, database);
         // Concurrent reads of the same file in this process share one database read.
+        // Artwork photos never change under the same name, so they go through the Blobs cache.
+        // Other files are replaced in place, and Blobs spreads a change only within about a minute:
+        // they are small, read from the database, and the CDN keeps them until the next save.
         let pending = reading.get(key);
         if (!pending) {
-            pending = cachedBytes(`file/${key}`, () => readDatabaseFile(key, db)).finally(() => reading.delete(key));
+            const load = () => readDatabaseFile(key, db);
+            pending = (key.startsWith('paintings/') ? cachedBytes(`file/${key}`, load) : load()).finally(() => reading.delete(key));
             reading.set(key, pending);
         }
         return pending;
@@ -111,11 +115,19 @@ export async function writeSiteFile(key: string, data: Buffer | string, exclusiv
     const content = Buffer.isBuffer(data) ? data : Buffer.from(data);
     if (databaseSiteFiles) {
         const insert = database.insert(siteFiles).values({ key, content });
-        await forgetCached(...siteFileCacheKeys(key));
-        if (key.startsWith('paintings/')) await (await import('@/lib/artwork-palette')).forgetArtworkPalette(key);
-        expireCdnCopy(key);
-        if (exclusive) return (await insert.onConflictDoNothing().returning({ key: siteFiles.key })).length === 1;
+        // Cached copies are dropped after the write, so a read in between cannot cache the old bytes again.
+        const forget = async () => {
+            await forgetCached(...siteFileCacheKeys(key));
+            if (key.startsWith('paintings/')) await (await import('@/lib/artwork-palette')).forgetArtworkPalette(key);
+            expireCdnCopy(key);
+        };
+        if (exclusive) {
+            const written = (await insert.onConflictDoNothing().returning({ key: siteFiles.key })).length === 1;
+            if (written) await forget();
+            return written;
+        }
         await insert.onConflictDoUpdate({ target: siteFiles.key, set: { content } });
+        await forget();
         return true;
     }
     await fs.mkdir(path.dirname(filename), { recursive: true });
