@@ -4363,8 +4363,34 @@ html.dark .theme-toggle:hover > .theme-toggle-sun {
   height: 100%;
 }
 
-.artwork-photo-media[data-pending] > img:not(.artwork-image--pending) {
+.artwork-photo-media[data-pending] > img {
   visibility: hidden;
+}
+
+/* Until the photo of a flicked-to work arrives, its tiny version fills the frame, softly blurred. */
+.artwork-pending {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.artwork-pending::before {
+  content: "";
+  position: absolute;
+  inset: clamp(.2rem, .7vw, .65rem);
+  background: var(--pending-blur, none) center / contain no-repeat;
+  filter: blur(18px) saturate(1.1);
+  transform: scale(.96);
+  opacity: .9;
+}
+
+.artwork-pending .artwork-image--pending {
+  opacity: 0;
+  transition: opacity .25s ease-out;
+}
+
+.artwork-pending[data-loaded] .artwork-image--pending {
+  opacity: 1;
 }
 
 .artwork-pending-title {
