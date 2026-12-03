@@ -2078,6 +2078,38 @@ a.press-admin-primary:hover {
   }
 }
 
+/* The grabber says the dialog can be pulled down to close; only where that works. */
+.gallery-dialog-grabber {
+  display: none;
+}
+
+@media (max-width: 51.99rem) and (pointer: coarse) {
+  .gallery-dialog--artwork > .gallery-dialog-toolbar {
+    position: relative;
+  }
+
+  .gallery-dialog-grabber {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: block;
+    width: 2.6rem;
+    height: .3rem;
+    border-radius: 999px;
+    background: var(--gallery-muted);
+    opacity: .55;
+    translate: -50% -50%;
+  }
+
+  .gallery-dialog--artwork[data-pulling] {
+    border-radius: 14px 14px 0 0;
+  }
+
+  .gallery-dialog--artwork[data-pulling]::backdrop {
+    opacity: calc(1 - var(--pull, 0));
+  }
+}
+
 /* Each artwork lends its colours to its own room. */
 .artwork-view[data-palette] .artwork-stage {
   background:
@@ -2883,6 +2915,11 @@ a.press-admin-primary:hover {
   touch-action: pan-y;
 }
 
+/* Zoomed in, one finger moves around the photo and two keep zooming: the page itself never zooms. */
+.artwork-photo-viewport[data-zoomed] {
+  touch-action: pan-x pan-y;
+}
+
 /* The counter shows its arrows only where swiping replaces the buttons. */
 .artwork-pager-count {
   display: inline-flex;
@@ -3106,6 +3143,20 @@ a.press-admin-primary:hover {
 .admin-status[data-status="commission"]::before { background: var(--gallery-blue); }
 .admin-status:is([data-status="sold"], [data-status="private_collection"])::before { background: var(--gallery-red); }
 
+/* Phones: the status menu takes the room left by the action icons instead of pushing past the edge. */
+@media (max-width: 39.99rem) {
+  .admin-status {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .admin-status select {
+    width: 100%;
+    min-width: 0;
+    text-overflow: ellipsis;
+  }
+}
+
 .admin-missing {
   color: var(--gallery-accent);
 }
@@ -3314,6 +3365,52 @@ a.press-admin-primary:hover {
 
 .catalogue-save [data-ok="true"] { color: var(--gallery-green); font-size: .8rem; }
 .catalogue-save [data-ok="false"] { color: var(--gallery-accent); font-size: .8rem; }
+.catalogue-save .catalogue-view {
+  font-size: .8rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+/* Quick filters of the back office lists. */
+.admin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin-top: .35rem;
+}
+
+.admin-filters button {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.5rem;
+  padding-inline: .8rem;
+  border: 1px solid var(--gallery-muted);
+  border-radius: 999px;
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+  font-size: .85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.admin-filters button small {
+  color: var(--gallery-muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-filters button[aria-pressed="true"] {
+  border-color: var(--gallery-ink);
+  background: var(--gallery-ink);
+  color: var(--gallery-paper);
+}
+
+.admin-filters button[aria-pressed="true"] small {
+  color: inherit;
+  opacity: .75;
+}
 
 @media (max-width: 40rem) {
   .catalogue-row {
@@ -3981,10 +4078,65 @@ html.dark .theme-toggle:hover > .theme-toggle-sun {
 }
 
 .gallery-search-empty {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
   max-width: 40rem;
   margin: 2rem auto;
   color: var(--gallery-muted);
   text-align: center;
+}
+
+.gallery-search-empty ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+}
+
+.gallery-search-empty ul button {
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1.5px solid var(--gallery-ink);
+  border-radius: 999px;
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+  font-size: .9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gallery-search-empty ul button:hover {
+  background: var(--gallery-frame);
+}
+
+/* "12 opere per «cilindri»" right under the filters. */
+.gallery-result-count:not([data-visible]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.gallery-result-count[data-visible] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem .75rem;
+  margin: .25rem 0 1rem;
+  color: var(--gallery-muted);
+  font-size: .95rem;
+}
+
+.gallery-result-count strong {
+  color: var(--gallery-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.gallery-result-count .gallery-text-link {
+  font-size: .9rem;
 }
 
 @media (max-width: 39.99rem) {

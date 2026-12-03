@@ -9,7 +9,7 @@ import { artworkStatus, priceMode, priceModeLabels, type ArtworkStatus, type Pri
 export type CatalogueItem = {
     id: number; title: string; imageUrl: string; width: number | null; height: number | null;
     year: number | null; medium: string | null; support: string | null; sold: boolean | null; acquisitionStatus: string | null;
-    price: number | null; priceMode: string | null;
+    price: number | null; priceMode: string | null; href: string;
 };
 
 const statuses: [ArtworkStatus, string][] = [
@@ -47,6 +47,7 @@ export default function CatalogueRow({ item }: { item: CatalogueItem }) {
                 <div className="catalogue-save">
                     <button type="submit" disabled={pending}>{pending ? 'Salvo…' : 'Salva'}</button>
                     {state && <span role="status" data-ok={state.ok}>{state.message}</span>}
+                    {state?.ok && <a href={item.href} target="_blank" rel="noopener" className="catalogue-view">Vedi sul sito</a>}
                 </div>
             </form>
         </li>

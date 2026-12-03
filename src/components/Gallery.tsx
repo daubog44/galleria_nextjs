@@ -19,6 +19,8 @@ interface GalleryProps {
 }
 
 type FilterKind = 'colore' | 'formato' | 'cerca';
+// Words that always find works in this catalogue: shapes, themes and colours.
+const searchSuggestions = ['cilindri', 'vetrata', 'figura', 'coni', 'sfere', 'blu', 'rosso'];
 type Filter = { kind: FilterKind; value: string };
 
 function warmGalleryImages(paintings: GalleryPainting[]) {
@@ -104,6 +106,13 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
             if (text.length >= 2) void applyFilter({ kind: 'cerca', value: text.slice(0, 80) });
             else if (filter?.kind === 'cerca') void applyFilter(null);
         }, text ? 350 : 0);
+    }
+
+    // A suggested word fills the field and searches at once.
+    function suggest(word: string) {
+        clearTimeout(searchTimer.current);
+        setQuery(word);
+        void applyFilter({ kind: 'cerca', value: word });
     }
 
     function choose(next: Filter | null) {
@@ -281,6 +290,15 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
                 </div>
             )}
 
+            {/* The result count sits right under the filters, where the eye is after typing or tapping a chip. */}
+            <p className="gallery-result-count" role="status" data-visible={(filtered !== null && !filtering) || undefined}>
+                {filtered && !filtering && (filtered.length === 0 ? 'Nessuna opera trovata.' : <>
+                    <span><strong>{filtered.length}</strong> {filtered.length === 1 ? 'opera' : 'opere'}
+                        {searched ? ` per «${searched}»` : colour ? ` con toni ${colours.find(option => option.family === colour)?.name.toLowerCase()}`
+                            : ` in formato ${formats.find(option => option.format === format)?.name.toLowerCase()}`}</span>
+                    <button type="button" className="gallery-text-link" onClick={() => choose(null)}>Mostra tutte</button>
+                </>)}
+            </p>
             {filterError && (
                 <p className="gallery-browse-error colour-filter-error" role="alert">
                     Non riesco a caricare queste opere.{' '}
@@ -289,7 +307,17 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
             )}
             <div className="gallery-results" data-busy={filtering || undefined} data-compact={compact || undefined}>
                 {filtered && filtered.length === 0
-                    ? <p className="gallery-search-empty">Nessuna opera per «{filter?.value}». Prova con una forma o un colore: «cilindri», «sfere», «blu».</p>
+                    ? (
+                        <div className="gallery-search-empty">
+                            <p>Nessuna opera per «{filter?.value}». Prova con una forma, un tema o un colore:</p>
+                            <ul role="list">
+                                {searchSuggestions.map(word => (
+                                    <li key={word}><button type="button" onClick={() => suggest(word)} data-umami-event="cerca-suggerimento">{word}</button></li>
+                                ))}
+                            </ul>
+                            <button type="button" className="gallery-text-link" onClick={() => choose(null)}>Mostra tutte le opere</button>
+                        </div>
+                    )
                     : filtered
                     ? <GalleryWall key={`${filter?.kind}-${filter?.value}`} paintings={filtered} />
                     : <GalleryWall paintings={paintings} eager ref={wall} />}
@@ -325,7 +353,6 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
                     </p>
                 </div>
             )}
-            <p className="sr-only" role="status">{filtered ? `${filtered.length} opere mostrate.` : ''}</p>
         </>
     );
 }

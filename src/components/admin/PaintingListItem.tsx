@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Edit2 } from 'lucide-react';
+import { Edit2, ExternalLink } from 'lucide-react';
+import { paintingPath } from '@/lib/public-paths';
 import { DeleteForm } from './DeleteForm';
 import { deletePainting } from '@/app/admin/paintings/actions';
 import { artworkStatus } from '@/lib/painting-commerce';
@@ -24,6 +25,7 @@ interface Painting {
     year: number | null;
     medium: string | null;
     createdAt: Date | null;
+    slug?: string | null;
 }
 
 export function PaintingListItem({ painting }: { painting: Painting }) {
@@ -57,8 +59,18 @@ export function PaintingListItem({ painting }: { painting: Painting }) {
                         </p>
                     </div>
                 </div>
-                <div className="flex items-center justify-end w-full sm:w-auto space-x-4">
+                <div className="flex min-w-0 items-center justify-end w-full sm:w-auto gap-1 sm:gap-3">
                     <StatusSelect id={painting.id} status={artworkStatus(painting)} />
+                    <a
+                        href={paintingPath(painting)}
+                        target="_blank"
+                        rel="noopener"
+                        className="text-gray-500 hover:text-gray-900 dark:text-gray-400 dark:hover:text-white p-2"
+                        title="Vedi sul sito"
+                        aria-label={`Vedi «${title}» sul sito`}
+                    >
+                        <ExternalLink className="w-5 h-5" aria-hidden="true" />
+                    </a>
                     <Link
                         href={`/admin/paintings/${painting.id}`}
                         className="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 p-2"
