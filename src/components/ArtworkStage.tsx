@@ -22,16 +22,16 @@ function ZoomControls({ value, onChange, disabled = false }: {
 }) {
     return (
         <div className="artwork-zoom-controls" role="group" aria-label="Zoom">
-            <button type="button" aria-label="Riduci zoom" disabled={disabled || value === 1} onClick={() => onChange(value - zoomStep)}>
+            <button type="button" aria-label="Riduci zoom" disabled={disabled || value <= 1} onClick={() => onChange(Math.max(1, value - zoomStep))}>
                 <Minus aria-hidden="true" size={18} />
             </button>
-            <button type="button" aria-label={`Ripristina zoom da ${value * 100}% a 100%`} disabled={disabled} onClick={() => onChange(1)}>
-                {value * 100}%
+            <button type="button" aria-label={`Ripristina zoom da ${Math.round(value * 100)}% a 100%`} disabled={disabled} onClick={() => onChange(1)}>
+                {Math.round(value * 100)}%
             </button>
-            <button type="button" aria-label="Aumenta zoom" disabled={disabled || value === maxZoom} onClick={() => onChange(value + zoomStep)}>
+            <button type="button" aria-label="Aumenta zoom" disabled={disabled || value >= maxZoom} onClick={() => onChange(Math.min(maxZoom, value + zoomStep))}>
                 <Plus aria-hidden="true" size={18} />
             </button>
-            <output className="sr-only" aria-live="polite">Zoom {value * 100}%</output>
+            <output className="sr-only" aria-live="polite">Zoom {Math.round(value * 100)}%</output>
         </div>
     );
 }
@@ -57,9 +57,9 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen 
     useEffect(() => {
         if (!onSwipe || !neighbours || (!neighbours.prev && !neighbours.next) || !matchMedia('(pointer: coarse)').matches) return;
         try { if (localStorage.getItem(swipeHintKey)) return; } catch { /* storage blocked: still show the hint */ }
-        setHint(true);
-        const timer = setTimeout(() => setHint(false), 4500);
-        return () => clearTimeout(timer);
+        const show = setTimeout(() => setHint(true), 0);
+        const hide = setTimeout(() => setHint(false), 4500);
+        return () => { clearTimeout(show); clearTimeout(hide); };
     }, [onSwipe, neighbours]);
 
     function slide(offset: number, animate: boolean) {
@@ -98,24 +98,87 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen 
         element.scrollTop = centre.current.y * element.scrollHeight - element.clientHeight / 2;
     }, [zoom]);
 
-    function changeZoom(value: number) {
+    // Zooms around a point of the screen (the fingers or the tap), or around the centre for the buttons.
+    function changeZoom(value: number, focus?: { x: number; y: number }) {
+        const next = Math.min(maxZoom, Math.max(1, value));
         const element = viewport.current;
         if (element && element.scrollWidth && element.scrollHeight) {
-            centre.current = {
-                x: (element.scrollLeft + element.clientWidth / 2) / element.scrollWidth,
-                y: (element.scrollTop + element.clientHeight / 2) / element.scrollHeight,
-            };
+            const rect = element.getBoundingClientRect();
+            const fx = focus ? focus.x - rect.left : element.clientWidth / 2;
+            const fy = focus ? focus.y - rect.top : element.clientHeight / 2;
+            // The detail under the focus stays under it after zooming.
+            const px = (element.scrollLeft + fx) / element.scrollWidth, py = (element.scrollTop + fy) / element.scrollHeight;
+            const width = element.clientWidth * next, height = element.clientHeight * next;
+            centre.current = { x: (px * width - fx + element.clientWidth / 2) / width, y: (py * height - fy + element.clientHeight / 2) / height };
         }
-        setZoom(value);
+        setZoom(next);
+    }
+
+    // Two fingers zoom the photo; a double tap zooms in on a detail and back out.
+    const touches = useRef(new Map<number, { x: number; y: number }>());
+    const pinch = useRef<{ distance: number; zoom: number } | null>(null);
+    const tap = useRef<{ x: number; y: number; at: number; moved: boolean } | null>(null);
+    const lastTap = useRef<{ x: number; y: number; at: number } | null>(null);
+    const lastPointer = useRef('mouse');
+    const spread = () => {
+        const [a, b] = [...touches.current.values()];
+        return { distance: Math.hypot(a.x - b.x, a.y - b.y) || 1, centre: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+    };
+
+    function pointerDown(event: PointerEvent<HTMLDivElement>) {
+        lastPointer.current = event.pointerType;
+        if (event.pointerType === 'mouse') return;
+        touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (touches.current.size === 2) {
+            // A second finger turns the swipe into a pinch.
+            if (swipe.current?.axis === 'x') slide(0, true);
+            swipe.current = null;
+            tap.current = null;
+            pinch.current = { distance: spread().distance, zoom };
+            return;
+        }
+        if (touches.current.size > 2) return;
+        tap.current = { x: event.clientX, y: event.clientY, at: Date.now(), moved: false };
+        if (zoom === 1 && onSwipe && event.isPrimary) swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: null, dx: 0 };
+    }
+
+    function pointerUp(event: PointerEvent<HTMLDivElement>, cancelled = false) {
+        touches.current.delete(event.pointerId);
+        if (pinch.current) {
+            if (touches.current.size < 2) {
+                pinch.current = null;
+                // Almost back to the whole photo: snap to it.
+                if (zoom < 1.1) changeZoom(1);
+            }
+            return;
+        }
+        const start = tap.current;
+        tap.current = null;
+        if (!cancelled && start && !start.moved && Date.now() - start.at < 300 && event.pointerType !== 'mouse') {
+            const previous = lastTap.current;
+            if (previous && Date.now() - previous.at < 320 && Math.hypot(previous.x - event.clientX, previous.y - event.clientY) < 30) {
+                lastTap.current = null;
+                swipe.current = null;
+                changeZoom(zoom > 1 ? 1 : 2, { x: event.clientX, y: event.clientY });
+                return;
+            }
+            lastTap.current = { x: event.clientX, y: event.clientY, at: Date.now() };
+        }
+        endSwipe(event, cancelled);
     }
 
     return (
         <div className="artwork-room-preview">
             <div className="artwork-photo-viewport" ref={viewport} tabIndex={zoom > 1 ? 0 : undefined} data-zoomed={zoom > 1 || undefined}
-                onPointerDown={event => {
-                    if (zoom === 1 && onSwipe && event.pointerType !== 'mouse' && event.isPrimary) swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: null, dx: 0 };
-                }}
+                onPointerDown={pointerDown}
                 onPointerMove={event => {
+                    if (touches.current.has(event.pointerId)) touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+                    if (tap.current && Math.hypot(event.clientX - tap.current.x, event.clientY - tap.current.y) > 10) tap.current.moved = true;
+                    if (pinch.current && touches.current.size >= 2) {
+                        const { distance, centre: focus } = spread();
+                        changeZoom(pinch.current.zoom * distance / pinch.current.distance, focus);
+                        return;
+                    }
                     const start = swipe.current;
                     if (!start || start.id !== event.pointerId) return;
                     const dx = event.clientX - start.x, dy = event.clientY - start.y;
@@ -129,8 +192,9 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen 
                     // The photo follows the finger; at the first or last work it resists.
                     slide(neighbours?.[dx < 0 ? 'next' : 'prev'] ? dx : dx * .25, false);
                 }}
-                onPointerUp={event => endSwipe(event)}
-                onPointerCancel={event => endSwipe(event, true)}
+                onPointerUp={event => pointerUp(event)}
+                onPointerCancel={event => pointerUp(event, true)}
+                onDoubleClick={event => { if (lastPointer.current === 'mouse') changeZoom(zoom > 1 ? 1 : 2, { x: event.clientX, y: event.clientY }); }}
                 aria-label={zoom > 1 ? 'Foto ingrandita. Scorri per esplorare i dettagli.' : undefined}>
                 <div className="artwork-photo-media" ref={media} data-nudge={hint || undefined} style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
                     {children}

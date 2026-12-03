@@ -1,26 +1,27 @@
 
 import { db } from '@/db';
 import { paintings } from '@/db/schema';
-import { desc, sql } from 'drizzle-orm';
+import { desc } from 'drizzle-orm';
 import Link from 'next/link';
 import { PaintingListItem } from '@/components/admin/PaintingListItem';
 import AdminPaintingSearch from '@/components/admin/AdminPaintingSearch';
-import { adminSearchText, searchPaintings } from '@/lib/painting-search';
+import { adminSelection } from '@/lib/painting-search';
 
 export default async function PaintingsList({
     searchParams,
 }: {
-    searchParams: Promise<{ page?: string; limit?: string; cerca?: string }>;
+    searchParams: Promise<{ page?: string; limit?: string; cerca?: string; filtro?: string }>;
 }) {
     const params = await searchParams;
     const page = Math.max(1, Math.floor(Number(params.page)) || 1);
     const limit = Math.min(100, Math.max(1, Math.floor(Number(params.limit)) || 10));
     const offset = (page - 1) * limit;
-    const query = params.cerca?.trim().slice(0, 80) ?? '';
-    // Pagination links keep the search and the page size.
+    let selection: ReturnType<typeof adminSelection<typeof paintings.$inferSelect>> | null = null;
+    // Pagination links keep the search, the filter and the page size.
     const pageHref = (target: number) => {
         const next = new URLSearchParams();
-        if (query) next.set('cerca', query);
+        if (selection?.query) next.set('cerca', selection.query);
+        if (selection?.filter) next.set('filtro', selection.filter);
         if (params.limit) next.set('limit', String(limit));
         next.set('page', String(target));
         return `/admin/paintings?${next}`;
@@ -31,16 +32,10 @@ export default async function PaintingsList({
     let allPaintings: typeof paintings.$inferSelect[] = [];
 
     try {
-        if (query) {
-            // A search reads the whole catalogue (about a hundred works) and pages through the matches.
-            const found = searchPaintings(await db.select().from(paintings).orderBy(desc(paintings.createdAt)), query, adminSearchText);
-            total = found.length;
-            allPaintings = found.slice(offset, offset + limit);
-        } else {
-            const totalResult = await db.select({ count: sql<number>`count(*)` }).from(paintings);
-            total = Number(totalResult[0].count);
-            allPaintings = await db.select().from(paintings).orderBy(desc(paintings.createdAt)).limit(limit).offset(offset);
-        }
+        // The whole catalogue is about a hundred works: one read gives the filter counts, the search and the page.
+        selection = adminSelection(await db.select().from(paintings).orderBy(desc(paintings.createdAt)), params);
+        total = selection.works.length;
+        allPaintings = selection.works.slice(offset, offset + limit);
         totalPages = Math.max(1, Math.ceil(total / limit));
     } catch (error) {
         console.warn("Database connection failed in Admin Paintings page (expected during build):", error);
@@ -72,7 +67,7 @@ export default async function PaintingsList({
                 </div>
             </div>
 
-            <AdminPaintingSearch found={query ? total : undefined} />
+            <AdminPaintingSearch found={selection?.query || selection?.filter ? total : undefined} filters={selection?.options} filter={selection?.filter} />
 
             <div className="bg-white dark:bg-neutral-800 shadow overflow-hidden sm:rounded-md">
                 <ul className="divide-y divide-gray-200 dark:divide-neutral-700">

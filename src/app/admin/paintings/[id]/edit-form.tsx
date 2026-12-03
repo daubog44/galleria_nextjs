@@ -8,6 +8,8 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { toast } from 'sonner';
+import { ExternalLink } from 'lucide-react';
+import { paintingPath } from '@/lib/public-paths';
 
 import { SeoFields, type SeoValues } from '@/components/admin/SeoFields';
 import ArtworkDetailsFields from '@/components/admin/ArtworkDetailsFields';
@@ -31,6 +33,7 @@ interface Painting {
     seoDescription: string | null;
     seoAltText: string | null;
     externalLink: string | null;
+    slug?: string | null;
 }
 
 export default function EditForm({ painting }: { painting: Painting }) {
@@ -84,7 +87,11 @@ export default function EditForm({ painting }: { painting: Painting }) {
         try {
             await stageAdminFile(form, 'image');
             await updatePainting(form);
-            toast.success('Opera aggiornata.');
+            // The saved artwork is one tap away, to check it on the site at once.
+            toast.success('Opera aggiornata.', {
+                duration: 10000,
+                action: { label: 'Vedi sul sito', onClick: () => window.open(paintingPath(painting), '_blank', 'noopener') },
+            });
             router.push('/admin/paintings');
         } catch {
             toast.error('Salvataggio non riuscito. Controlla i dati e l’immagine.');
@@ -100,6 +107,9 @@ export default function EditForm({ painting }: { painting: Painting }) {
     return (
         <form onSubmit={onSubmit} className="space-y-8 w-full max-w-full overflow-hidden">
             <input type="hidden" name="id" value={painting.id} />
+            <a href={paintingPath(painting)} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                <ExternalLink aria-hidden="true" className="w-4 h-4" /> Vedi l’opera sul sito
+            </a>
             {/* Keep existing URL if no new file uploaded */}
 
             <div className="space-y-6">
