@@ -3911,3 +3911,15 @@ html.dark .theme-toggle:hover > .theme-toggle-sun {
     font-size: .7rem;
   }
 }
+
+/* The "Torna su" button is fixed at the bottom right: the last footer row keeps room for it, so at
+   the end of the page Privacy and Cookie sit above the button instead of under it. */
+.site-footer-legal {
+  padding-bottom: 5.5rem;
+}
+
+@media (max-width: 47.99rem) {
+  body:has(.artwork-inquiry-bar[data-visible="true"]) .site-footer-legal {
+    padding-bottom: 9.5rem;
+  }
+}
