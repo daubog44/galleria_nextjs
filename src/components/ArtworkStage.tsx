@@ -3,13 +3,13 @@
 import { Box, ChevronLeft, ChevronRight, Frame, Image as ImageIcon, Maximize2, Minimize2, Minus, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, type PointerEvent, type ReactNode } from 'react';
+import { startTransition, useCallback, useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { defaultInterior, interiorAngle, interiorRooms, type Dimensions, type InteriorSettings } from '@/lib/interior-settings';
 import { formatArtworkMeasurements } from '@/lib/painting-commerce';
 import InteriorControls from './InteriorControls';
 import WallTry from './WallTry';
 import InkLoader from './InkLoader';
-import { flickHeading } from '@/lib/flick-heading';
+import { primeArtworkFacts, releaseArtworkFacts, showArtworkFacts, type ArtworkFacts, type ArtworkScope } from '@/lib/shown-artwork';
 import { warmRoom, warmRoomWhenIdle } from '@/lib/warm-room';
 import type { createArtworkRoom } from './artwork-room';
 
@@ -38,45 +38,73 @@ function ZoomControls({ value, onChange, disabled = false }: {
     );
 }
 
-const swipeHintKey = 'gallery-swipe-learned';
 
-// Fingers on the screen, wherever they went down. When the next page arrives in the middle of a swipe,
-// its photo has not seen the finger go down: it picks the swipe up from here instead of losing it.
+const swipeHintKey = 'gallery-swipe-learned';
+// Room between two photos of the strip, in pixels; the same as --slide-gap in the CSS.
+const slideGap = 24;
+
+// Fingers on the screen, wherever they went down. A page arriving in the middle of a swipe rebuilds the photo:
+// the new one picks the swipe up from here instead of losing it.
 const fingers = new Map<number, { x: number; y: number }>();
 if (typeof document !== 'undefined') {
     document.addEventListener('pointerdown', event => { if (event.pointerType !== 'mouse') fingers.set(event.pointerId, { x: event.clientX, y: event.clientY }); }, true);
     for (const type of ['pointerup', 'pointercancel'] as const) document.addEventListener(type, event => fingers.delete(event.pointerId), true);
 }
+// Until when a swipe is still carrying the strip. The next page waits for it, so it never arrives mid-gesture.
+// The trackpad gesture lives here too: a page arriving during its momentum must not count it twice.
+const gesture = { landingUntil: 0, wheel: { total: 0, used: false, until: 0 } };
+const gestureBusy = () => fingers.size > 0 || performance.now() < Math.max(gesture.landingUntil, gesture.wheel.until);
 
-// Where the visitor has flicked to: steps from the work of this page, and the work shown there (none when back home).
-// `resumed`: a flick carried over from the previous page, already on screen, so it does not slide in again.
-// `handoff`: the flick ended on this page's own work; its preloaded photo stays until the page's photo is ready to paint.
-type Flick = { step: number; from: 'prev' | 'next'; work: { title: string; image: NonNullable<NonNullable<Neighbour>['image']> } | null; resumed?: boolean; handoff?: boolean };
+// How the strip moved to the work now in the middle. `landed`: a swipe already carried it there.
+type Motion = { from: 'prev' | 'next'; landed: boolean; n: number } | null;
 
-function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen, flick }: {
+// A photo of the strip other than the page's own: the preloaded photo over its tiny blurred version.
+function Slide({ work, slot }: { work: Work; slot: number }) {
+    const [loaded, setLoaded] = useState(false);
+    const image = work.image!;
+    return (
+        <span className="artwork-slide artwork-pending" aria-hidden={slot !== 0 || undefined} data-loaded={loaded || undefined}
+            style={{ '--slot': slot, ...(image.blur ? { '--pending-blur': `url("${image.blur}")` } : {}) } as React.CSSProperties}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="artwork-image artwork-image--pending" alt={slot === 0 ? work.title : ''} decoding="async" draggable={false}
+                // Already downloaded: on screen from the first frame, without fading in.
+                ref={element => { if (element?.complete && element.naturalWidth && element.parentElement) element.parentElement.dataset.loaded = ''; }}
+                src={image.src} srcSet={image.srcSet} sizes={image.sizes}
+                onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
+            {slot === 0 && !loaded && <InkLoader label="Carico la foto…" className="ink-loader--photo" />}
+        </span>
+    );
+}
+
+// The photo, as a strip: the works before and after wait just outside the frame, so a swipe drags the next one in.
+function PhotoPreview({ children, ownSlot, slides, centreKey, onSwipe, neighbours, fullscreen, onFullscreen, motion }: {
     children: ReactNode;
-    onSwipe?: (direction: 'prev' | 'next') => void;
+    // Where the page's own photo sits in the strip (-1, 0, 1), or null when it is out of reach.
+    ownSlot: number | null;
+    // The other photos of the strip.
+    slides: { slot: number; work: Work }[];
+    // The work in the middle: zoom starts again for each one.
+    centreKey: string;
+    onSwipe?: (direction: 'prev' | 'next', landed: boolean) => void;
     neighbours?: { prev: boolean; next: boolean };
     fullscreen: boolean;
     onFullscreen: () => void;
-    // A work reached with a quick flick, shown at once from the preloaded photo while its page loads.
-    flick?: Flick | null;
+    motion: Motion;
 }) {
     const [zoom, setZoom] = useState(1);
-    const [loaded, setLoaded] = useState<string | null>(null);
-    const pending = flick?.work ?? null;
-    const pendingStep = flick?.step ?? 0;
-    const [shownStep, setShownStep] = useState(pendingStep);
-    if (shownStep !== pendingStep) {
+    const [zoomFor, setZoomFor] = useState(centreKey);
+    if (zoomFor !== centreKey) {
         // Every work starts whole, not zoomed.
-        setShownStep(pendingStep);
+        setZoomFor(centreKey);
         setZoom(1);
     }
     const viewport = useRef<HTMLDivElement>(null);
     const media = useRef<HTMLDivElement>(null);
     const centre = useRef({ x: .5, y: .5 });
-    // A touch that moves sideways drags the photo; one that moves up or down scrolls the page.
-    const swipe = useRef<{ id: number; x: number; y: number; axis: 'x' | 'y' | null; dx: number } | null>(null);
+    // A touch that moves sideways drags the strip; one that moves up or down scrolls the page.
+    const swipe = useRef<{ id: number; x: number; y: number; axis: 'x' | 'y' | null; dx: number; vx: number; t: number; lx: number } | null>(null);
+    // A swipe carrying the next photo to the middle; a new touch finishes it at once.
+    const landing = useRef<{ direction: 'prev' | 'next'; timer: ReturnType<typeof setTimeout> } | null>(null);
     // On touch screens a hint shows the swipe until the visitor has used it once.
     const [hint, setHint] = useState(false);
 
@@ -88,12 +116,21 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen,
         return () => { clearTimeout(show); clearTimeout(hide); };
     }, [onSwipe, neighbours]);
 
+    useEffect(() => () => { if (landing.current) clearTimeout(landing.current.timer); }, []);
+
     function slide(offset: number, animate: boolean) {
         const element = media.current;
         if (!element) return;
-        element.style.transition = animate ? 'translate .22s ease-out, opacity .22s ease-out' : 'none';
+        element.style.transition = animate ? 'translate .24s cubic-bezier(.2, .7, .3, 1)' : 'none';
         element.style.translate = offset ? `${offset}px 0` : '';
-        element.style.opacity = '';
+    }
+
+    function land() {
+        const current = landing.current;
+        if (!current) return;
+        clearTimeout(current.timer);
+        landing.current = null;
+        onSwipe?.(current.direction, true);
     }
 
     function endSwipe(event: PointerEvent<HTMLDivElement>, cancelled = false) {
@@ -101,33 +138,40 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen,
         swipe.current = null;
         if (!start || start.id !== event.pointerId || start.axis !== 'x') return;
         const direction = start.dx < 0 ? 'next' : 'prev';
-        // A clear sideways swipe towards an existing work moves there; anything else springs back.
-        if (cancelled || zoom !== 1 || Math.abs(start.dx) < 60 || !neighbours?.[direction]) return slide(0, true);
+        const element = media.current;
+        const width = element?.parentElement?.clientWidth || 400;
+        // A quarter of the photo, or a quick flick in the same direction, moves on; anything else springs back.
+        const recent = event.timeStamp - start.t < 90;
+        const flung = recent && Math.abs(start.vx) > .35 && Math.sign(start.vx) === Math.sign(start.dx) && Math.abs(start.dx) > 16;
+        if (cancelled || zoom !== 1 || !neighbours?.[direction] || (Math.abs(start.dx) < width * .25 && !flung)) {
+            gesture.landingUntil = performance.now() + 260;
+            return slide(0, true);
+        }
         try { localStorage.setItem(swipeHintKey, '1'); } catch { /* the hint simply shows again */ }
         setHint(false);
-        const element = media.current;
-        if (!element) return onSwipe?.(direction);
-        const width = element.parentElement?.clientWidth || 400;
-        element.style.transition = 'translate .14s ease-in, opacity .14s ease-in';
-        element.style.translate = `${direction === 'next' ? -width : width}px 0`;
-        element.style.opacity = '0';
-        // The next work slides in from the other side as soon as this one has left.
-        setTimeout(() => onSwipe?.(direction), 120);
+        if (!element) return onSwipe?.(direction, false);
+        // The strip glides on at the speed of the finger, until the next photo is in the middle.
+        const target = (direction === 'next' ? -1 : 1) * (width + slideGap);
+        const duration = Math.round(Math.min(320, Math.max(150, Math.abs(target - start.dx) / Math.max(Math.abs(start.vx), 1.3))));
+        element.style.transition = `translate ${duration}ms cubic-bezier(.25, .8, .35, 1)`;
+        element.style.translate = `${target}px 0`;
+        gesture.landingUntil = performance.now() + duration + 80;
+        landing.current = { direction, timer: setTimeout(land, duration) };
     }
 
-    // A new work slides in from the side it comes from.
+    // The strip settles on the new work: after a swipe it is already there; after an arrow or a key it slides in.
     useLayoutEffect(() => {
         const element = media.current;
-        if (!element || !flick || flick.resumed) return;
-        const width = element.parentElement?.clientWidth || 400;
+        if (!element || !motion) return;
         element.style.transition = 'none';
-        element.style.translate = `${flick.from === 'next' ? width * .35 : -width * .35}px 0`;
-        element.style.opacity = '0';
-        void element.offsetWidth;
-        element.style.transition = 'translate .26s cubic-bezier(.2, .7, .2, 1), opacity .2s ease-out';
         element.style.translate = '';
-        element.style.opacity = '';
-    }, [flick]);
+        if (motion.landed || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+        const width = (element.parentElement?.clientWidth || 400) + slideGap;
+        element.style.translate = `${motion.from === 'next' ? width : -width}px 0`;
+        void element.offsetWidth;
+        element.style.transition = 'translate .34s cubic-bezier(.2, .7, .2, 1)';
+        element.style.translate = '';
+    }, [motion]);
 
     useLayoutEffect(() => {
         const element = viewport.current;
@@ -135,6 +179,32 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen,
         element.scrollLeft = centre.current.x * element.scrollWidth - element.clientWidth / 2;
         element.scrollTop = centre.current.y * element.scrollHeight - element.clientHeight / 2;
     }, [zoom]);
+
+    // Trackpads: a sideways two-finger swipe moves to the next work, once per gesture.
+    const swipeByWheel = useEffectEvent((direction: 'prev' | 'next') => {
+        if (zoom === 1 && neighbours?.[direction]) onSwipe?.(direction, false);
+    });
+    const canSwipe = !!onSwipe;
+    useEffect(() => {
+        const element = viewport.current;
+        if (!element || !canSwipe) return;
+        function onWheel(event: WheelEvent) {
+            if (element!.hasAttribute('data-zoomed') || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+            // Also keeps the browser from going back a page.
+            event.preventDefault();
+            const wheel = gesture.wheel, now = performance.now();
+            // The gesture ends when the wheel has been quiet for a moment, momentum included.
+            if (now > wheel.until) { wheel.total = 0; wheel.used = false; }
+            wheel.until = now + 220;
+            if (wheel.used) return;
+            wheel.total += event.deltaX;
+            if (Math.abs(wheel.total) < 50) return;
+            wheel.used = true;
+            swipeByWheel(wheel.total > 0 ? 'next' : 'prev');
+        }
+        element.addEventListener('wheel', onWheel, { passive: false });
+        return () => element.removeEventListener('wheel', onWheel);
+    }, [canSwipe]);
 
     // Zooms around a point of the screen (the fingers or the tap), or around the centre for the buttons.
     function changeZoom(value: number, focus?: { x: number; y: number }) {
@@ -166,6 +236,7 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen,
     function pointerDown(event: PointerEvent<HTMLDivElement>) {
         lastPointer.current = event.pointerType;
         if (event.pointerType === 'mouse') return;
+        land();
         touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
         if (touches.current.size === 2) {
             // A second finger turns the swipe into a pinch.
@@ -177,7 +248,9 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen,
         }
         if (touches.current.size > 2) return;
         tap.current = { x: event.clientX, y: event.clientY, at: Date.now(), moved: false };
-        if (zoom === 1 && onSwipe && event.isPrimary) swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: null, dx: 0 };
+        if (zoom === 1 && onSwipe && event.isPrimary) {
+            swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: null, dx: 0, vx: 0, t: event.timeStamp, lx: event.clientX };
+        }
     }
 
     function pointerUp(event: PointerEvent<HTMLDivElement>, cancelled = false) {
@@ -205,6 +278,10 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen,
         endSwipe(event, cancelled);
     }
 
+    // Zoomed in, only the photo in the middle.
+    const shownSlides = zoom === 1 ? slides : slides.filter(item => item.slot === 0);
+    const placedOwn = zoom === 1 || ownSlot === 0 ? ownSlot : null;
+
     return (
         <div className="artwork-room-preview">
             <div className="artwork-photo-viewport" ref={viewport} tabIndex={zoom > 1 ? 0 : undefined} data-zoomed={zoom > 1 || undefined}
@@ -219,11 +296,16 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen,
                     }
                     const finger = fingers.get(event.pointerId);
                     if (!swipe.current && finger && zoom === 1 && onSwipe && event.isPrimary && !touches.current.size) {
-                        swipe.current = { id: event.pointerId, x: finger.x, y: finger.y, axis: null, dx: 0 };
+                        // The finger went down on the photo of the previous page.
+                        swipe.current = { id: event.pointerId, x: finger.x, y: finger.y, axis: null, dx: 0, vx: 0, t: event.timeStamp, lx: event.clientX };
                     }
                     const start = swipe.current;
                     if (!start || start.id !== event.pointerId) return;
                     const dx = event.clientX - start.x, dy = event.clientY - start.y;
+                    const elapsed = event.timeStamp - start.t;
+                    if (elapsed > 0) start.vx = start.vx * .5 + (event.clientX - start.lx) / elapsed * .5;
+                    start.t = event.timeStamp;
+                    start.lx = event.clientX;
                     if (!start.axis) {
                         if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
                         start.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
@@ -231,31 +313,22 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen,
                         setHint(false);
                     }
                     start.dx = dx;
-                    // The photo follows the finger; at the first or last work it resists.
+                    // The strip follows the finger; at the first or last work it resists.
                     slide(neighbours?.[dx < 0 ? 'next' : 'prev'] ? dx : dx * .25, false);
                 }}
                 onPointerUp={event => pointerUp(event)}
                 onPointerCancel={event => pointerUp(event, true)}
                 onDoubleClick={event => { if (lastPointer.current === 'mouse') changeZoom(zoom > 1 ? 1 : 2, { x: event.clientX, y: event.clientY }); }}
                 aria-label={zoom > 1 ? 'Foto ingrandita. Scorri per esplorare i dettagli.' : undefined}>
-                <div className="artwork-photo-media" ref={media} data-nudge={hint || undefined} data-pending={pending ? '' : undefined}
+                <div className="artwork-photo-media" ref={media} data-nudge={hint || undefined}
                     style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
-                    {children}
-                    {pending && (
-                        // While the photo loads: its tiny blurred version, never the work left behind.
-                        <span key={pending.image.src} className="artwork-pending" data-loaded={loaded === pending.image.src || undefined}
-                            style={pending.image.blur ? { '--pending-blur': `url("${pending.image.blur}")` } as React.CSSProperties : undefined}>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img className="artwork-image artwork-image--pending" alt={pending.title} decoding="async"
-                                // Already downloaded (the previous page showed it): on screen from the first frame, no fade.
-                                ref={image => { if (image?.complete && image.naturalWidth && image.parentElement) image.parentElement.dataset.loaded = ''; }}
-                                src={pending.image.src} srcSet={pending.image.srcSet} sizes={pending.image.sizes}
-                                onLoad={() => setLoaded(pending.image.src)} onError={() => setLoaded(pending.image.src)} />
-                        </span>
-                    )}
+                    <div className="artwork-slide artwork-slide--own" data-off={placedOwn === null || undefined} aria-hidden={placedOwn !== 0 || undefined}
+                        style={{ '--slot': placedOwn ?? 0 } as React.CSSProperties}>
+                        {children}
+                    </div>
+                    {shownSlides.map(({ slot, work }) => <Slide key={work.href} work={work} slot={slot} />)}
                 </div>
             </div>
-            {pending && loaded !== pending.image.src && <InkLoader label="Carico la foto…" className="ink-loader--photo" />}
             {hint && (
                 <p className="artwork-swipe-hint" aria-hidden="true">
                     <ChevronLeft size={16} /> Scorri per cambiare opera <ChevronRight size={16} />
@@ -390,37 +463,42 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
     );
 }
 
-type Neighbour = { href: string; title: string; image?: { src: string; srcSet?: string; sizes: string; blur?: string }; tint?: Record<string, string> } | null;
+type Neighbour = {
+    href: string;
+    title: string;
+    image?: { src: string; srcSet?: string; sizes: string; blur?: string };
+    // The work's colours for the room around the photo, as CSS variables.
+    tint?: Record<string, string>;
+    // What the details panel says about it.
+    facts?: ArtworkFacts;
+} | null;
+type Work = NonNullable<Neighbour>;
 
+type StageNavigation = {
+    prev: Neighbour; next: Neighbour; preload?: Neighbour[]; ahead?: Neighbour[]; behind?: Neighbour[];
+    current?: Work; position: number; total: number; replace: boolean;
+};
 
-function windowWork(navigation: StageNavigation | undefined, offset: number): Neighbour | undefined {
-    if (!navigation) return undefined;
-    if (offset === 0) return navigation.current ?? undefined;
+// The work `offset` steps away from the page's work, within the window the page brought.
+function windowWork(navigation: StageNavigation, offset: number): Neighbour | undefined {
+    if (offset === 0) return navigation.current;
     const side = offset > 0 ? navigation.ahead ?? [navigation.next] : navigation.behind ?? [navigation.prev];
     return side[Math.abs(offset) - 1] ?? undefined;
 }
 
-type StageNavigation = {
-    prev: Neighbour; next: Neighbour; preload?: Neighbour[]; ahead?: Neighbour[]; behind?: Neighbour[];
-    current?: NonNullable<Neighbour>; position: number; total: number; replace: boolean;
-};
-
-// The flick this page takes over from the previous one, if the visitor had already moved past it.
-function resumedFlick(navigation: StageNavigation | undefined): Flick | null {
-    const own = navigation?.current?.href, heading = flickHeading.current;
-    if (!heading || !own || performance.now() - heading.at > 15000) return null;
-    if (heading.href === own) {
-        const image = navigation.current?.image;
-        return image ? { step: 0, from: heading.from, work: { title: navigation.current!.title, image }, resumed: true, handoff: true } : null;
-    }
+// Every work seen so far, by its place in the catalogue. Each page adds the window around its own work,
+// so the strip goes on while the next page is still on its way.
+function catalogueWith(previous: Map<number, Work>, navigation: StageNavigation | undefined) {
+    const catalogue = new Map(previous);
+    if (!navigation) return catalogue;
     for (let offset = -6; offset <= 6; offset++) {
-        const work = offset ? windowWork(navigation, offset) : undefined;
-        if (work?.href === heading.href) return { step: offset, from: heading.from, work: work.image ? { title: work.title, image: work.image } : null, resumed: true };
+        const work = windowWork(navigation, offset);
+        if (work) catalogue.set(navigation.position + offset, work);
     }
-    return null;
+    return catalogue;
 }
 
-// A plain click moves at once inside the window; a click with a modifier still opens the link as usual.
+// A plain click moves at once along the strip; a click with a modifier still opens the link as usual.
 function followLink(event: React.MouseEvent<HTMLAnchorElement>, move: () => void) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
@@ -433,7 +511,7 @@ const warming = new Map<string, HTMLImageElement>();
 let fullscreenWanted = false;
 
 function warmWindow(works: Neighbour[], prefetch: (href: string) => void) {
-    const wanted = works.filter((work): work is NonNullable<Neighbour> => !!work?.image);
+    const wanted = works.filter((work): work is Work => !!work?.image);
     const keep = new Set(wanted.map(work => work.image!.src));
     for (const [src, image] of warming) {
         if (keep.has(src)) continue;
@@ -455,6 +533,40 @@ function warmWindow(works: Neighbour[], prefetch: (href: string) => void) {
     return () => timers.forEach(clearTimeout);
 }
 
+// The strip outlives its page: each new page rebuilds the stage, which picks up the strip where it was.
+type StripState = { catalogue: Map<number, Work>; shown: Shown; requested: string[]; anchor?: string };
+const strips = new Map<ArtworkScope, StripState>();
+const mountedStrips = new Map<ArtworkScope, number>();
+
+function resumeStrip(scope: ArtworkScope, navigation: StageNavigation | undefined): StripState {
+    const state = stripFor(scope, navigation);
+    // The details panel renders right after the stage: it must know the work on screen from its first frame.
+    const away = state.shown.pos !== (navigation?.position ?? 0);
+    primeArtworkFacts(scope, away ? state.catalogue.get(state.shown.pos)?.facts ?? null : null, state);
+    return state;
+}
+
+function stripFor(scope: ArtworkScope, navigation: StageNavigation | undefined): StripState {
+    const saved = strips.get(scope);
+    const ownPos = navigation?.position ?? 0, ownHref = navigation?.current?.href;
+    const catalogue = catalogueWith(saved?.catalogue ?? new Map(), navigation);
+    const fresh: Shown = { pos: ownPos, motion: null, handoff: false };
+    if (!saved || !ownHref) return { catalogue, shown: fresh, requested: [], anchor: ownHref };
+    if (saved.anchor === ownHref) return { ...saved, catalogue };
+    // The page the strip asked for: the work on screen stays, wherever the visitor has got to meanwhile.
+    const index = saved.requested.indexOf(ownHref);
+    if (index >= 0) {
+        return { catalogue, anchor: ownHref, requested: saved.requested.slice(index + 1),
+            shown: { pos: saved.shown.pos, motion: null, handoff: saved.shown.pos === ownPos && !!navigation?.current?.image } };
+    }
+    // Any other page (back button, a related work): its own work, from the preloaded photo while its own loads.
+    return { catalogue, anchor: ownHref, requested: [], shown: { ...fresh, handoff: !!navigation?.current?.image } };
+}
+
+// The work on screen, by its place in the catalogue. `handoff`: it is the page's own work, but the page's photo
+// is not ready to paint yet, so the preloaded one stays in the middle until it is.
+type Shown = { pos: number; motion: Motion; handoff: boolean };
+
 export default function ArtworkStage({ textureUrl, dimensions, title, paintingId, ratio, navigation, children }: {
     textureUrl: string;
     dimensions: Dimensions | null;
@@ -465,20 +577,49 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     children: ReactNode;
 }) {
     const router = useRouter();
-    // Quick flicks move through the preloaded works at once; the page follows when the visitor pauses.
-    const [flick, setFlick] = useState<Flick | null>(() => resumedFlick(navigation));
-    const [navigating, startNavigation] = useTransition();
-    const step = flick?.step ?? 0;
-    const touching = useRef(false);
-    // Back on this page's own address (a dialog opened over it has closed): its own work again.
-    // Any other change of address is the next page on its way: the work on screen stays until it arrives.
+    const scope: ArtworkScope = navigation?.replace ? 'modal' : 'page';
+    const ownPos = navigation?.position ?? 0;
+    const ownHref = navigation?.current?.href;
+    const [resumed] = useState(() => resumeStrip(scope, navigation));
+    const [catalogue, setCatalogue] = useState(resumed.catalogue);
+    const [catalogueOf, setCatalogueOf] = useState(navigation);
+    const [shown, setShown] = useState<Shown>(resumed.shown);
+    // Pages the strip asked for and still waiting for. Any other page arriving (back button, a related work) starts over there.
+    const [requested, setRequested] = useState<string[]>(resumed.requested);
+    const [anchor, setAnchor] = useState(ownHref);
+    const [view, setView] = useState<'photo' | '3d' | 'wall'>('photo');
+    // Back on this page's own address from elsewhere (the back button brings a kept page back): its own work again.
     const pathname = usePathname();
     const [seenPath, setSeenPath] = useState(pathname);
     if (seenPath !== pathname) {
         setSeenPath(pathname);
-        if (pathname === navigation?.current?.href) setFlick(null);
+        if (pathname === ownHref && shown.pos !== ownPos) setShown({ pos: ownPos, motion: null, handoff: false });
     }
-    const [view, setView] = useState<'photo' | '3d' | 'wall'>('photo');
+    if (catalogueOf !== navigation) {
+        setCatalogueOf(navigation);
+        setCatalogue(previous => catalogueWith(previous, navigation));
+    }
+    if (anchor !== ownHref) {
+        // A new page arrived. The visitor may have moved on meanwhile: the strip stays where it is.
+        setAnchor(ownHref);
+        const index = ownHref ? requested.indexOf(ownHref) : -1;
+        setRequested(index < 0 ? [] : requested.slice(index + 1));
+        if (index >= 0) setShown(current => ({ ...current, handoff: current.pos === ownPos }));
+        else {
+            setShown({ pos: ownPos, motion: null, handoff: !!navigation?.current?.image });
+            setView('photo');
+        }
+    }
+    // Kept for the next page, which rebuilds this stage.
+    useEffect(() => { strips.set(scope, { catalogue, shown, requested, anchor }); });
+    useEffect(() => {
+        mountedStrips.set(scope, (mountedStrips.get(scope) ?? 0) + 1);
+        return () => {
+            mountedStrips.set(scope, (mountedStrips.get(scope) ?? 1) - 1);
+            // Closed, not replaced by the next page: the next opening starts afresh.
+            setTimeout(() => { if (!mountedStrips.get(scope)) strips.delete(scope); }, 0);
+        };
+    }, [scope]);
     const [settings, setSettings] = useState(defaultInterior);
     const viewport = useId();
     const stageRef = useRef<HTMLDivElement>(null);
@@ -492,9 +633,7 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
         return () => {
             // Leaving the artworks (closing the dialog or the page) ends full screen; the next artwork keeps it.
             setTimeout(() => {
-                if (location.pathname.startsWith('/opera/')) return;
-                flickHeading.current = null;
-                if (!fullscreenWanted) return;
+                if (location.pathname.startsWith('/opera/') || !fullscreenWanted) return;
                 fullscreenWanted = false;
                 if (document.fullscreenElement) void document.exitFullscreen();
             }, 0);
@@ -555,90 +694,98 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
 
     useEffect(() => warmRoomWhenIdle(), []);
 
-    // The work `offset` steps away from this page's work, within the preloaded window.
-    const workAt = useCallback((offset: number) => windowWork(navigation, offset), [navigation]);
+    const shownWork = catalogue.get(shown.pos);
+    const away = shown.pos !== ownPos;
 
+    // The details panel follows the work on screen, before the frame is painted.
+    const factsOwner = resumed;
+    useLayoutEffect(() => { showArtworkFacts(scope, away ? shownWork?.facts ?? null : null, factsOwner); }, [scope, away, shownWork, factsOwner]);
+    useLayoutEffect(() => () => releaseArtworkFacts(scope, factsOwner), [scope, factsOwner]);
+
+    // Preloads the photos and pages around the work on screen.
     useEffect(() => {
         if (!navigation) return;
         const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
         if (connection?.saveData) return;
         let cancel: (() => void) | undefined;
-        // Around the work on screen: the two beside it first, then a little further. A short pause first,
-        // so flicking through quickly does not start downloads at every stop.
-        const around = step === 0 ? navigation.preload ?? [navigation.next, navigation.prev]
-            : [workAt(step), workAt(step + 1), workAt(step - 1), workAt(step + 2), workAt(step - 2)].filter(work => work !== undefined);
-        const timer = setTimeout(() => { cancel = warmWindow(around, href => router.prefetch(href)); }, step === 0 ? 250 : 120);
+        const around = [1, -1, 2, 3, -2].map(offset => catalogue.get(shown.pos + offset) ?? null);
+        const timer = setTimeout(() => { cancel = warmWindow(around, href => router.prefetch(href)); }, 150);
         return () => { clearTimeout(timer); cancel?.(); };
-    }, [navigation, router, step, workAt]);
+    }, [navigation, router, shown.pos, catalogue]);
 
     const open = useCallback((href: string) => {
-        startNavigation(() => {
+        setRequested(list => [...list, href]);
+        startTransition(() => {
             if (navigation?.replace) router.replace(href, { scroll: false });
             else router.push(href);
         });
-    }, [navigation, router]);
+    }, [navigation?.replace, router]);
 
-    // This page is where the flick was heading: it has arrived. A flick heading beyond this page's window
-    // (very fast, on a slow network) goes straight there.
+    // The page of the work on screen follows in the background, after a short pause (at once near the end of
+    // what the strip knows). Its arrival changes nothing on screen.
+    const targetHref = away ? shownWork?.href : undefined;
+    const waitingFor = requested.at(-1);
     useEffect(() => {
-        const own = navigation?.current?.href, heading = flickHeading.current;
-        if (!heading || !own) return;
-        if (heading.href === own || performance.now() - heading.at > 15000) flickHeading.current = null;
-        else if (!resumedFlick(navigation)) open(heading.href);
-    }, [navigation, open]);
-
-    // Arrived with a flick: once this page's own photo can paint, it takes over from the preloaded one, invisibly.
-    const handoff = !!flick?.handoff;
-    useEffect(() => {
-        if (!handoff) return;
-        let done = false;
-        const finish = () => { if (!done) { done = true; setFlick(current => current?.handoff ? null : current); } };
-        const image = stageRef.current?.querySelector<HTMLImageElement>('.artwork-photo-media > img.artwork-image:not(.artwork-image--preview)');
-        const fallback = setTimeout(finish, 6000);
-        if (!image) finish();
-        else {
-            const ready = () => image.decode().catch(() => undefined).then(finish);
-            if (image.complete) void ready();
-            else { image.addEventListener('load', ready, { once: true }); image.addEventListener('error', finish, { once: true }); }
-        }
-        return () => { done = true; clearTimeout(fallback); };
-    }, [handoff]);
-
-    // Back on this page after a dialog opened over it: the flick is over.
-    useEffect(() => {
-        if (pathname === navigation?.current?.href) flickHeading.current = null;
-    }, [pathname, navigation]);
-
-    // After a short pause on a work, its page loads; the work stays on screen until then.
-    useEffect(() => {
-        const target = step ? workAt(step) : null;
-        if (!target) return;
-        // Not while a finger is still on the photo: the visitor is still flicking.
+        if (!targetHref || waitingFor === targetHref) return;
+        const near = Math.abs(shown.pos - ownPos) >= 4;
         let timer: ReturnType<typeof setTimeout>;
         const later = (delay: number) => {
             timer = setTimeout(() => {
-                if (touching.current) return later(150);
-                open(target.href);
+                // Not while a finger is on the screen or a swipe is still gliding, unless the strip is running out of works.
+                if (gestureBusy() && !near) return later(120);
+                open(targetHref);
             }, delay);
         };
-        later(flick?.resumed ? 0 : 650);
+        later(near ? 0 : 400);
         return () => clearTimeout(timer);
-    }, [step, workAt, open, flick?.resumed]);
+    }, [targetHref, waitingFor, shown.pos, ownPos, open]);
 
-    const go = useCallback((direction: 'prev' | 'next') => {
-        const next = step + (direction === 'next' ? 1 : -1);
-        const work = workAt(next);
-        if (!work) return;
-        flickHeading.current = { href: work.href, from: direction, at: performance.now() };
-        setFlick({ step: next, from: direction, work: next === 0 || !work.image ? null : { title: work.title, image: work.image } });
-    }, [step, workAt]);
+    // The page's own photo takes over from the preloaded one once it can paint, in the same frame.
+    useEffect(() => {
+        if (!shown.handoff) return;
+        let done = false;
+        const finish = () => {
+            if (done) return;
+            done = true;
+            setShown(current => current.handoff ? { ...current, handoff: false } : current);
+        };
+        const image = stageRef.current?.querySelector<HTMLImageElement>('.artwork-slide--own img.artwork-image:not(.artwork-image--preview)');
+        const fallback = setTimeout(finish, 8000);
+        if (!image) void Promise.resolve().then(finish);
+        else {
+            const ready = () => image.decode().catch(() => undefined).then(finish);
+            if (image.complete) void ready();
+            else {
+                image.addEventListener('load', ready, { once: true });
+                image.addEventListener('error', finish, { once: true });
+            }
+        }
+        return () => { done = true; clearTimeout(fallback); };
+    }, [shown.handoff, anchor]);
 
-    const hasPrev = !!workAt(step - 1), hasNext = !!workAt(step + 1);
+    const go = useCallback((direction: 'prev' | 'next', landed = false) => {
+        setShown(current => {
+            const pos = current.pos + (direction === 'next' ? 1 : -1);
+            if (!catalogue.has(pos)) return current;
+            return { pos, handoff: false, motion: { from: direction, landed, n: (current.motion?.n ?? 0) + 1 } };
+        });
+        setView('photo');
+    }, [catalogue]);
+
+    const prevWork = catalogue.get(shown.pos - 1), nextWork = catalogue.get(shown.pos + 1);
+    const hasPrev = !!prevWork, hasNext = !!nextWork;
     const neighbours = useMemo(() => ({ prev: hasPrev, next: hasNext }), [hasPrev, hasNext]);
-    const prevWork = workAt(step - 1), nextWork = workAt(step + 1);
-    const shown = step ? workAt(step) : null;
-    // The room takes the colours of the work on screen at once, not when its page arrives.
-    const tint = shown?.tint;
+
+    // The strip: the work on screen and the one on each side. The page's own photo keeps its place in it,
+    // except while its preloaded copy is still standing in for it.
+    let ownSlot: number | null = null;
+    const slides: { slot: number; work: Work }[] = [];
+    for (const slot of [-1, 0, 1]) {
+        const pos = shown.pos + slot;
+        if (pos === ownPos && !(slot === 0 && shown.handoff)) { ownSlot = slot; continue; }
+        const work = catalogue.get(pos);
+        if (work?.image) slides.push({ slot, work });
+    }
 
     // ← and → move between artworks, unless the visitor is typing or another dialog is on top.
     useEffect(() => {
@@ -657,31 +804,32 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
         return () => window.removeEventListener('keydown', onKey);
     }, [navigation, go]);
 
+    // The room takes the colours of the work on screen at once, not when its page arrives.
+    const tint = away ? shownWork?.tint : undefined;
+
     return (
-        <div className="artwork-stage-shell" data-interior={view !== 'photo'} data-pending={step || navigating ? '' : undefined}
+        <div className="artwork-stage-shell" data-interior={view !== 'photo'}
             style={ratio ? { '--artwork-ratio': ratio.toFixed(3) } as React.CSSProperties : undefined}>
-            <div className="artwork-stage" ref={stageRef} style={tint as React.CSSProperties | undefined}
-                onPointerDown={() => { touching.current = true; }} onPointerUp={() => { touching.current = false; }}
-                onPointerCancel={() => { touching.current = false; }}>
+            <div className="artwork-stage" ref={stageRef} style={tint as React.CSSProperties | undefined}>
                 <div className="artwork-view-switch" role="group" aria-label="Visualizzazione dell’opera">
                     <button type="button" aria-pressed={view === 'photo'} aria-controls={viewport} onClick={() => setView('photo')}>
                         <ImageIcon aria-hidden="true" size={17} /> Foto
                     </button>
                     <button type="button" aria-pressed={view === '3d'} aria-controls={viewport} onClick={() => setView('3d')}
-                        onPointerEnter={warmRoom} onPointerDown={warmRoom} onFocus={warmRoom}
+                        onPointerEnter={warmRoom} onPointerDown={warmRoom} onFocus={warmRoom} disabled={away}
                         data-umami-event="anteprima-3d" data-umami-event-opera={paintingId}>
                         <Box aria-hidden="true" size={17} /> Vista 3D
                     </button>
-                    <button type="button" aria-pressed={view === 'wall'} aria-controls={viewport} onClick={() => setView('wall')}
+                    <button type="button" aria-pressed={view === 'wall'} aria-controls={viewport} onClick={() => setView('wall')} disabled={away}
                         data-umami-event="parete-apri" data-umami-event-opera={paintingId}>
                         <Frame aria-hidden="true" size={17} /> La tua parete
                     </button>
                 </div>
                 <div className="artwork-visual" id={viewport} ref={visualRef} data-fullscreen={fullscreen || undefined}>
                     {view === '3d' ? <RoomPreview textureUrl={textureUrl} dimensions={dimensions} title={title} settings={settings} onSettingsChange={setSettings} />
-                        : view === 'wall' ? <WallTry paintingSrc={textureUrl} title={title} paintingId={paintingId} dimensions={dimensions} />
+                        : view === 'wall' ? <WallTry key={paintingId} paintingSrc={textureUrl} title={title} paintingId={paintingId} dimensions={dimensions} />
                         : <PhotoPreview onSwipe={navigation ? go : undefined} neighbours={neighbours} fullscreen={fullscreen} onFullscreen={toggleFullscreen}
-                            flick={flick}>{children}</PhotoPreview>}
+                            ownSlot={ownSlot} slides={slides} centreKey={shownWork?.href ?? String(shown.pos)} motion={shown.motion}>{children}</PhotoPreview>}
                     {view === 'photo' && navigation && (
                         <nav className="artwork-pager" aria-label="Opere vicine">
                             {prevWork && (
@@ -698,13 +846,11 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
                             )}
                             <span className="artwork-pager-count">
                                 <ChevronLeft aria-hidden="true" size={14} data-off={!prevWork || undefined} />
-                                {navigation.position + step} di {navigation.total}
+                                {shown.pos} di {navigation.total}
                                 <ChevronRight aria-hidden="true" size={14} data-off={!nextWork || undefined} />
                             </span>
-                            {shown && <p className="artwork-pending-title" aria-live="polite">{shown.title}</p>}
                         </nav>
                     )}
-                    {(step !== 0 || navigating) && <span className="artwork-stage-progress" aria-hidden="true" />}
                 </div>
             </div>
         </div>

@@ -15,6 +15,8 @@ import { getArtworkImageSizes } from '@/lib/painting-images';
 import { getArtworkPalette, type ArtworkPalette } from '@/lib/artwork-palette';
 import { siteFileKey } from '@/lib/site-files';
 import CopyArtworkLink from './CopyArtworkLink';
+import { ArtworkDetails, ArtworkFactsDescription, ArtworkFactsHead } from './ArtworkFacts';
+import type { ArtworkFacts } from '@/lib/shown-artwork';
 
 interface PaintingDetailProps {
     painting: NonNullable<Awaited<ReturnType<typeof getPainting>>>;
@@ -31,10 +33,40 @@ function stageTint(palette: ArtworkPalette): Record<string, string> {
     };
 }
 
+function colourBand(palette: ArtworkPalette) {
+    return `linear-gradient(90deg, ${palette.colors.map((color, index, all) => `${color} ${index / all.length * 100}% ${(index + 1) / all.length * 100}%`).join(', ')})`;
+}
+
+type FactsSource = Parameters<typeof paintingDisplayTitle>[0] & Parameters<typeof artworkStatus>[0] & Parameters<typeof publicPrice>[0]
+    & Parameters<typeof paintingDescription>[0] & {
+        year: string | number | null; medium: string | null; support: string | null; width: number | null; height: number | null;
+    };
+
+// What the details panel says about a work: computed the same way for the page's work and the ones around it.
+function artworkFacts(work: FactsSource, palette: ArtworkPalette | null | undefined): ArtworkFacts {
+    const dimensions = artworkMeasurements(work.width, work.height);
+    const status = artworkStatus(work);
+    const canInquire = status !== 'private_collection' && status !== 'sold';
+    const price = publicPrice(work);
+    return {
+        title: paintingDisplayTitle(work),
+        status,
+        statusLabel: artworkStatusLabels[status],
+        price: canInquire ? { mode: price.mode, label: price.label } : null,
+        specs: ([
+            ['Anno', work.year],
+            ['Tecnica', work.medium],
+            ['Supporto', work.support],
+            ['Dimensioni', dimensions ? formatArtworkMeasurements(dimensions) : null],
+        ] as const).filter(([, value]) => value).map(([label, value]) => [label, String(value)]),
+        description: paintingDescription(work) ?? null,
+        band: palette?.colors.length ? colourBand(palette) : null,
+    };
+}
+
 export default async function PaintingDetail({ painting, isModal = false }: PaintingDetailProps) {
     const title = paintingDisplayTitle(painting);
-    const description = paintingDescription(painting);
-    const Heading = isModal ? 'h2' : 'h1';
+    const scope = isModal ? 'modal' : 'page';
     const dimensions = artworkMeasurements(painting.width, painting.height);
     const formattedDimensions = dimensions ? formatArtworkMeasurements(dimensions) : undefined;
     const status = artworkStatus(painting);
@@ -42,12 +74,6 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
     const contact = canInquire ? await getStudioContact() : null;
     const url = absoluteUrl(paintingPath(painting));
     const actionsId = `artwork-actions-${painting.id}`;
-    const specs = ([
-        ['Anno', painting.year],
-        ['Tecnica', painting.medium],
-        ['Supporto', painting.support],
-        ['Dimensioni', formattedDimensions],
-    ] as const).filter(([, value]) => value);
     const imageAlt = painting.seoAltText || title;
     const { props: texture } = getImageProps({ src: painting.imageUrl, alt: imageAlt, width: 960, height: 960 });
     const [sizes, palette, neighbours] = await Promise.all([
@@ -59,7 +85,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
     const palettes = new Map(await Promise.all(windowWorks.map(async work =>
         [work.id, await getArtworkPalette(work.imageUrl).catch(() => null)] as const)));
     // Each work in the window also carries its colours, so the room around the photo changes with it.
-    const neighbourLink = (work: { id: number; slug: string | null; title: string | null; seoTitle: string | null; imageUrl: string } | null, own?: ArtworkPalette | null) => {
+    const neighbourLink = (work: (FactsSource & { id: number; slug: string | null; imageUrl: string }) | null, own?: ArtworkPalette | null) => {
         if (!work) return null;
         const { props } = getImageProps({ src: work.imageUrl, alt: '', fill: true, sizes: artworkImageSizes });
         const workPalette = own === undefined ? palettes.get(work.id) : own;
@@ -68,6 +94,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
             href: paintingPath(work), title: paintingDisplayTitle(work),
             image: { src: props.src, srcSet: props.srcSet, sizes: artworkImageSizes, ...(blur ? { blur } : {}) },
             ...(workPalette ? { tint: stageTint(workPalette) } : {}),
+            facts: artworkFacts(work, workPalette),
         };
     };
     const navigation = neighbours ? {
@@ -85,15 +112,17 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
     // Each artwork's own colours tint its room, its colour band and its accents.
     const paletteStyle = palette ? {
         '--art-ground': palette.ground,
-        '--art-band': `linear-gradient(90deg, ${palette.colors.map((color, index, all) => `${color} ${index / all.length * 100}% ${(index + 1) / all.length * 100}%`).join(', ')})`,
+        '--art-band': colourBand(palette),
         ...Object.fromEntries(palette.colors.map((color, index) => [`--art-${index + 1}`, color])),
         ...(palette.blur ? { '--art-blur': `url("${palette.blur}")` } : {}),
     } as React.CSSProperties : undefined;
+    const facts = artworkFacts(painting, palette);
     const ratio = photoSize ? photoSize.width / photoSize.height : undefined;
 
     return (
         <div className={`artwork-view ${isModal ? 'artwork-view--modal' : 'gallery-page artwork-view--page'}`} style={paletteStyle} data-palette={palette ? '' : undefined}>
-            <ArtworkStage key={painting.id} textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id} ratio={ratio} navigation={navigation}>
+            {/* One stage for every work: moving between them keeps the photos on screen, the page only refreshes around them. */}
+            <ArtworkStage textureUrl={texture.src} dimensions={dimensions} title={title} paintingId={painting.id} ratio={ratio} navigation={navigation}>
                 {/* In the dialog, the gallery thumbnail is already cached: show it at once, the full photo replaces it when ready. */}
                 {isModal && <Image src={painting.imageUrl} alt="" aria-hidden="true" fill sizes={galleryImageSizes} quality={galleryImageQuality}
                     className="artwork-image artwork-image--preview" />}
@@ -108,25 +137,13 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                     {...(palette?.blur && !isModal ? { placeholder: 'blur' as const, blurDataURL: palette.blur } : {})}
                 />
             </ArtworkStage>
-            <div className="artwork-details">
+            <ArtworkDetails scope={scope}>
                 {!isModal && (
                     <Link href="/#opere" className="gallery-back-link">
                         <ArrowDownLeft aria-hidden="true" size={16} /> Tutte le opere
                     </Link>
                 )}
-                <Heading className="artwork-title" id={isModal ? 'artwork-dialog-title' : undefined}>{title}</Heading>
-                {palette && <span className="artwork-band" aria-hidden="true" />}
-                <div className="artwork-status-row">
-                    <p className="artwork-status" data-status={status}>{artworkStatusLabels[status]}</p>
-                    {canInquire && <p className="artwork-price" data-mode={publicPrice(painting).mode}>{publicPrice(painting).label}</p>}
-                </div>
-                {specs.length > 0 && (
-                    <dl className="artwork-specs">
-                        {specs.map(([label, value]) => (
-                            <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
-                        ))}
-                    </dl>
-                )}
+                <ArtworkFactsHead scope={scope} own={facts} heading={isModal ? 'h2' : 'h1'} headingId={isModal ? 'artwork-dialog-title' : undefined} />
 
                 {!canInquire && (
                     <p className="artwork-unavailable">
@@ -146,7 +163,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                             studioExternal={Boolean(contact.whatsapp)} />
                     </>
                 )}
-                {description && <p className="artwork-description">{description}</p>}
+                <ArtworkFactsDescription scope={scope} own={facts} />
                 <div className="artwork-original">
                     <a href={`${paintingPath(painting)}/scheda.pdf`} target="_blank" rel="noopener" className="gallery-text-link artwork-sheet-link"
                         data-umami-event="scheda-pdf" data-umami-event-opera={painting.id}>
@@ -158,7 +175,7 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
                         <Maximize aria-hidden="true" size={18} />
                     </a>
                 </div>
-            </div>
+            </ArtworkDetails>
         </div>
     );
 }
