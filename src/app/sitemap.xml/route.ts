@@ -4,7 +4,9 @@ import { GALLERY_PAGE_SIZE, paintingPath, reviewPath } from '@/lib/public-paths'
 import { absoluteUrl, publicImageUrl } from '@/lib/seo';
 import { colourFamilies, colourPath, getColourFamilyCounts, MIN_FAMILY_WORKS, type ColourFamily } from '@/lib/colour-families';
 
-export const revalidate = 3600;
+// Back-office saves refresh it at once (tag "paintings"); the daily pass is only a safety net, so the
+// database is not woken every hour just because a crawler asked.
+export const revalidate = 86400;
 
 function escapeXml(value: string) {
     return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

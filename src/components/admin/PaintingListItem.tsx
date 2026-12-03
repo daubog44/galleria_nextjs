@@ -51,7 +51,7 @@ export function PaintingListItem({ painting }: { painting: Painting }) {
                         <h3 className="text-lg font-medium text-indigo-600 truncate dark:text-indigo-400">
                             {title}
                         </h3>
-                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 truncate">
+                        <p className="mt-1 text-sm text-gray-500 dark:text-gray-400 sm:truncate">
                             {painting.width && painting.height ? `${painting.width}×${painting.height} cm · ` : ''}{painting.price ? `${painting.price} €` : 'Prezzo su richiesta'}
                             {missing.length > 0 && <span className="admin-missing"> · manca: {missing.join(', ')}</span>}
                         </p>

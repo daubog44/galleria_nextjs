@@ -7,7 +7,9 @@ const headers = { 'X-Robots-Tag': 'noindex' };
 
 // Every "load more" page is generated at build time and served from the CDN, colours included.
 export const dynamic = 'force-static';
-export const revalidate = 3600;
+// Back-office saves refresh it at once (tag "paintings"); the daily pass is only a safety net, so the
+// database is not woken every hour just because a crawler asked.
+export const revalidate = 86400;
 
 export async function generateStaticParams() {
     const total = await getPaintingCount().catch(() => 0);
