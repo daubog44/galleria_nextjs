@@ -2883,6 +2883,72 @@ a.press-admin-primary:hover {
   touch-action: pan-y;
 }
 
+/* The counter shows its arrows only where swiping replaces the buttons. */
+.artwork-pager-count {
+  display: inline-flex;
+  align-items: center;
+  gap: .2rem;
+}
+
+.artwork-pager-count svg {
+  display: none;
+}
+
+.artwork-pager-count svg[data-off] {
+  opacity: .3;
+}
+
+.artwork-swipe-hint {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 2.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .35rem .7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gallery-ink) 82%, transparent);
+  color: var(--gallery-paper);
+  font-size: .8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% 0;
+  animation: swipe-hint-in .3s ease-out both, swipe-hint-out .4s ease-in 4.1s forwards;
+}
+
+@keyframes swipe-hint-in { from { opacity: 0; translate: -50% .4rem; } }
+@keyframes swipe-hint-out { to { opacity: 0; } }
+
+/* Once, on the first artwork: the photo leans left and back, as if being swiped. */
+.artwork-photo-media[data-nudge] {
+  animation: swipe-nudge 1.4s ease-in-out .5s 1;
+}
+
+@keyframes swipe-nudge {
+  0%, 100% { translate: 0 0; }
+  35% { translate: -2.25rem 0; }
+  60% { translate: .4rem 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .artwork-photo-media[data-nudge] { animation: none; }
+  .artwork-swipe-hint { animation: swipe-hint-out .4s ease-in 4.1s forwards; }
+}
+
+/* Phones swipe between artworks: the arrows leave the photo but stay reachable from the keyboard. */
+@media (max-width: 47.99rem) and (pointer: coarse) {
+  .artwork-pager-link:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .artwork-pager-count svg {
+    display: block;
+  }
+}
+
 @media (max-width: 47.99rem) {
   .artwork-pager-link {
     width: 2.5rem;
@@ -3042,6 +3108,68 @@ a.press-admin-primary:hover {
 
 .admin-missing {
   color: var(--gallery-accent);
+}
+
+/* Back office search, the same as the gallery's: "Quadri" and "Completa catalogo". */
+.admin-search {
+  display: grid;
+  gap: .4rem;
+  margin-bottom: 1.25rem;
+}
+
+.admin-search label {
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--gallery-ink);
+}
+
+.admin-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 36rem;
+}
+
+.admin-search-field > svg {
+  position: absolute;
+  left: .75rem;
+  color: var(--gallery-muted);
+  pointer-events: none;
+}
+
+.admin-search-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .5rem 2.75rem .5rem 2.5rem;
+  border: 1px solid var(--gallery-muted);
+  border-radius: .35rem;
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+  font-size: 1rem;
+}
+
+.admin-search-field input::-webkit-search-cancel-button { display: none; }
+
+.admin-search-field input[aria-busy="true"] { cursor: progress; }
+
+.admin-search-field button {
+  position: absolute;
+  right: .25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: .3rem;
+  color: var(--gallery-muted);
+}
+
+.admin-search-field button:hover { color: var(--gallery-ink); }
+
+.admin-search p {
+  font-size: .9rem;
+  color: var(--gallery-muted);
 }
 
 .catalogue-page {

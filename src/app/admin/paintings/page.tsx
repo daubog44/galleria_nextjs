@@ -4,27 +4,44 @@ import { paintings } from '@/db/schema';
 import { desc, sql } from 'drizzle-orm';
 import Link from 'next/link';
 import { PaintingListItem } from '@/components/admin/PaintingListItem';
+import AdminPaintingSearch from '@/components/admin/AdminPaintingSearch';
+import { adminSearchText, searchPaintings } from '@/lib/painting-search';
 
 export default async function PaintingsList({
     searchParams,
 }: {
-    searchParams: Promise<{ page?: string; limit?: string }>;
+    searchParams: Promise<{ page?: string; limit?: string; cerca?: string }>;
 }) {
     const params = await searchParams;
-    const page = Number(params.page) || 1;
-    const limit = Number(params.limit) || 10;
+    const page = Math.max(1, Math.floor(Number(params.page)) || 1);
+    const limit = Math.min(100, Math.max(1, Math.floor(Number(params.limit)) || 10));
     const offset = (page - 1) * limit;
+    const query = params.cerca?.trim().slice(0, 80) ?? '';
+    // Pagination links keep the search and the page size.
+    const pageHref = (target: number) => {
+        const next = new URLSearchParams();
+        if (query) next.set('cerca', query);
+        if (params.limit) next.set('limit', String(limit));
+        next.set('page', String(target));
+        return `/admin/paintings?${next}`;
+    };
 
     let total = 0;
     let totalPages = 0;
     let allPaintings: typeof paintings.$inferSelect[] = [];
 
     try {
-        const totalResult = await db.select({ count: sql<number>`count(*)` }).from(paintings);
-        total = Number(totalResult[0].count);
-        totalPages = Math.ceil(total / limit);
-
-        allPaintings = await db.select().from(paintings).orderBy(desc(paintings.createdAt)).limit(limit).offset(offset);
+        if (query) {
+            // A search reads the whole catalogue (about a hundred works) and pages through the matches.
+            const found = searchPaintings(await db.select().from(paintings).orderBy(desc(paintings.createdAt)), query, adminSearchText);
+            total = found.length;
+            allPaintings = found.slice(offset, offset + limit);
+        } else {
+            const totalResult = await db.select({ count: sql<number>`count(*)` }).from(paintings);
+            total = Number(totalResult[0].count);
+            allPaintings = await db.select().from(paintings).orderBy(desc(paintings.createdAt)).limit(limit).offset(offset);
+        }
+        totalPages = Math.max(1, Math.ceil(total / limit));
     } catch (error) {
         console.warn("Database connection failed in Admin Paintings page (expected during build):", error);
     }
@@ -55,6 +72,8 @@ export default async function PaintingsList({
                 </div>
             </div>
 
+            <AdminPaintingSearch found={query ? total : undefined} />
+
             <div className="bg-white dark:bg-neutral-800 shadow overflow-hidden sm:rounded-md">
                 <ul className="divide-y divide-gray-200 dark:divide-neutral-700">
                     {allPaintings.map((painting) => (
@@ -67,13 +86,13 @@ export default async function PaintingsList({
             <div className="flex items-center justify-between border-t border-gray-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-4 py-3 sm:px-6 mt-4 rounded-md shadow">
                 <div className="flex flex-1 justify-between sm:hidden">
                     <Link
-                        href={`/admin/paintings?page=${Math.max(1, page - 1)}`}
+                        href={pageHref(Math.max(1, page - 1))}
                         className={`relative inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 ${page <= 1 ? 'pointer-events-none opacity-50' : ''}`}
                     >
                         Precedente
                     </Link>
                     <Link
-                        href={`/admin/paintings?page=${Math.min(totalPages, page + 1)}`}
+                        href={pageHref(Math.min(totalPages, page + 1))}
                         className={`relative ml-3 inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 ${page >= totalPages ? 'pointer-events-none opacity-50' : ''}`}
                     >
                         Successivo
@@ -82,13 +101,13 @@ export default async function PaintingsList({
                 <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
                     <div>
                         <p className="text-sm text-gray-700 dark:text-gray-300">
-                            Mostrando da <span className="font-medium">{(page - 1) * limit + 1}</span> a <span className="font-medium">{Math.min(page * limit, total)}</span> di <span className="font-medium">{total}</span> risultati
+                            Mostrando da <span className="font-medium">{total ? (page - 1) * limit + 1 : 0}</span> a <span className="font-medium">{Math.min(page * limit, total)}</span> di <span className="font-medium">{total}</span> risultati
                         </p>
                     </div>
                     <div>
                         <nav className="isolate inline-flex -space-x-px rounded-md shadow-sm" aria-label="Pagination">
                             <Link
-                                href={`/admin/paintings?page=${Math.max(1, page - 1)}`}
+                                href={pageHref(Math.max(1, page - 1))}
                                 className={`relative inline-flex items-center rounded-l-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 ${page <= 1 ? 'pointer-events-none opacity-50' : ''}`}
                             >
                                 <span className="sr-only">Precedente</span>
@@ -101,7 +120,7 @@ export default async function PaintingsList({
                                 Pagina {page} di {totalPages}
                             </span>
                             <Link
-                                href={`/admin/paintings?page=${Math.min(totalPages, page + 1)}`}
+                                href={pageHref(Math.min(totalPages, page + 1))}
                                 className={`relative inline-flex items-center rounded-r-md px-2 py-2 text-gray-400 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 focus:z-20 focus:outline-offset-0 ${page >= totalPages ? 'pointer-events-none opacity-50' : ''}`}
                             >
                                 <span className="sr-only">Successivo</span>
