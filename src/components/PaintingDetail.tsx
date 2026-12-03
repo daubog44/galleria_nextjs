@@ -54,6 +54,9 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
         // Nearest first: next, previous, then further ahead and behind.
         preload: [neighbours.ahead[0], neighbours.behind[0], neighbours.ahead[1], neighbours.ahead[2], neighbours.behind[1]]
             .filter(work => work !== undefined).map(neighbourLink),
+        // The works a quick flick can reach before the next page arrives, nearest first.
+        ahead: neighbours.ahead.map(neighbourLink), behind: neighbours.behind.map(neighbourLink),
+        current: { href: paintingPath(painting), title },
         position: neighbours.position, total: neighbours.total, replace: isModal,
     } : undefined;
     const photoSize = sizes.get(siteFileKey(painting.imageUrl) || '');

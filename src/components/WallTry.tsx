@@ -2,20 +2,52 @@
 
 import { Camera, Download, RefreshCw } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
+import { formatArtworkMeasurements } from '@/lib/painting-commerce';
+
+const centimetres = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0 });
 
 // "Sulla tua parete": the visitor's own wall photo, with the painting dragged and sized on top.
 // The photo is read locally and never uploaded.
-export default function WallTry({ paintingSrc, title, paintingId }: { paintingSrc: string; title: string; paintingId: number }) {
+// With the artwork's measurements, the visitor says how wide the wall in the photo is and the painting is drawn to scale.
+export default function WallTry({ paintingSrc, title, paintingId, dimensions }: {
+    paintingSrc: string;
+    title: string;
+    paintingId: number;
+    dimensions?: { width: number; height: number } | null;
+}) {
     const [photo, setPhoto] = useState<string | null>(null);
     const [position, setPosition] = useState({ x: 50, y: 42 });
     const [size, setSize] = useState(32);
-    const [ratio, setRatio] = useState(1);
+    // Width of the wall shown in the photo, in centimetres: a typical living room wall to start.
+    const [wall, setWall] = useState(() => Math.max(250, Math.round((dimensions?.width ?? 0) * 3 / 10) * 10));
+    // The share of the stage's width the photo itself covers (the photo is letterboxed to fit).
+    const [photoShare, setPhotoShare] = useState(1);
+    const [imageRatio, setImageRatio] = useState(1);
+    const ratio = dimensions ? dimensions.width / dimensions.height : imageRatio;
+    const width = dimensions ? Math.min(100, dimensions.width / wall * 100 * photoShare) : size;
     const stage = useRef<HTMLDivElement>(null);
     const drag = useRef<{ id: number; dx: number; dy: number } | null>(null);
     const input = useId();
     const sizeId = useId();
 
     useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
+
+    // Measures how much of the stage the letterboxed photo covers, now and when the window changes.
+    useEffect(() => {
+        const box = stage.current;
+        const image = box?.querySelector<HTMLImageElement>('.wall-try-photo');
+        if (!box || !image) return;
+        const measure = () => {
+            if (!image.naturalWidth || !box.clientWidth) return;
+            const scale = Math.min(box.clientWidth / image.naturalWidth, box.clientHeight / image.naturalHeight);
+            setPhotoShare(image.naturalWidth * scale / box.clientWidth);
+        };
+        measure();
+        image.addEventListener('load', measure);
+        const observer = new ResizeObserver(measure);
+        observer.observe(box);
+        return () => { image.removeEventListener('load', measure); observer.disconnect(); };
+    }, [photo]);
 
     function choose(file?: File) {
         if (!file || !file.type.startsWith('image/')) return;
@@ -56,7 +88,7 @@ export default function WallTry({ paintingSrc, title, paintingId }: { paintingSr
         const scale = Math.min(box.width / width, box.height / height);
         const shownWidth = width * scale, shownHeight = height * scale;
         const offsetX = (box.width - shownWidth) / 2, offsetY = (box.height - shownHeight) / 2;
-        const artWidth = box.width * size / 100;
+        const artWidth = box.width * width / 100;
         const artHeight = artWidth / ratio;
         const centreX = box.width * position.x / 100, centreY = box.height * position.y / 100;
         const left = (centreX - artWidth / 2 - offsetX) / scale, top = (centreY - artHeight / 2 - offsetY) / scale;
@@ -90,13 +122,24 @@ export default function WallTry({ paintingSrc, title, paintingId }: { paintingSr
                 <img className="wall-try-photo" src={photo} alt="La tua parete" />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img className="wall-try-painting" src={paintingSrc} alt={`«${title}» sulla tua parete`} crossOrigin="anonymous" draggable={false}
-                    onLoad={event => setRatio(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight || 1)}
-                    style={{ left: `${position.x}%`, top: `${position.y}%`, width: `${size}%` }}
+                    onLoad={event => setImageRatio(event.currentTarget.naturalWidth / event.currentTarget.naturalHeight || 1)}
+                    style={{ left: `${position.x}%`, top: `${position.y}%`, width: `${width}%`, aspectRatio: ratio }}
                     onPointerDown={start} onPointerMove={move} onLostPointerCapture={() => { drag.current = null; }} />
             </div>
             <div className="wall-try-controls">
-                <label htmlFor={sizeId}>Dimensione</label>
-                <input id={sizeId} type="range" min={8} max={90} value={size} onChange={event => setSize(event.currentTarget.valueAsNumber)} />
+                {dimensions ? (
+                    <>
+                        <label htmlFor={sizeId}>Parete nella foto</label>
+                        <input id={sizeId} type="range" min={100} max={800} step={10} value={wall} aria-valuetext={`${wall} centimetri`}
+                            onChange={event => setWall(event.currentTarget.valueAsNumber)} />
+                        <output htmlFor={sizeId} className="wall-try-value">{centimetres.format(wall)} cm</output>
+                    </>
+                ) : (
+                    <>
+                        <label htmlFor={sizeId}>Dimensione</label>
+                        <input id={sizeId} type="range" min={8} max={90} value={size} onChange={event => setSize(event.currentTarget.valueAsNumber)} />
+                    </>
+                )}
                 <button type="button" className="gallery-icon-button" aria-label="Scarica l’immagine" title="Scarica l’immagine" onClick={download}>
                     <Download aria-hidden="true" size={18} />
                 </button>
@@ -105,7 +148,11 @@ export default function WallTry({ paintingSrc, title, paintingId }: { paintingSr
                 </label>
                 <input id={input} type="file" accept="image/*" className="sr-only" onChange={event => choose(event.currentTarget.files?.[0])} />
             </div>
-            <p className="wall-try-hint">Trascina il quadro dove vuoi. Le proporzioni sono indicative finché non conosci le misure dell’opera.</p>
+            <p className="wall-try-hint">
+                {dimensions
+                    ? <>Il quadro misura {formatArtworkMeasurements(dimensions)} ed è disegnato in scala. Indica quanto è larga la parete inquadrata (una porta misura circa 80 cm), poi trascina il quadro dove vuoi.</>
+                    : <>Trascina il quadro dove vuoi. Le misure di quest’opera non sono ancora indicate: la dimensione è indicativa.</>}
+            </p>
         </div>
     );
 }

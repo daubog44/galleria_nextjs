@@ -2,12 +2,13 @@
 
 import { Box, ChevronLeft, ChevronRight, Frame, Image as ImageIcon, Maximize2, Minimize2, Minus, Plus } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useTransition, type PointerEvent, type ReactNode } from 'react';
 import { defaultInterior, interiorAngle, interiorRooms, type Dimensions, type InteriorSettings } from '@/lib/interior-settings';
 import { formatArtworkMeasurements } from '@/lib/painting-commerce';
 import InteriorControls from './InteriorControls';
 import WallTry from './WallTry';
+import InkLoader from './InkLoader';
 import { warmRoom, warmRoomWhenIdle } from '@/lib/warm-room';
 import type { createArtworkRoom } from './artwork-room';
 
@@ -38,14 +39,28 @@ function ZoomControls({ value, onChange, disabled = false }: {
 
 const swipeHintKey = 'gallery-swipe-learned';
 
-function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen }: {
+// Where the visitor has flicked to: steps from the work of this page, and the work shown there (none when back home).
+type Flick = { step: number; from: 'prev' | 'next'; work: { title: string; image: { src: string; srcSet?: string; sizes: string } } | null };
+
+function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen, flick }: {
     children: ReactNode;
     onSwipe?: (direction: 'prev' | 'next') => void;
     neighbours?: { prev: boolean; next: boolean };
     fullscreen: boolean;
     onFullscreen: () => void;
+    // A work reached with a quick flick, shown at once from the preloaded photo while its page loads.
+    flick?: Flick | null;
 }) {
     const [zoom, setZoom] = useState(1);
+    const [loaded, setLoaded] = useState<string | null>(null);
+    const pending = flick?.work ?? null;
+    const pendingStep = flick?.step ?? 0;
+    const [shownStep, setShownStep] = useState(pendingStep);
+    if (shownStep !== pendingStep) {
+        // Every work starts whole, not zoomed.
+        setShownStep(pendingStep);
+        setZoom(1);
+    }
     const viewport = useRef<HTMLDivElement>(null);
     const media = useRef<HTMLDivElement>(null);
     const centre = useRef({ x: .5, y: .5 });
@@ -80,16 +95,28 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen 
         try { localStorage.setItem(swipeHintKey, '1'); } catch { /* the hint simply shows again */ }
         setHint(false);
         const element = media.current;
-        if (element) {
-            const width = element.parentElement?.clientWidth || 400;
-            element.style.transition = 'translate .18s ease-in, opacity .18s ease-in';
-            element.style.translate = `${direction === 'next' ? -width : width}px 0`;
-            element.style.opacity = '0';
-            // The next artwork replaces this one; if it does not (a slow network), the photo comes back.
-            setTimeout(() => { if (media.current === element) slide(0, true); }, 1500);
-        }
-        onSwipe?.(direction);
+        if (!element) return onSwipe?.(direction);
+        const width = element.parentElement?.clientWidth || 400;
+        element.style.transition = 'translate .14s ease-in, opacity .14s ease-in';
+        element.style.translate = `${direction === 'next' ? -width : width}px 0`;
+        element.style.opacity = '0';
+        // The next work slides in from the other side as soon as this one has left.
+        setTimeout(() => onSwipe?.(direction), 120);
     }
+
+    // A new work slides in from the side it comes from.
+    useLayoutEffect(() => {
+        const element = media.current;
+        if (!element || !flick) return;
+        const width = element.parentElement?.clientWidth || 400;
+        element.style.transition = 'none';
+        element.style.translate = `${flick.from === 'next' ? width * .35 : -width * .35}px 0`;
+        element.style.opacity = '0';
+        void element.offsetWidth;
+        element.style.transition = 'translate .26s cubic-bezier(.2, .7, .2, 1), opacity .2s ease-out';
+        element.style.translate = '';
+        element.style.opacity = '';
+    }, [flick]);
 
     useLayoutEffect(() => {
         const element = viewport.current;
@@ -196,10 +223,18 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen 
                 onPointerCancel={event => pointerUp(event, true)}
                 onDoubleClick={event => { if (lastPointer.current === 'mouse') changeZoom(zoom > 1 ? 1 : 2, { x: event.clientX, y: event.clientY }); }}
                 aria-label={zoom > 1 ? 'Foto ingrandita. Scorri per esplorare i dettagli.' : undefined}>
-                <div className="artwork-photo-media" ref={media} data-nudge={hint || undefined} style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
+                <div className="artwork-photo-media" ref={media} data-nudge={hint || undefined} data-pending={pending ? '' : undefined}
+                    style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
                     {children}
+                    {pending && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={pending.image.src} className="artwork-image artwork-image--pending" alt={pending.title} decoding="async"
+                            src={pending.image.src} srcSet={pending.image.srcSet} sizes={pending.image.sizes}
+                            onLoad={() => setLoaded(pending.image.src)} onError={() => setLoaded(pending.image.src)} />
+                    )}
                 </div>
             </div>
+            {pending && loaded !== pending.image.src && <InkLoader label="Carico la foto…" className="ink-loader--photo" />}
             {hint && (
                 <p className="artwork-swipe-hint" aria-hidden="true">
                     <ChevronLeft size={16} /> Scorri per cambiare opera <ChevronRight size={16} />
@@ -336,6 +371,13 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
 
 type Neighbour = { href: string; title: string; image?: { src: string; srcSet?: string; sizes: string } } | null;
 
+// A plain click moves at once inside the window; a click with a modifier still opens the link as usual.
+function followLink(event: React.MouseEvent<HTMLAnchorElement>, move: () => void) {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    move();
+}
+
 // Preloads the photos and pages around the current work, so the carousel moves without waiting.
 // Downloads live across artworks: moving on keeps the ones still in the window and cancels the rest.
 const warming = new Map<string, HTMLImageElement>();
@@ -370,10 +412,26 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     title: string;
     paintingId: number;
     ratio?: number;
-    navigation?: { prev: Neighbour; next: Neighbour; preload?: Neighbour[]; position: number; total: number; replace: boolean };
+    navigation?: {
+        prev: Neighbour; next: Neighbour; preload?: Neighbour[]; ahead?: Neighbour[]; behind?: Neighbour[];
+        current?: { href: string; title: string }; position: number; total: number; replace: boolean;
+    };
     children: ReactNode;
 }) {
     const router = useRouter();
+    // Quick flicks move through the preloaded works at once; the page follows when the visitor pauses.
+    const [flick, setFlick] = useState<Flick | null>(null);
+    const [navigating, startNavigation] = useTransition();
+    const step = flick?.step ?? 0;
+    const wanted = useRef<string | null>(null);
+    const touching = useRef(false);
+    // Back on this page's address (closing a dialog opened over it): its own work again.
+    const pathname = usePathname();
+    const [seenPath, setSeenPath] = useState(pathname);
+    if (seenPath !== pathname) {
+        setSeenPath(pathname);
+        setFlick(null);
+    }
     const [view, setView] = useState<'photo' | '3d' | 'wall'>('photo');
     const [settings, setSettings] = useState(defaultInterior);
     const viewport = useId();
@@ -449,27 +507,69 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
 
     useEffect(() => warmRoomWhenIdle(), []);
 
+    // The work `offset` steps away from this page's work, within the preloaded window.
+    const workAt = useCallback((offset: number): Neighbour | undefined => {
+        if (!navigation) return undefined;
+        if (offset === 0) return navigation.current ? { ...navigation.current } : undefined;
+        const side = offset > 0 ? navigation.ahead ?? [navigation.next] : navigation.behind ?? [navigation.prev];
+        return side[Math.abs(offset) - 1] ?? undefined;
+    }, [navigation]);
+
     useEffect(() => {
         if (!navigation) return;
         const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
         if (connection?.saveData) return;
         let cancel: (() => void) | undefined;
-        // A short pause first: flicking through quickly should not start downloads at every stop.
-        const timer = setTimeout(() => {
-            cancel = warmWindow(navigation.preload ?? [navigation.next, navigation.prev], href => router.prefetch(href));
-        }, 250);
+        // Around the work on screen: the two beside it first, then a little further. A short pause first,
+        // so flicking through quickly does not start downloads at every stop.
+        const around = step === 0 ? navigation.preload ?? [navigation.next, navigation.prev]
+            : [workAt(step), workAt(step + 1), workAt(step - 1), workAt(step + 2), workAt(step - 2)].filter(work => work !== undefined);
+        const timer = setTimeout(() => { cancel = warmWindow(around, href => router.prefetch(href)); }, step === 0 ? 250 : 120);
         return () => { clearTimeout(timer); cancel?.(); };
+    }, [navigation, router, step, workAt]);
+
+    const open = useCallback((href: string) => {
+        startNavigation(() => {
+            if (navigation?.replace) router.replace(href, { scroll: false });
+            else router.push(href);
+        });
     }, [navigation, router]);
+
+    // After a short pause on a work, its page loads; the dialog stays as it is until then.
+    useEffect(() => {
+        const target = step ? workAt(step) : null;
+        wanted.current = target?.href ?? null;
+        if (!target) return;
+        // Not while a finger is still on the photo: the visitor is still flicking.
+        let timer: ReturnType<typeof setTimeout>;
+        const later = (delay: number) => {
+            timer = setTimeout(() => {
+                if (touching.current) return later(150);
+                wanted.current = null;
+                open(target.href);
+            }, delay);
+        };
+        later(400);
+        return () => clearTimeout(timer);
+    }, [step, workAt, open]);
+
+    // A flick made while the previous page was loading still counts once it arrives.
+    useEffect(() => () => {
+        const href = wanted.current;
+        if (href) setTimeout(() => { if (location.pathname.startsWith('/opera/') && location.pathname !== href) open(href); }, 0);
+    }, [open]);
 
     const go = useCallback((direction: 'prev' | 'next') => {
-        const target = navigation?.[direction];
-        if (!target) return;
-        if (navigation.replace) router.replace(target.href, { scroll: false });
-        else router.push(target.href);
-    }, [navigation, router]);
+        const next = step + (direction === 'next' ? 1 : -1);
+        const work = workAt(next);
+        if (!work) return;
+        setFlick({ step: next, from: direction, work: next === 0 || !work.image ? null : { title: work.title, image: work.image } });
+    }, [step, workAt]);
 
-    const hasPrev = !!navigation?.prev, hasNext = !!navigation?.next;
+    const hasPrev = !!workAt(step - 1), hasNext = !!workAt(step + 1);
     const neighbours = useMemo(() => ({ prev: hasPrev, next: hasNext }), [hasPrev, hasNext]);
+    const prevWork = workAt(step - 1), nextWork = workAt(step + 1);
+    const shown = step ? workAt(step) : null;
 
     // ← and → move between artworks, unless the visitor is typing or another dialog is on top.
     useEffect(() => {
@@ -489,9 +589,11 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     }, [navigation, go]);
 
     return (
-        <div className="artwork-stage-shell" data-interior={view !== 'photo'}
+        <div className="artwork-stage-shell" data-interior={view !== 'photo'} data-pending={step || navigating ? '' : undefined}
             style={ratio ? { '--artwork-ratio': ratio.toFixed(3) } as React.CSSProperties : undefined}>
-            <div className="artwork-stage" ref={stageRef}>
+            <div className="artwork-stage" ref={stageRef}
+                onPointerDown={() => { touching.current = true; }} onPointerUp={() => { touching.current = false; }}
+                onPointerCancel={() => { touching.current = false; }}>
                 <div className="artwork-view-switch" role="group" aria-label="Visualizzazione dell’opera">
                     <button type="button" aria-pressed={view === 'photo'} aria-controls={viewport} onClick={() => setView('photo')}>
                         <ImageIcon aria-hidden="true" size={17} /> Foto
@@ -508,29 +610,32 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
                 </div>
                 <div className="artwork-visual" id={viewport} ref={visualRef} data-fullscreen={fullscreen || undefined}>
                     {view === '3d' ? <RoomPreview textureUrl={textureUrl} dimensions={dimensions} title={title} settings={settings} onSettingsChange={setSettings} />
-                        : view === 'wall' ? <WallTry paintingSrc={textureUrl} title={title} paintingId={paintingId} />
-                        : <PhotoPreview onSwipe={navigation ? go : undefined} neighbours={neighbours} fullscreen={fullscreen} onFullscreen={toggleFullscreen}>{children}</PhotoPreview>}
+                        : view === 'wall' ? <WallTry paintingSrc={textureUrl} title={title} paintingId={paintingId} dimensions={dimensions} />
+                        : <PhotoPreview onSwipe={navigation ? go : undefined} neighbours={neighbours} fullscreen={fullscreen} onFullscreen={toggleFullscreen}
+                            flick={flick}>{children}</PhotoPreview>}
                     {view === 'photo' && navigation && (
                         <nav className="artwork-pager" aria-label="Opere vicine">
-                            {navigation.prev && (
-                                <Link href={navigation.prev.href} replace={navigation.replace} scroll={!navigation.replace} className="artwork-pager-link artwork-pager-link--prev"
-                                    aria-label={`Opera precedente: ${navigation.prev.title}`} title={navigation.prev.title}>
+                            {prevWork && (
+                                <Link href={prevWork.href} replace={navigation.replace} scroll={!navigation.replace} className="artwork-pager-link artwork-pager-link--prev"
+                                    aria-label={`Opera precedente: ${prevWork.title}`} title={prevWork.title} onClick={event => followLink(event, () => go('prev'))}>
                                     <ChevronLeft aria-hidden="true" size={22} />
                                 </Link>
                             )}
-                            {navigation.next && (
-                                <Link href={navigation.next.href} replace={navigation.replace} scroll={!navigation.replace} className="artwork-pager-link artwork-pager-link--next"
-                                    aria-label={`Opera successiva: ${navigation.next.title}`} title={navigation.next.title}>
+                            {nextWork && (
+                                <Link href={nextWork.href} replace={navigation.replace} scroll={!navigation.replace} className="artwork-pager-link artwork-pager-link--next"
+                                    aria-label={`Opera successiva: ${nextWork.title}`} title={nextWork.title} onClick={event => followLink(event, () => go('next'))}>
                                     <ChevronRight aria-hidden="true" size={22} />
                                 </Link>
                             )}
                             <span className="artwork-pager-count">
-                                <ChevronLeft aria-hidden="true" size={14} data-off={!navigation.prev || undefined} />
-                                {navigation.position} di {navigation.total}
-                                <ChevronRight aria-hidden="true" size={14} data-off={!navigation.next || undefined} />
+                                <ChevronLeft aria-hidden="true" size={14} data-off={!prevWork || undefined} />
+                                {navigation.position + step} di {navigation.total}
+                                <ChevronRight aria-hidden="true" size={14} data-off={!nextWork || undefined} />
                             </span>
+                            {shown && <p className="artwork-pending-title" aria-live="polite">{shown.title}</p>}
                         </nav>
                     )}
+                    {(step !== 0 || navigating) && <span className="artwork-stage-progress" aria-hidden="true" />}
                 </div>
             </div>
         </div>
