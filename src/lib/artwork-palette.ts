@@ -50,10 +50,11 @@ export function paletteFromPixels(data: Buffer, channels: number): ArtworkPalett
 // query; a photo is read only when its palette is missing, once, and the result is stored. Before this,
 // every build rendered ~200 artwork pages that each asked for all 101 palettes in parallel, and the
 // cold cache re-read the photos from Neon thousands of times (4-6 GB per build, Dec 2-3 2026).
-// The list is read from the database itself, kept a minute per process: a data cache would not see a palette
-// stored after it was filled, and every restarted process would then read that photo again.
+// The list is read from the database itself, kept 15 minutes per process: a data cache would not see a palette
+// stored after it was filled, and every restarted process would then read that photo again. A palette missing
+// from an older list is looked up by key before any photo is read, so a longer life only saves database wake-ups.
 
-const ALL_TTL_MS = 60_000;
+const ALL_TTL_MS = 15 * 60_000;
 let allPalettes: { at: number; value: Promise<Map<string, ArtworkPalette>> } | null = null;
 const computing = new Map<string, Promise<ArtworkPalette | null>>();
 
@@ -68,11 +69,18 @@ async function loadStoredPalette(key: string) {
     return row?.palette as ArtworkPalette | undefined;
 }
 
-// Every stored palette, shared by all concurrent renders of this process for a minute.
+// Every stored palette, shared by all concurrent renders of this process.
 export function getAllArtworkPalettes() {
     if (!allPalettes || Date.now() - allPalettes.at > ALL_TTL_MS) {
-        const value = loadAllPalettes().then(rows => new Map(rows)).catch(() => new Map<string, ArtworkPalette>());
-        allPalettes = { at: Date.now(), value };
+        const entry = {
+            at: Date.now(),
+            // A failed read is not kept: the next request asks the database again.
+            value: loadAllPalettes().then(rows => new Map(rows)).catch(() => {
+                if (allPalettes === entry) allPalettes = null;
+                return new Map<string, ArtworkPalette>();
+            }),
+        };
+        allPalettes = entry;
     }
     return allPalettes.value;
 }

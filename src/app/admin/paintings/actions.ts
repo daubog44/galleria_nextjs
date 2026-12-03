@@ -101,9 +101,7 @@ function refreshArtwork(painting?: { id: number; slug: string | null }) {
     revalidatePath('/admin/paintings');
     revalidatePath('/sitemap.xml');
     revalidatePath('/acquista-quadri');
-    revalidatePath('/api/opere/[page]', 'page');
-    revalidatePath('/api/opere/colore/[colore]', 'page');
-    revalidatePath('/api/opere/formato/[formato]', 'page');
+    // The gallery API routes (/api/opere/…) read data tagged "paintings": updateTag above refreshes them.
     if (painting) {
         revalidatePath(paintingPath(painting));
         revalidatePath('/opera/' + painting.id);

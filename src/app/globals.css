@@ -3991,3 +3991,9 @@ html.dark .theme-toggle:hover > .theme-toggle-sun {
 .gallery-dialog:has(.artwork-visual[data-fullscreen]) > .gallery-dialog-toolbar {
   visibility: hidden;
 }
+
+/* The stage's isolation would keep the full screen photo under the sticky navbar on the artwork page. */
+.artwork-stage:has(> .artwork-visual[data-fullscreen]),
+.artwork-view[data-palette] .artwork-stage:has(> .artwork-visual[data-fullscreen]) {
+  isolation: auto;
+}
