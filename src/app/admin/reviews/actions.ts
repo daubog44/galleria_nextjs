@@ -55,7 +55,7 @@ function reviewFileKey(url: string | null) {
 }
 
 export async function createReview(formData: FormData) {
-    await requireAdminSession();
+    await requireAdminSession('reviews');
     const fields = reviewFields(formData);
     const baseSlug = slugify(fields.title);
     for (let suffix = 1; suffix <= 100; suffix++) {
@@ -82,7 +82,7 @@ export async function createReview(formData: FormData) {
 }
 
 export async function updateReview(formData: FormData) {
-    await requireAdminSession();
+    await requireAdminSession('reviews');
     const id = reviewId(formData);
     const fields = reviewFields(formData);
     await db.transaction(async tx => {
@@ -98,7 +98,7 @@ export async function updateReview(formData: FormData) {
 }
 
 export async function deleteReview(formData: FormData) {
-    await requireAdminSession();
+    await requireAdminSession('reviews');
     const [review] = await db.delete(reviews).where(eq(reviews.id, reviewId(formData))).returning();
     const key = reviewFileKey(review?.filePath ?? null);
     if (key && review?.filePath) {

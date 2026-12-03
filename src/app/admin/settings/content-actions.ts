@@ -16,7 +16,7 @@ import { getBiographyContent, saveBiographyContent } from '@/lib/sitedata';
  * Export all website content (Database + Assets) as a ZIP file.
  */
 export async function exportContent() {
-    await requireAdminSession();
+    await requireAdminSession('owner');
     try {
         console.log('Starting content export...');
         const zip = new AdmZip();
@@ -75,7 +75,7 @@ export async function exportContent() {
  * Import content from a ZIP file, Overwriting existing data.
  */
 export async function importContent(formData: FormData) {
-    await requireAdminSession();
+    await requireAdminSession('owner');
     try {
         console.log('Starting content import...');
         const file = await readAdminFile(formData, 'file');
@@ -172,7 +172,7 @@ export async function importContent(formData: FormData) {
  * Scan filesystem and populate DB for missing entries.
  */
 export async function syncFromFiles() {
-    await requireAdminSession();
+    await requireAdminSession('owner');
     try {
         console.log('Starting sync from files...');
 

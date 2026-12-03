@@ -203,7 +203,24 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
     );
 }
 
-type Neighbour = { href: string; title: string } | null;
+type Neighbour = { href: string; title: string; image?: { src: string; srcSet?: string; sizes: string } } | null;
+
+// Loads the neighbours' photos while the visitor looks at this one, so moving on shows them at once.
+function warmNeighbours(neighbours: Neighbour[]) {
+    const images: HTMLImageElement[] = [];
+    for (const neighbour of neighbours) {
+        if (!neighbour?.image) continue;
+        const image = new window.Image();
+        image.fetchPriority = 'low';
+        image.decoding = 'async';
+        image.sizes = neighbour.image.sizes;
+        if (neighbour.image.srcSet) image.srcset = neighbour.image.srcSet;
+        image.src = neighbour.image.src;
+        images.push(image);
+    }
+    // Moving on before they finish cancels the downloads, so quick browsing never queues stale photos.
+    return () => images.forEach(image => { image.src = ''; image.srcset = ''; });
+}
 
 export default function ArtworkStage({ textureUrl, dimensions, title, paintingId, ratio, navigation, children }: {
     textureUrl: string;
@@ -221,6 +238,16 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     const stageRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => warmRoomWhenIdle(), []);
+
+    useEffect(() => {
+        if (!navigation) return;
+        const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+        if (connection?.saveData) return;
+        let cancel: (() => void) | undefined;
+        // Wait a moment: a visitor flicking through quickly should not start downloads for every stop.
+        const timer = setTimeout(() => { cancel = warmNeighbours([navigation.next, navigation.prev]); }, 350);
+        return () => { clearTimeout(timer); cancel?.(); };
+    }, [navigation]);
 
     const go = useCallback((direction: 'prev' | 'next') => {
         const target = navigation?.[direction];

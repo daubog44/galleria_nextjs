@@ -5,8 +5,9 @@ import { usePathname } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { useState, useEffect } from 'react';
 import { logout } from '../../app/admin/login/actions';
+import { pathAllowed, shareScopes, type ShareScope } from '@/lib/admin-share';
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ shared = null }: { shared?: { scope: ShareScope; label: string } | null }) {
     const { setTheme, resolvedTheme } = useTheme();
     const [mounted, setMounted] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
@@ -38,7 +39,8 @@ export default function AdminSidebar() {
         { href: '/admin/press', label: 'Rassegna stampa' },
         { href: '/admin/aspetto', label: 'Aspetto del sito' },
         { href: '/admin/settings', label: 'Impostazioni' },
-    ];
+        { href: '/admin/condivisione', label: 'Accessi condivisi' },
+    ].filter(link => !shared || pathAllowed(shared.scope, link.href));
 
     return (
         <>
@@ -81,6 +83,11 @@ export default function AdminSidebar() {
                     </button>
                 </div>
 
+                {shared && (
+                    <p className="mx-4 mt-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                        Accesso condiviso per <strong>{shared.label}</strong>: {shareScopes[shared.scope].label.toLowerCase()}.
+                    </p>
+                )}
                 <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
                     {navLinks.map((link) => (
                         <Link

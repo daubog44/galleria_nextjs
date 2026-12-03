@@ -14,7 +14,7 @@ function parseTransfer(request: NextRequest) {
 }
 
 async function authenticated() {
-    try { await requireAdminSession(); return true; } catch { return false; }
+    try { await requireAdminSession('owner'); return true; } catch { return false; }
 }
 
 export async function PUT(request: NextRequest) {

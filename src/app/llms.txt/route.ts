@@ -1,7 +1,9 @@
 import { getSettings } from '@/app/actions';
+import { aiContentHeaders } from '@/lib/ai-content';
 import { absoluteUrl, ARTIST_NAME, publicContactEmail, SITE_NAME } from '@/lib/seo';
 
-export const dynamic = 'force-static';
+// Rebuilt from the cached settings, so a new email in the back office shows up within minutes.
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
     const email = publicContactEmail((await getSettings()).email);
@@ -21,6 +23,7 @@ ${email ? `\nEmail pubblica per informazioni sulle opere: ${email}\n` : ''}
 - [Contatti](${absoluteUrl('/contatti')}): recapiti pubblici e link ufficiali.
 - [Acquistare i dipinti ermetici di Gianmi](${absoluteUrl('/acquista-quadri')}): opere, disponibilità su richiesta e visite in studio a Borghetto Lodigiano.
 - [Catalogo e press kit PDF](${absoluteUrl('/catalogo.pdf')}): biografia, selezione di opere e recapiti dell’artista.
+- [Tutto il catalogo in Markdown](${absoluteUrl('/llms-full.txt')}): ogni opera con stato, misure, tecnica e descrizione, la biografia e la rassegna stampa.
 - [Sitemap XML](${absoluteUrl('/sitemap.xml')}): elenco delle opere, delle recensioni e delle pagine pubbliche.
-`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+`, { headers: aiContentHeaders });
 }

@@ -5,7 +5,7 @@ import AppearanceForm from './AppearanceForm';
 export const dynamic = 'force-dynamic';
 
 export default async function AppearancePage() {
-    await requireAdminSession();
+    await requireAdminSession('aspetto');
     const appearance = await getAppearance();
     return (
         <div className="appearance-page">

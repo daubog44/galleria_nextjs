@@ -19,7 +19,7 @@ export type LinkState = {
 };
 
 export async function addLink(prevState: LinkState | undefined, formData: FormData): Promise<LinkState> {
-    await requireAdminSession();
+    await requireAdminSession('settings');
     const rawData = {
         label: formData.get('label'),
         url: formData.get('url'),
@@ -55,7 +55,7 @@ export async function addLink(prevState: LinkState | undefined, formData: FormDa
 }
 
 export async function deleteLink(id: number): Promise<LinkState> {
-    await requireAdminSession();
+    await requireAdminSession('settings');
     try {
         await db.delete(externalLinks).where(eq(externalLinks.id, id));
         updateTag('external-links');
@@ -69,7 +69,7 @@ export async function deleteLink(id: number): Promise<LinkState> {
 }
 
 export async function updateLink(id: number, prevState: LinkState | undefined, formData: FormData): Promise<LinkState> {
-    await requireAdminSession();
+    await requireAdminSession('settings');
     const rawData = {
         label: formData.get('label'),
         url: formData.get('url'),

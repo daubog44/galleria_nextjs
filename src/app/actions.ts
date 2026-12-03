@@ -82,9 +82,9 @@ export const getAvailablePaintings = unstable_cache(
 
 // The catalogue in gallery order, for moving from one artwork to the next.
 export const getCatalogueOrder = unstable_cache(
-    async () => db.select({ id: paintings.id, slug: paintings.slug, title: paintings.title, seoTitle: paintings.seoTitle })
+    async () => db.select({ id: paintings.id, slug: paintings.slug, title: paintings.title, seoTitle: paintings.seoTitle, imageUrl: paintings.imageUrl })
         .from(paintings).orderBy(desc(paintings.createdAt), desc(paintings.id)),
-    ['catalogue-order'],
+    ['catalogue-order-with-images'],
     { tags: ['paintings'] },
 );
 

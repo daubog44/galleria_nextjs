@@ -1,26 +1,29 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { verifySessionToken } from './lib/auth';
+import { pathAllowed, readShareCookie, shareScopes, SHARE_COOKIE } from './lib/admin-share';
 
 export default async function proxy(request: NextRequest) {
-    // Check if the request is for the admin area
-    if (request.nextUrl.pathname.startsWith('/admin')) {
-        // Allow access to the login page
-        if (request.nextUrl.pathname === '/admin/login') {
-            return NextResponse.next();
-        }
+    const { pathname } = request.nextUrl;
+    if (!pathname.startsWith('/admin')) return NextResponse.next();
+    // The login page and the secret-link entrance are open.
+    if (pathname === '/admin/login' || pathname.startsWith('/admin/accesso/')) return NextResponse.next();
 
-        // Check for the admin session cookie
-        const adminSession = request.cookies.get('admin_session');
-        const isValid = await verifySessionToken(adminSession?.value);
+    if (await verifySessionToken(request.cookies.get('admin_session')?.value)) return NextResponse.next();
 
-        // If no session, redirect to login
-        if (!isValid) {
-            return NextResponse.redirect(new URL('/admin/login', request.url));
+    // A guest from a secret link may open its own section; elsewhere it is sent back to it.
+    // Revocation is checked against the database by every page and action (requireAdminSession).
+    const share = await readShareCookie(request.cookies.get(SHARE_COOKIE)?.value);
+    if (share) {
+        if (pathAllowed(share.scope, pathname)) {
+            // Tells the admin layout that this page was opened by a link, so it checks the link is still valid.
+            const headers = new Headers(request.headers);
+            headers.set('x-admin-shared', '1');
+            return NextResponse.next({ request: { headers } });
         }
+        return NextResponse.redirect(new URL(shareScopes[share.scope].home, request.url));
     }
-
-    return NextResponse.next();
+    return NextResponse.redirect(new URL('/admin/login', request.url));
 }
 
 export const config = {

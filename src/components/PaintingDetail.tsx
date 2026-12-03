@@ -43,8 +43,12 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
     const [sizes, palette, neighbours] = await Promise.all([
         getArtworkImageSizes([painting.imageUrl]), getArtworkPalette(painting.imageUrl), getArtworkNeighbours(painting.id),
     ]);
-    const neighbourLink = (work: { id: number; slug: string | null; title: string | null; seoTitle: string | null } | null) =>
-        work ? { href: paintingPath(work), title: paintingDisplayTitle(work) } : null;
+    // Each neighbour carries the srcset of its photo, so the stage can load it before the visitor moves on.
+    const neighbourLink = (work: { id: number; slug: string | null; title: string | null; seoTitle: string | null; imageUrl: string } | null) => {
+        if (!work) return null;
+        const { props } = getImageProps({ src: work.imageUrl, alt: '', fill: true, sizes: artworkImageSizes });
+        return { href: paintingPath(work), title: paintingDisplayTitle(work), image: { src: props.src, srcSet: props.srcSet, sizes: artworkImageSizes } };
+    };
     const navigation = neighbours ? {
         prev: neighbourLink(neighbours.prev), next: neighbourLink(neighbours.next),
         position: neighbours.position, total: neighbours.total, replace: isModal,

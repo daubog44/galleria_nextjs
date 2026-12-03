@@ -7,6 +7,7 @@ import PageSeoManager from './PageSeoManager';
 // import MetadataManager from '@/components/admin/MetadataManager'; removed
 import ContentManager from '@/components/admin/ContentManager';
 import IconUploader from './IconUploader';
+import { getAdminAccess } from '@/lib/admin-session';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,8 @@ export default async function SettingsPage() {
     const setting = currentSettings[0] || {};
     const links = await db.select().from(externalLinks).orderBy(externalLinks.order);
     const seoList = await db.select().from(seoMetadata);
+    // Password and database tools stay with the owner; a shared link never sees them.
+    const owner = (await getAdminAccess())?.owner === true;
 
     return (
         <div className="max-w-4xl mx-auto space-y-12">
@@ -30,11 +33,10 @@ export default async function SettingsPage() {
                     </div>
                 </div>
 
-                {/* Password Form */}
-                <div className="bg-white dark:bg-neutral-800 shadow rounded-lg p-6 h-fit">
+                {owner && <div className="bg-white dark:bg-neutral-800 shadow rounded-lg p-6 h-fit">
                     <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-6">Modifica Password</h2>
                     <PasswordForm />
-                </div>
+                </div>}
             </div>
 
             {/* External Links Manager */}
@@ -69,15 +71,12 @@ export default async function SettingsPage() {
                 </div>
             </div>
 
-            {/* Database Management */}
-            <div className="bg-white dark:bg-neutral-800 shadow rounded-lg p-6 border border-red-100 dark:border-red-900/30">
+            {owner && <div className="bg-white dark:bg-neutral-800 shadow rounded-lg p-6 border border-red-100 dark:border-red-900/30">
                 <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-6">Gestione Database</h2>
                 <div className="space-y-6">
                     <ContentManager />
-                    {/* MetadataManager removed */}
-                    {/* BackupButton and SeedButton removed */}
                 </div>
-            </div>
+            </div>}
         </div>
     );
 }

@@ -15,6 +15,7 @@ export type UpdatePasswordState = {
 } | undefined;
 
 export async function updatePassword(prevState: UpdatePasswordState, formData: FormData): Promise<UpdatePasswordState> {
+    await requireAdminSession('owner');
     const currentPassword = formData.get('currentPassword') as string;
     const newPassword = formData.get('newPassword') as string;
     const confirmPassword = formData.get('confirmPassword') as string;
@@ -71,7 +72,7 @@ export type UpdateContactInfoState = {
 } | undefined;
 
 export async function updateContactInfo(prevState: UpdateContactInfoState, formData: FormData): Promise<UpdateContactInfoState> {
-    await requireAdminSession();
+    await requireAdminSession('settings');
     const submittedEmail = formData.get('email');
     const address = typeof submittedEmail === 'string' ? submittedEmail.trim() : '';
     const email = publicContactEmail(address) ?? '';
@@ -117,7 +118,7 @@ import { writeSiteFile } from '@/lib/site-files';
 import sharp from 'sharp';
 
 export async function uploadSiteIcon(formData: FormData) {
-    await requireAdminSession();
+    await requireAdminSession('settings');
     try {
         const file = await readAdminFile(formData, 'icon');
         if (!file) {

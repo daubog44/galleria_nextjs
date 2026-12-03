@@ -89,7 +89,6 @@ export default function Navbar({ siteTitle = 'Galleria Ermetica', contact }: { s
         document.documentElement.style.setProperty('--theme-y', `${rect.top + rect.height / 2}px`);
         transitions.startViewTransition(apply);
     }
-    const ThemeIcon = isDark ? Sun : Moon;
     const MenuIcon = isOpen ? X : Menu;
     const titleParts = siteTitle.trim().split(/\s+/);
     const lastWord = titleParts.length > 1 ? titleParts.pop() : '';
@@ -117,10 +116,12 @@ export default function Navbar({ siteTitle = 'Galleria Ermetica', contact }: { s
                     <button
                         type="button"
                         onClick={event => switchTheme(event.currentTarget)}
-                        className="gallery-icon-button"
+                        className="gallery-icon-button theme-toggle"
                         aria-label={isDark ? 'Attiva tema chiaro' : 'Attiva tema scuro'}
                     >
-                        <ThemeIcon aria-hidden="true" size={18} />
+                        {/* Both icons stay in place; the theme class on <html> turns one in and the other out. */}
+                        <Sun aria-hidden="true" size={18} className="theme-toggle-sun" />
+                        <Moon aria-hidden="true" size={18} className="theme-toggle-moon" />
                     </button>
                     <button
                         type="button"

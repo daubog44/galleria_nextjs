@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 afterEach(() => {
     vi.resetModules();
+    vi.unstubAllEnvs();
     vi.doUnmock('@netlify/blobs');
 });
 
@@ -38,4 +39,13 @@ it('falls back to the loader when Blobs are not available, as in local developme
     await cachedBytes('file/a.jpg', load);
     await cachedBytes('file/a.jpg', load);
     expect(load).toHaveBeenCalledTimes(2);
+});
+
+it('hands the Blobs client error responses whose body is already read', async () => {
+    vi.stubGlobal('fetch', async () => new Response('<Error>NoSuchKey</Error>', { status: 404 }));
+    const { bufferedFetch } = await import('./blob-cache');
+    const response = await bufferedFetch('https://edge.example/missing');
+    expect(response.status).toBe(404);
+    await expect(Promise.race([response.body?.cancel(), new Promise((_, reject) => setTimeout(() => reject(new Error('hung')), 500))])).resolves.toBeUndefined();
+    vi.unstubAllGlobals();
 });
