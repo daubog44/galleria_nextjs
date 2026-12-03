@@ -20,7 +20,11 @@ export async function createShareLink(_state: CreateShareState, form: FormData):
     if (!label) return { error: 'Scrivi per chi è il link, così lo riconosci nell’elenco.' };
     if (!isShareScope(scope) || !days) return { error: 'Scegli la sezione e la durata.' };
     const token = newShareToken();
-    await db.insert(adminShareLinks).values({ label, scope, tokenHash: await hashShareToken(token), expiresAt: new Date(Date.now() + days * 86_400_000) });
+    try {
+        await db.insert(adminShareLinks).values({ label, scope, tokenHash: await hashShareToken(token), expiresAt: new Date(Date.now() + days * 86_400_000) });
+    } catch {
+        return { error: 'Link non creato: riprova. Se succede ancora, il database va aggiornato (migrazione 0006).' };
+    }
     revalidatePath('/admin/condivisione');
     const host = (await headers()).get('host');
     const origin = host ? `${host.startsWith('localhost') || host.startsWith('127.') ? 'http' : 'https'}://${host}` : '';

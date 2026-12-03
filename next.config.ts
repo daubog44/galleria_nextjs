@@ -50,6 +50,24 @@ const nextConfig: NextConfig = {
                 ],
             },
             {
+                // Machine-readable resources for agents (RFC 8288, RFC 9727), and a reminder that the
+                // pages have a Markdown version.
+                source: '/',
+                headers: [
+                    {
+                        key: 'Link',
+                        value: [
+                            '</.well-known/api-catalog>; rel="api-catalog"',
+                            '</api/openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json"',
+                            '</api/docs>; rel="service-doc"; type="text/markdown"',
+                            '</llms.txt>; rel="describedby"; type="text/markdown"',
+                            '</sitemap.xml>; rel="sitemap"; type="application/xml"',
+                        ].join(', '),
+                    },
+                    { key: 'Vary', value: 'Accept' },
+                ],
+            },
+            {
                 source: '/sw.js',
                 headers: [
                     {

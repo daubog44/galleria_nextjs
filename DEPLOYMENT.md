@@ -122,6 +122,8 @@ La pagina «Accessi condivisi» del pannello crea link segreti che aprono il pan
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f drizzle/0005_admin_share_links.sql
 ```
 
+Per poter condividere la sola pagina «Completa catalogo» applica anche `drizzle/0006_share_scope_catalogo.sql`.
+
 Nel database resta solo l’hash di ogni link. Un link revocato smette di funzionare subito. Chi entra con un link non può cambiare la password, esportare o importare i dati né creare altri link.
 
 ## Backup

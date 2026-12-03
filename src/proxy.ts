@@ -3,9 +3,20 @@ import type { NextRequest } from 'next/server';
 import { verifySessionToken } from './lib/auth';
 import { pathAllowed, readShareCookie, shareScopes, SHARE_COOKIE } from './lib/admin-share';
 
+// Agents that ask for Markdown get the same page as text: the rewrite keeps the address unchanged.
+function wantsMarkdown(request: NextRequest) {
+    const accept = request.headers.get('accept') ?? '';
+    return /(^|,)\s*text\/markdown/i.test(accept) && !/(^|,)\s*text\/html/i.test(accept.split(/,\s*/).slice(0, 1).join());
+}
+
 export default async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
-    if (!pathname.startsWith('/admin')) return NextResponse.next();
+    if (!pathname.startsWith('/admin')) {
+        if (!wantsMarkdown(request)) return NextResponse.next();
+        const url = request.nextUrl.clone();
+        url.pathname = '/md' + (pathname === '/' ? '' : pathname);
+        return NextResponse.rewrite(url);
+    }
     // The login page and the secret-link entrance are open.
     if (pathname === '/admin/login' || pathname.startsWith('/admin/accesso/')) return NextResponse.next();
 
@@ -27,5 +38,5 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-    matcher: '/admin/:path*',
+    matcher: ['/admin/:path*', '/', '/opera/:slug', '/biografia', '/stile', '/contatti', '/acquista-quadri', '/opere'],
 };

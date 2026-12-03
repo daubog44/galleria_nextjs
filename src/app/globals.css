@@ -3705,3 +3705,209 @@ html.dark .theme-toggle:hover > .theme-toggle-sun {
     transition: opacity .15s ease;
   }
 }
+
+/* Dark back office: light surfaces written without a dark: variant would carry the light greys
+   above as text on white. Give them the dark surface instead, also on hover. */
+:root.dark .admin-shell :is(.bg-white, .bg-gray-50, .bg-gray-100, .bg-gray-200):not([class*="dark:bg-"]) {
+  background-color: var(--color-neutral-800);
+}
+
+:root.dark .admin-shell :is([class*="hover:bg-white"], [class*="hover:bg-gray-"]):not([class*="dark:hover:bg-"]):hover {
+  background-color: var(--color-neutral-700);
+}
+
+:root.dark .admin-shell :is(.border-gray-200, .border-gray-300):not([class*="dark:border-"]),
+:root.dark .admin-shell :is(.ring-gray-200, .ring-gray-300):not([class*="dark:ring-"]) {
+  border-color: var(--color-neutral-600);
+  --tw-ring-color: var(--color-neutral-600);
+}
+
+/* "Completa catalogo" on phones: thumbnail beside the title, fields in two full-width columns,
+   the longer ones (technique, support, status, price display) on their own line. */
+@media (max-width: 39.99rem) {
+  .catalogue-row {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr);
+    padding: .8rem;
+  }
+
+  .catalogue-thumb {
+    position: absolute;
+    top: .8rem;
+    left: .8rem;
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .catalogue-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .catalogue-title {
+    display: flex;
+    align-items: center;
+    min-height: 3.5rem;
+    padding-left: 4.5rem;
+  }
+
+  .catalogue-form .catalogue-wide {
+    grid-column: 1 / -1;
+  }
+
+  .catalogue-save {
+    grid-column: 1 / -1;
+  }
+
+  /* 16px text keeps iOS from zooming into the field on focus. */
+  .catalogue-form :is(input, select) {
+    font-size: 1rem;
+  }
+}
+
+/* Touch screens: icon-only actions in the back office get a finger-sized target (44 px). */
+@media (pointer: coarse) {
+  .admin-shell main :is(a, button):has(> svg:only-child) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
+/* Gallery search: an ink-outlined field in the same family as the filter chips. */
+.gallery-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem .9rem;
+  margin-bottom: 1rem;
+}
+
+.gallery-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: min(100%, 26rem);
+}
+
+.gallery-search-field > svg {
+  position: absolute;
+  left: .9rem;
+  color: var(--gallery-muted);
+  pointer-events: none;
+}
+
+.gallery-search-field input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 2.75rem 0 2.6rem;
+  border: 1.5px solid var(--gallery-ink);
+  border-radius: 999px;
+  background: var(--gallery-paper);
+  color: var(--gallery-ink);
+  font-size: 1rem;
+}
+
+.gallery-search-field input::placeholder {
+  color: var(--gallery-muted);
+}
+
+.gallery-search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.gallery-search-field input[aria-busy="true"] {
+  border-style: dashed;
+}
+
+.gallery-search-field button {
+  position: absolute;
+  right: .15rem;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  color: var(--gallery-ink);
+  cursor: pointer;
+}
+
+.gallery-search-empty {
+  max-width: 40rem;
+  margin: 2rem auto;
+  color: var(--gallery-muted);
+  text-align: center;
+}
+
+@media (max-width: 39.99rem) {
+  .gallery-search {
+    flex-direction: column;
+    align-items: stretch;
+    gap: .35rem;
+  }
+
+  .gallery-search-field {
+    width: 100%;
+  }
+}
+
+/* Phone density switch: one work per row, or two to move through a long catalogue faster. */
+.gallery-density {
+  display: none;
+}
+
+@media (max-width: 39.99rem) {
+  .gallery-search {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .gallery-search > .colour-chips-label {
+    flex-basis: 100%;
+  }
+
+  .gallery-search-field {
+    width: auto;
+    flex: 1;
+  }
+
+  .gallery-density {
+    display: flex;
+    gap: .25rem;
+  }
+
+  .gallery-density button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1.5px solid var(--gallery-ink);
+    border-radius: 50%;
+    background: var(--gallery-paper);
+    color: var(--gallery-ink);
+    cursor: pointer;
+  }
+
+  .gallery-density button[aria-pressed="true"] {
+    background: var(--gallery-ink);
+    color: var(--gallery-paper);
+  }
+
+  .gallery-results[data-compact] .gallery-hang {
+    --gallery-columns: 2;
+    column-gap: .75rem;
+    row-gap: 1.1rem;
+  }
+
+  .gallery-results[data-compact] .gallery-card-title {
+    font-size: .9rem;
+    line-height: 1.2;
+  }
+
+  .gallery-results[data-compact] .gallery-card-status {
+    font-size: .7rem;
+  }
+}

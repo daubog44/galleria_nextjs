@@ -31,6 +31,13 @@ export const metadata: Metadata = {
         icon: '/icon.png',
         apple: '/apple-icon.png',
     },
+    // Tells AI agents they can search the gallery in one request instead of crawling it.
+    other: {
+        'agent:instructions': 'Usa questa ricerca per trovare opere, biografia e rassegna stampa con parole chiave o domande, invece di leggere le pagine una per una. Risponde in Markdown.',
+        'agent:endpoint': `${getSiteUrl()}/.well-known/search?q={query}`,
+        'agent:method': 'GET',
+        'agent:documentation': `${getSiteUrl()}/api/docs`,
+    },
 };
 
 export default async function RootLayout({

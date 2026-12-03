@@ -3,7 +3,7 @@
 import { getImageProps } from 'next/image';
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import Link from 'next/link';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, LayoutGrid, Search, Square, X } from 'lucide-react';
 import GalleryWall from './GalleryWall';
 import { galleryImageQuality, galleryImageSizes, type GalleryPage, type GalleryPainting } from '@/lib/gallery-page';
 import { GALLERY_PAGE_SIZE } from '@/lib/public-paths';
@@ -18,7 +18,7 @@ interface GalleryProps {
     formats?: FormatOption[];
 }
 
-type FilterKind = 'colore' | 'formato';
+type FilterKind = 'colore' | 'formato' | 'cerca';
 type Filter = { kind: FilterKind; value: string };
 
 function warmGalleryImages(paintings: GalleryPainting[]) {
@@ -44,6 +44,9 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
     const [filter, setFilter] = useState<Filter | null>(null);
     const colour = filter?.kind === 'colore' ? filter.value : null;
     const format = filter?.kind === 'formato' ? filter.value : null;
+    const searched = filter?.kind === 'cerca' ? filter.value : null;
+    const [query, setQuery] = useState('');
+    const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const [filtered, setFiltered] = useState<GalleryPainting[] | null>(null);
     const [filtering, setFiltering] = useState(false);
     const filterRequest = useRef(0);
@@ -62,6 +65,7 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
         const url = new URL(window.location.href);
         url.searchParams.delete('colore');
         url.searchParams.delete('formato');
+        url.searchParams.delete('cerca');
         if (next) url.searchParams.set(next.kind, next.value);
         window.history.replaceState(window.history.state, '', url);
         if (!next) {
@@ -71,7 +75,7 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
         }
         setFiltering(true);
         const timeout = setTimeout(() => controller.abort(), 10_000);
-        const page = await fetch(`/api/opere/${next.kind}/${next.value}`, { signal: controller.signal })
+        const page = await fetch(next.kind === 'cerca' ? `/api/opere/cerca?q=${encodeURIComponent(next.value)}` : `/api/opere/${next.kind}/${next.value}`, { signal: controller.signal })
             .then(response => response.ok ? response.json() as Promise<GalleryPage> : null)
             .catch(() => null)
             .finally(() => clearTimeout(timeout));
@@ -83,10 +87,42 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
 
     useEffect(() => {
         const search = new URLSearchParams(window.location.search);
-        const initialColour = search.get('colore'), initialFormat = search.get('formato');
-        if (initialColour && colours.some(option => option.family === initialColour)) void applyFilter({ kind: 'colore', value: initialColour });
+        const initialColour = search.get('colore'), initialFormat = search.get('formato'), initialSearch = search.get('cerca')?.trim();
+        if (initialSearch) {
+            setQuery(initialSearch);
+            void applyFilter({ kind: 'cerca', value: initialSearch.slice(0, 80) });
+        } else if (initialColour && colours.some(option => option.family === initialColour)) void applyFilter({ kind: 'colore', value: initialColour });
         else if (initialFormat && formats.some(option => option.format === initialFormat)) void applyFilter({ kind: 'formato', value: initialFormat });
     }, [applyFilter, colours, formats]);
+
+    // Typing searches after a short pause; a chip or "Tutti" clears the text.
+    function onSearch(value: string) {
+        setQuery(value);
+        clearTimeout(searchTimer.current);
+        const text = value.trim();
+        searchTimer.current = setTimeout(() => {
+            if (text.length >= 2) void applyFilter({ kind: 'cerca', value: text.slice(0, 80) });
+            else if (filter?.kind === 'cerca') void applyFilter(null);
+        }, text ? 350 : 0);
+    }
+
+    function choose(next: Filter | null) {
+        clearTimeout(searchTimer.current);
+        setQuery('');
+        void applyFilter(next);
+    }
+
+    // Phones: two works per row instead of one, remembered on this device.
+    const [compact, setCompact] = useState(false);
+    useEffect(() => {
+        try {
+            if (localStorage.getItem('gallery-compact') === '1') setCompact(true);
+        } catch { /* storage unavailable: start with the large view */ }
+    }, []);
+    function toggleCompact(next: boolean) {
+        setCompact(next);
+        try { localStorage.setItem('gallery-compact', next ? '1' : '0'); } catch { /* not remembered */ }
+    }
 
     const [paintings, setPaintings] = useState<GalleryPainting[]>(initialPaintings);
     const [page, setPage] = useState(1);
@@ -188,17 +224,38 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
 
     return (
         <>
+            <form role="search" className="gallery-search" onSubmit={event => { event.preventDefault(); onSearch(query); }}>
+                <label htmlFor="gallery-search-input" className="colour-chips-label">Cerca tra le opere</label>
+                <div className="gallery-search-field">
+                    <Search aria-hidden="true" size={18} />
+                    <input id="gallery-search-input" type="search" value={query} onChange={event => onSearch(event.currentTarget.value)}
+                        placeholder="cilindri, blu, figura, vetrata…" autoComplete="off" enterKeyHint="search" maxLength={80}
+                        aria-busy={(filtering && !!searched) || undefined} data-umami-event="cerca-opere" />
+                    {query && (
+                        <button type="button" aria-label="Cancella la ricerca" onClick={() => choose(null)}><X aria-hidden="true" size={16} /></button>
+                    )}
+                </div>
+                <div className="gallery-density" role="group" aria-label="Dimensione delle opere">
+                    <button type="button" aria-pressed={!compact} onClick={() => toggleCompact(false)} aria-label="Una opera per riga" title="Una opera per riga">
+                        <Square aria-hidden="true" size={18} />
+                    </button>
+                    <button type="button" aria-pressed={compact} onClick={() => toggleCompact(true)} aria-label="Due opere per riga" title="Due opere per riga"
+                        data-umami-event="vista-compatta">
+                        <LayoutGrid aria-hidden="true" size={18} />
+                    </button>
+                </div>
+            </form>
             {colours.length > 0 && (
                 <div className="colour-chips" role="group" aria-label="Filtra per colore">
                     <span className="colour-chips-label">Cerca per colore</span>
                     <ul role="list">
                         <li>
-                            <button type="button" aria-pressed={!filter} onClick={() => void applyFilter(null)}>Tutti</button>
+                            <button type="button" aria-pressed={!filter} onClick={() => choose(null)}>Tutti</button>
                         </li>
                         {colours.map(option => (
                             <li key={option.family}>
                                 <button type="button" aria-pressed={colour === option.family} aria-busy={(filtering && colour === option.family) || undefined}
-                                    onClick={() => void applyFilter(colour === option.family ? null : { kind: 'colore', value: option.family })}
+                                    onClick={() => choose(colour === option.family ? null : { kind: 'colore', value: option.family })}
                                     style={{ '--chip': option.swatch } as React.CSSProperties} data-umami-event="filtro-colore" data-umami-event-colore={option.family}>
                                     <span aria-hidden="true" />{option.name}<small>{option.count}</small>
                                 </button>
@@ -214,7 +271,7 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
                         {formats.map(option => (
                             <li key={option.format}>
                                 <button type="button" aria-pressed={format === option.format} aria-busy={(filtering && format === option.format) || undefined}
-                                    onClick={() => void applyFilter(format === option.format ? null : { kind: 'formato', value: option.format })}
+                                    onClick={() => choose(format === option.format ? null : { kind: 'formato', value: option.format })}
                                     style={{ '--shape': option.ratio } as React.CSSProperties} data-umami-event="filtro-formato" data-umami-event-formato={option.format}>
                                     <span aria-hidden="true" />{option.name}<small>{option.count}</small>
                                 </button>
@@ -230,8 +287,10 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
                     <button type="button" className="gallery-text-link" onClick={() => void applyFilter(filterError)}>Riprova</button>
                 </p>
             )}
-            <div className="gallery-results" data-busy={filtering || undefined}>
-                {filtered
+            <div className="gallery-results" data-busy={filtering || undefined} data-compact={compact || undefined}>
+                {filtered && filtered.length === 0
+                    ? <p className="gallery-search-empty">Nessuna opera per «{filter?.value}». Prova con una forma o un colore: «cilindri», «sfere», «blu».</p>
+                    : filtered
                     ? <GalleryWall key={`${filter?.kind}-${filter?.value}`} paintings={filtered} />
                     : <GalleryWall paintings={paintings} eager ref={wall} />}
             </div>
@@ -240,9 +299,10 @@ export default function Gallery({ initialPaintings, initialHasMore, total, colou
                 <div className="gallery-continuation">
                     <p className="gallery-browse-progress"><span><strong>{filtered.length}</strong> {colour
                         ? `opere con toni ${colours.find(option => option.family === colour)?.name.toLowerCase()}`
+                        : searched ? `${filtered.length === 1 ? 'opera trovata' : 'opere trovate'} per «${searched}»`
                         : `opere in formato ${formats.find(option => option.format === format)?.name.toLowerCase()}`}</span></p>
                     <div className="gallery-browse-action">
-                        <button type="button" className="gallery-primary-link" onClick={() => void applyFilter(null)}>Mostra tutte le opere</button>
+                        <button type="button" className="gallery-primary-link" onClick={() => choose(null)}>Mostra tutte le opere</button>
                     </div>
                 </div>
             ) : (

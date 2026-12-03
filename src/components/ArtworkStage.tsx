@@ -205,21 +205,31 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
 
 type Neighbour = { href: string; title: string; image?: { src: string; srcSet?: string; sizes: string } } | null;
 
-// Loads the neighbours' photos while the visitor looks at this one, so moving on shows them at once.
-function warmNeighbours(neighbours: Neighbour[]) {
-    const images: HTMLImageElement[] = [];
-    for (const neighbour of neighbours) {
-        if (!neighbour?.image) continue;
-        const image = new window.Image();
-        image.fetchPriority = 'low';
-        image.decoding = 'async';
-        image.sizes = neighbour.image.sizes;
-        if (neighbour.image.srcSet) image.srcset = neighbour.image.srcSet;
-        image.src = neighbour.image.src;
-        images.push(image);
+// Preloads the photos and pages around the current work, so the carousel moves without waiting.
+// Downloads live across artworks: moving on keeps the ones still in the window and cancels the rest.
+const warming = new Map<string, HTMLImageElement>();
+
+function warmWindow(works: Neighbour[], prefetch: (href: string) => void) {
+    const wanted = works.filter((work): work is NonNullable<Neighbour> => !!work?.image);
+    const keep = new Set(wanted.map(work => work.image!.src));
+    for (const [src, image] of warming) {
+        if (keep.has(src)) continue;
+        if (!image.complete) { image.src = ''; image.srcset = ''; }
+        warming.delete(src);
     }
-    // Moving on before they finish cancels the downloads, so quick browsing never queues stale photos.
-    return () => images.forEach(image => { image.src = ''; image.srcset = ''; });
+    const timers = wanted.map((work, index) => setTimeout(() => {
+        prefetch(work.href);
+        if (warming.has(work.image!.src)) return;
+        const image = new window.Image();
+        // The two adjacent works first, the rest at low priority a moment later.
+        image.fetchPriority = index < 2 ? 'auto' : 'low';
+        image.decoding = 'async';
+        image.sizes = work.image!.sizes;
+        if (work.image!.srcSet) image.srcset = work.image!.srcSet;
+        image.src = work.image!.src;
+        warming.set(work.image!.src, image);
+    }, index < 2 ? 0 : 400 + index * 150));
+    return () => timers.forEach(clearTimeout);
 }
 
 export default function ArtworkStage({ textureUrl, dimensions, title, paintingId, ratio, navigation, children }: {
@@ -228,7 +238,7 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     title: string;
     paintingId: number;
     ratio?: number;
-    navigation?: { prev: Neighbour; next: Neighbour; position: number; total: number; replace: boolean };
+    navigation?: { prev: Neighbour; next: Neighbour; preload?: Neighbour[]; position: number; total: number; replace: boolean };
     children: ReactNode;
 }) {
     const router = useRouter();
@@ -244,10 +254,12 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
         const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
         if (connection?.saveData) return;
         let cancel: (() => void) | undefined;
-        // Wait a moment: a visitor flicking through quickly should not start downloads for every stop.
-        const timer = setTimeout(() => { cancel = warmNeighbours([navigation.next, navigation.prev]); }, 350);
+        // A short pause first: flicking through quickly should not start downloads at every stop.
+        const timer = setTimeout(() => {
+            cancel = warmWindow(navigation.preload ?? [navigation.next, navigation.prev], href => router.prefetch(href));
+        }, 250);
         return () => { clearTimeout(timer); cancel?.(); };
-    }, [navigation]);
+    }, [navigation, router]);
 
     const go = useCallback((direction: 'prev' | 'next') => {
         const target = navigation?.[direction];

@@ -20,4 +20,6 @@ it('keeps each link inside its section and away from owner pages', () => {
     expect(pathAllowed('paintings', '/admin/paintingsx')).toBe(false);
     expect(pathAllowed('all', '/admin/press')).toBe(true);
     expect(pathAllowed('all', '/admin/condivisione')).toBe(false);
+    expect(pathAllowed('catalogo', '/admin/paintings/catalogo')).toBe(true);
+    expect(pathAllowed('catalogo', '/admin/paintings/12')).toBe(false);
 });

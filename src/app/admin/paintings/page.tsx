@@ -31,9 +31,9 @@ export default async function PaintingsList({
 
     return (
         <div className="max-w-6xl mx-auto">
-            <div className="flex justify-between items-center mb-6">
+            <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Quadri</h1>
-                <div className="flex flex-wrap justify-end gap-3">
+                <div className="flex flex-wrap gap-2 sm:justify-end sm:gap-3">
                     <Link
                         href="/admin/paintings/catalogo"
                         className="inline-flex items-center px-4 py-2 border border-gray-300 dark:border-neutral-600 text-sm font-medium rounded-md shadow-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-neutral-800 hover:bg-gray-50 dark:hover:bg-neutral-700"

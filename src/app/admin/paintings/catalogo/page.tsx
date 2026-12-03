@@ -14,7 +14,7 @@ function missingCount(painting: typeof paintings.$inferSelect) {
 }
 
 export default async function CataloguePage() {
-    await requireAdminSession('paintings');
+    await requireAdminSession(['paintings', 'catalogo']);
     const rows = await db.select().from(paintings).orderBy(desc(paintings.createdAt));
     const sorted = [...rows].sort((a, b) => missingCount(b) - missingCount(a));
     const complete = rows.filter(painting => missingCount(painting) === 0).length;
