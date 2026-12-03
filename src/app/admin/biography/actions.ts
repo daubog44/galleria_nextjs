@@ -6,7 +6,7 @@ import { readAdminFile } from '@/lib/admin-upload';
 import { db } from '@/db';
 import { biography, seoMetadata } from '@/db/schema';
 import { eq } from 'drizzle-orm';
-import { revalidatePath, revalidateTag } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 // import { updateMetadataFile } from '@/lib/metadata-utils'; removed
 import { requireAdminSession } from '@/lib/admin-session';
 import { deleteSiteFile, siteFileKey, writeSiteFile } from '@/lib/site-files';
@@ -69,7 +69,8 @@ export async function updateBiography(formData: FormData) {
 
     // await updateMetadataFile(); removed
 
-    revalidateTag('biography', "max");
+    // updateTag, not revalidateTag(…, 'max'): the next visit shows the new text instead of the old one once more.
+    updateTag('biography');
     revalidatePath('/admin/biography');
     revalidatePath('/biografia');
     revalidatePath('/sitemap.xml');

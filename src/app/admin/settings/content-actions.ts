@@ -9,12 +9,19 @@ import { requireAdminSession } from '@/lib/admin-session';
 import { databaseSiteFiles, deleteSiteFile, listSiteFiles, readSiteFile, validSiteFileKey, writeSiteFile } from '@/lib/site-files';
 import { clearExpiredTransfers, readAdminFile } from '@/lib/admin-upload';
 import { TRANSFER_PART_SIZE } from '@/lib/file-transfer';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { getBiographyContent, saveBiographyContent } from '@/lib/sitedata';
 
 /**
  * Export all website content (Database + Assets) as a ZIP file.
  */
+
+// A restore or a sync can change everything: every cached text, file and PDF is refreshed.
+function refreshEverything() {
+    for (const tag of ['paintings', 'settings', 'biography', 'press', 'style', 'seo', 'external-links', 'site-files']) updateTag(tag);
+    revalidatePath('/', 'layout');
+}
+
 export async function exportContent() {
     await requireAdminSession('owner');
     try {
@@ -159,7 +166,7 @@ export async function importContent(formData: FormData) {
             for (const { key, content } of assets) await writeSiteFile(key, content.getData());
         }
 
-        revalidatePath('/', 'layout');
+        refreshEverything();
         return { success: true, message: 'Ripristino completato con successo.' };
 
     } catch (error) {
@@ -242,7 +249,7 @@ export async function syncFromFiles() {
             }
         }
 
-        revalidatePath('/', 'layout');
+        refreshEverything();
         return { success: true, message: 'Sincronizzazione completata.' };
     } catch (error) {
         console.error('Sync failed:', error);

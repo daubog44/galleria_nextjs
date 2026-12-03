@@ -111,8 +111,11 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
             'Content-Type': 'application/pdf',
             'Content-Disposition': `inline; filename="${filename}"`,
             'X-Robots-Tag': 'noindex',
-            'Cache-Control': 'public, max-age=3600',
-            'Netlify-CDN-Cache-Control': 'public, durable, max-age=86400, stale-while-revalidate=604800',
+            // The CDN keeps the sheet until the back office saves an artwork or the contacts:
+            // those saves purge the "paintings" and "settings" tags, and the next download is rebuilt with the new data.
+            'Cache-Control': 'public, max-age=0, must-revalidate',
+            'Netlify-CDN-Cache-Control': 'public, durable, max-age=86400',
+            'Netlify-Cache-Tag': 'paintings, settings, artwork-pdf',
         },
     });
 }

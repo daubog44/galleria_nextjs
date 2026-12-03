@@ -1,6 +1,7 @@
 import { promises as fs } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
+import { revalidateTag } from 'next/cache';
 import { eq, inArray, sql } from 'drizzle-orm';
 import { db } from '@/db';
 import { siteFiles } from '@/db/schema';
@@ -35,6 +36,13 @@ async function readDatabaseFile(key: string, database: StoreDb) {
 }
 
 const reading = new Map<string, Promise<Buffer | undefined>>();
+
+// Files other than artwork photos keep their name when replaced: the CDN copy is dropped at once.
+// Outside a request (scripts, tests) there is no CDN copy to drop.
+function expireCdnCopy(key: string) {
+    if (key.startsWith('paintings/')) return;
+    try { revalidateTag('site-files', { expire: 0 }); } catch { /* not in a request */ }
+}
 
 export async function readSiteFile(key: string, database: StoreDb = db) {
     const filename = filePath(key);
@@ -105,6 +113,7 @@ export async function writeSiteFile(key: string, data: Buffer | string, exclusiv
         const insert = database.insert(siteFiles).values({ key, content });
         await forgetCached(...siteFileCacheKeys(key));
         if (key.startsWith('paintings/')) await (await import('@/lib/artwork-palette')).forgetArtworkPalette(key);
+        expireCdnCopy(key);
         if (exclusive) return (await insert.onConflictDoNothing().returning({ key: siteFiles.key })).length === 1;
         await insert.onConflictDoUpdate({ target: siteFiles.key, set: { content } });
         return true;
@@ -136,6 +145,7 @@ export async function deleteSiteFile(key: string, database: StoreDb = db) {
         await database.delete(siteFiles).where(eq(siteFiles.key, key));
         await forgetCached(...siteFileCacheKeys(key));
         if (key.startsWith('paintings/')) await (await import('@/lib/artwork-palette')).forgetArtworkPalette(key);
+        expireCdnCopy(key);
     }
     else await fs.rm(filename, { force: true });
 }

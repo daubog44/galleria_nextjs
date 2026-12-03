@@ -15,6 +15,8 @@ export async function GET(request: Request) {
         'X-Robots-Tag': 'noindex',
         'Cache-Control': 'public, max-age=300',
         'Netlify-CDN-Cache-Control': 'public, max-age=600, stale-while-revalidate=86400',
+        // Saving an artwork purges this tag, so results never show a removed or renamed work.
+        'Netlify-Cache-Tag': 'paintings',
         'Netlify-Vary': 'query=q',
     };
     if (!words.length) return Response.json({ data: [], hasMore: false } satisfies GalleryPage, { headers });
