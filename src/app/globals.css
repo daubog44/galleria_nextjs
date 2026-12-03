@@ -2573,6 +2573,16 @@ a.press-admin-primary:hover {
   box-shadow: 0 14px 26px -12px rgb(0 0 0 / .55);
 }
 
+.wall-try-painting {
+  object-fit: cover;
+}
+
+.wall-try-value {
+  min-width: 4.2rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 .wall-try-painting:active {
   cursor: grabbing;
 }
@@ -4276,4 +4286,194 @@ html.dark .theme-toggle:hover > .theme-toggle-sun {
 .artwork-stage:has(> .artwork-visual[data-fullscreen]),
 .artwork-view[data-palette] .artwork-stage:has(> .artwork-visual[data-fullscreen]) {
   isolation: auto;
+}
+
+/* Loading, the gallery's way: an ink cylinder drawing itself, shown only when the wait is noticeable. */
+.ink-loader {
+  display: grid;
+  justify-items: center;
+  gap: .6rem;
+  color: var(--gallery-ink);
+  font-size: .82rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.ink-loader svg {
+  width: 3rem;
+  height: 3rem;
+  overflow: visible;
+}
+
+.ink-loader path,
+.ink-loader ellipse {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.ink-loader span {
+  padding: .2rem .6rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gallery-paper) 88%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ink-loader {
+    animation: ink-loader-in .25s ease-out .35s both;
+  }
+
+  .ink-loader path,
+  .ink-loader ellipse {
+    animation: room-ink 1.8s cubic-bezier(.65, 0, .35, 1) infinite;
+  }
+
+  .ink-loader ellipse {
+    animation-delay: .25s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-loader path,
+  .ink-loader ellipse {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ink-loader-in {
+  from { opacity: 0; }
+}
+
+.ink-loader--photo {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  place-content: center;
+}
+
+/* A work reached with a quick flick: its preloaded photo covers the one of the page still on screen. */
+.artwork-image--pending {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.artwork-photo-media[data-pending] > img:not(.artwork-image--pending) {
+  visibility: hidden;
+}
+
+.artwork-pending-title {
+  position: absolute;
+  left: 50%;
+  bottom: 2.9rem;
+  max-width: calc(100% - 6rem);
+  overflow: hidden;
+  padding: .3rem .7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--gallery-ink) 82%, transparent);
+  color: var(--gallery-paper);
+  font-size: .8rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+/* While the page of the work on screen loads, its text fades back and a line runs along the top. */
+.artwork-view:has(.artwork-stage-shell[data-pending]) .artwork-details {
+  opacity: .4;
+  transition: opacity .2s ease-out;
+}
+
+.artwork-stage-progress {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.artwork-stage-progress::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--art-1, var(--gallery-ink));
+  transform-origin: left;
+  animation: stage-progress 1.4s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .artwork-stage-progress::before {
+    animation-duration: 3s;
+  }
+}
+
+@keyframes stage-progress {
+  0% { transform: translateX(-100%) scaleX(.3); }
+  60% { transform: translateX(40%) scaleX(.6); }
+  100% { transform: translateX(110%) scaleX(.3); }
+}
+
+/* Opening an artwork from the gallery: the touched picture waits in the middle of the screen. */
+.artwork-opening {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.1rem;
+  padding: 1rem;
+  background: var(--gallery-overlay);
+  animation: dialog-backdrop .25s ease-out both;
+  transition: opacity .22s ease-out;
+}
+
+.artwork-opening[data-leaving] {
+  opacity: 0;
+}
+
+.artwork-opening img {
+  width: min(86vw, 62svh * var(--opening-ratio, 1), 40rem);
+  aspect-ratio: var(--opening-ratio, 1);
+  object-fit: contain;
+  background: var(--gallery-frame) center / cover no-repeat;
+  box-shadow: 0 24px 48px -20px rgb(0 0 0 / .6);
+}
+
+.artwork-opening .ink-loader {
+  color: #f6f1e7;
+}
+
+.artwork-opening .ink-loader span {
+  max-width: min(86vw, 34rem);
+  overflow: hidden;
+  background: rgb(10 10 12 / .62);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Inside the dialog, a related work is loading: a line along the top. */
+.gallery-dialog[data-navigating] .gallery-dialog-toolbar {
+  position: relative;
+}
+
+.gallery-dialog[data-navigating] .gallery-dialog-toolbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 3px;
+  background: var(--gallery-ink);
+  transform-origin: left;
+  animation: stage-progress 1.4s cubic-bezier(.4, 0, .2, 1) infinite;
 }

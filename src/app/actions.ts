@@ -92,9 +92,10 @@ export async function getArtworkNeighbours(id: number) {
     const order = await getCatalogueOrder();
     const position = order.findIndex(painting => painting.id === id);
     if (position < 0) return null;
-    // The carousel preloads a window around the current work: three ahead and two behind.
-    const ahead = order.slice(position + 1, position + 4);
-    const behind = order.slice(Math.max(0, position - 2), position).reverse();
+    // The carousel can flick through a window around the current work without waiting for the server:
+    // six ahead and six behind, nearest first.
+    const ahead = order.slice(position + 1, position + 7);
+    const behind = order.slice(Math.max(0, position - 6), position).reverse();
     return { prev: order[position - 1] ?? null, next: order[position + 1] ?? null, ahead, behind, position: position + 1, total: order.length };
 }
 

@@ -7,6 +7,7 @@ import Footer from "@/components/Footer";
 import { ThemeProvider } from "@/components/theme-provider";
 import Script from "next/script";
 import BackToTop from "@/components/BackToTop";
+import ArtworkOpening from '@/components/ArtworkOpening';
 import LazyInstallPrompt from '@/components/LazyInstallPrompt';
 import { artistIdentity, SITE_NAME } from '@/lib/seo';
 import { JsonLd } from '@/components/JsonLd';
@@ -63,6 +64,7 @@ export default async function RootLayout({
                     <main className="flex-grow">
                         {children}
                         {modal}
+                        <ArtworkOpening />
                     </main>
                     <Footer />
                     <BackToTop />
