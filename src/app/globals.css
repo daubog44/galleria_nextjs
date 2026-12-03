@@ -7,7 +7,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --gallery-gutter: clamp(.75rem, 2.5vw, 2.5rem);
+  --gallery-gutter: clamp(1rem, 2.5vw, 2.5rem);
   /* "Contorno": gesso-white canvas, ink contours, the painter's ultramarine for links. */
   --gallery-paper: #fbfbf8;
   --gallery-surface: #f2f2ee;
@@ -299,6 +299,15 @@ button:is(.gallery-text-link, .gallery-primary-link):enabled {
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
   transition: stroke-width .25s ease;
+}
+
+/* On phones the frame hugs the painting so its corner strokes stay inside the page margin. */
+@media (max-width: 39.99rem) {
+  .drawn-frame {
+    inset: -2px;
+    width: calc(100% + 4px);
+    height: calc(100% + 4px);
+  }
 }
 
 .gallery-card:is(:hover, :focus-visible) .drawn-frame path {
@@ -1833,8 +1842,8 @@ a.press-admin-primary:hover {
 }
 
 @keyframes gallery-oval {
-  from { clip-path: ellipse(22% 16% at 50% 55%); scale: 1.08; }
-  to { clip-path: ellipse(75% 75% at 50% 50%); scale: 1; }
+  from { clip-path: ellipse(22% 16% at 50% 55%); }
+  to { clip-path: ellipse(75% 75% at 50% 50%); }
 }
 
 .hermetic {
@@ -2690,23 +2699,32 @@ a.press-admin-primary:hover {
     gap: .35rem;
   }
 
+  /* On phones every chip stays on screen: the row wraps instead of running off the edge. */
   .colour-chips ul {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     justify-content: flex-start;
-    margin-inline: calc(var(--gallery-gutter) * -1);
-    padding: .15rem var(--gallery-gutter);
-    overflow-x: auto;
-    scrollbar-width: none;
-    scroll-snap-type: x proximity;
-  }
-
-  .colour-chips ul::-webkit-scrollbar {
-    display: none;
+    gap: .35rem;
+    min-width: 0;
   }
 
   .colour-chips li {
-    flex: none;
-    scroll-snap-align: start;
+    min-width: 0;
+  }
+
+  .colour-chips a,
+  .colour-chips button {
+    gap: .35rem;
+    font-size: .82rem;
+  }
+
+  .colour-chips a:not(:has(> span)),
+  .colour-chips button:not(:has(> span)) {
+    padding-inline: .7rem;
+  }
+
+  .colour-chips a:has(> span),
+  .colour-chips button:has(> span) {
+    padding-inline: .4rem .7rem;
   }
 }
 
@@ -3679,7 +3697,7 @@ body[data-motion="reduced"] *::after {
 
 .theme-toggle > svg {
   grid-area: 1 / 1;
-  transition: rotate .5s cubic-bezier(.34, 1.4, .64, 1), scale .4s ease, opacity .25s ease;
+  transition: rotate .5s cubic-bezier(.16, 1, .3, 1), scale .4s ease, opacity .25s ease;
 }
 
 .theme-toggle-sun,
