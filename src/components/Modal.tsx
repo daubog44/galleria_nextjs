@@ -64,6 +64,8 @@ export default function Modal({ children, label, labelledBy, kind = 'reading', o
             aria-labelledby={labelledBy}
             onCancel={event => {
                 event.preventDefault();
+                // Esc first leaves a photo shown full screen, then closes the dialog.
+                if (dialogRef.current?.querySelector('[data-fullscreen]')) return;
                 dismiss();
             }}
             onClick={event => {

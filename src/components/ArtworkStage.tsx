@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, ChevronLeft, ChevronRight, Frame, Image as ImageIcon, Minus, Plus } from 'lucide-react';
+import { Box, ChevronLeft, ChevronRight, Frame, Image as ImageIcon, Maximize2, Minimize2, Minus, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
@@ -36,7 +36,12 @@ function ZoomControls({ value, onChange, disabled = false }: {
     );
 }
 
-function PhotoPreview({ children, onSwipe }: { children: ReactNode; onSwipe?: (direction: 'prev' | 'next') => void }) {
+function PhotoPreview({ children, onSwipe, fullscreen, onFullscreen }: {
+    children: ReactNode;
+    onSwipe?: (direction: 'prev' | 'next') => void;
+    fullscreen: boolean;
+    onFullscreen: () => void;
+}) {
     const [zoom, setZoom] = useState(1);
     const viewport = useRef<HTMLDivElement>(null);
     const centre = useRef({ x: .5, y: .5 });
@@ -67,7 +72,7 @@ function PhotoPreview({ children, onSwipe }: { children: ReactNode; onSwipe?: (d
                 onPointerUp={event => {
                     const start = swipe.current;
                     swipe.current = null;
-                    if (!start || start.id !== event.pointerId || zoom !== 1) return;
+                    if (!start || start.id !== event.pointerId || zoom !== 1 || fullscreen) return;
                     const dx = event.clientX - start.x, dy = event.clientY - start.y;
                     // A clear horizontal swipe moves to the neighbouring artwork.
                     if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * .6) onSwipe?.(dx < 0 ? 'next' : 'prev');
@@ -80,6 +85,10 @@ function PhotoPreview({ children, onSwipe }: { children: ReactNode; onSwipe?: (d
             </div>
             <div className="artwork-room-controls artwork-photo-controls">
                 <ZoomControls value={zoom} onChange={changeZoom} />
+                <button type="button" className="artwork-fullscreen-button" onClick={onFullscreen} aria-pressed={fullscreen}
+                    aria-label={fullscreen ? 'Esci da schermo intero' : 'Guarda a schermo intero'} title={fullscreen ? 'Esci da schermo intero (Esc)' : 'Schermo intero'}>
+                    {fullscreen ? <Minimize2 aria-hidden="true" size={18} /> : <Maximize2 aria-hidden="true" size={18} />}
+                </button>
             </div>
         </div>
     );
@@ -246,6 +255,44 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     const [settings, setSettings] = useState(defaultInterior);
     const viewport = useId();
     const stageRef = useRef<HTMLDivElement>(null);
+    const visualRef = useRef<HTMLDivElement>(null);
+    // Full screen uses the browser's own mode where it exists; on iPhone the photo covers the window instead.
+    const [fullscreen, setFullscreen] = useState(false);
+
+    useEffect(() => {
+        const sync = () => setFullscreen(document.fullscreenElement === visualRef.current && !!visualRef.current);
+        document.addEventListener('fullscreenchange', sync);
+        return () => document.removeEventListener('fullscreenchange', sync);
+    }, []);
+
+    // Esc leaves the window-filling mode without closing the dialog behind it.
+    useEffect(() => {
+        if (!fullscreen || document.fullscreenElement) return;
+        function onKey(event: KeyboardEvent) {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            setFullscreen(false);
+        }
+        window.addEventListener('keydown', onKey, true);
+        return () => window.removeEventListener('keydown', onKey, true);
+    }, [fullscreen]);
+
+    const toggleFullscreen = useCallback(() => {
+        const element = visualRef.current;
+        if (!element) return;
+        if (document.fullscreenElement) {
+            void document.exitFullscreen();
+            return;
+        }
+        if (fullscreen) {
+            setFullscreen(false);
+            return;
+        }
+        if (document.fullscreenEnabled && element.requestFullscreen) {
+            element.requestFullscreen().catch(() => setFullscreen(true));
+        } else setFullscreen(true);
+    }, [fullscreen]);
 
     useEffect(() => warmRoomWhenIdle(), []);
 
@@ -274,6 +321,7 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
         function onKey(event: KeyboardEvent) {
             if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            if (visualRef.current?.matches('[data-fullscreen], :fullscreen')) return;
             const target = event.target as HTMLElement | null;
             if (target?.closest('input, textarea, select, [contenteditable="true"], .artwork-photo-viewport[data-zoomed]')) return;
             const openDialog = document.querySelector('dialog[open]');
@@ -303,11 +351,11 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
                         <Frame aria-hidden="true" size={17} /> La tua parete
                     </button>
                 </div>
-                <div className="artwork-visual" id={viewport}>
+                <div className="artwork-visual" id={viewport} ref={visualRef} data-fullscreen={fullscreen || undefined}>
                     {view === '3d' ? <RoomPreview textureUrl={textureUrl} dimensions={dimensions} title={title} settings={settings} onSettingsChange={setSettings} />
                         : view === 'wall' ? <WallTry paintingSrc={textureUrl} title={title} paintingId={paintingId} />
-                        : <PhotoPreview onSwipe={go}>{children}</PhotoPreview>}
-                    {view === 'photo' && navigation && (
+                        : <PhotoPreview onSwipe={go} fullscreen={fullscreen} onFullscreen={toggleFullscreen}>{children}</PhotoPreview>}
+                    {view === 'photo' && navigation && !fullscreen && (
                         <nav className="artwork-pager" aria-label="Opere vicine">
                             {navigation.prev && (
                                 <Link href={navigation.prev.href} replace={navigation.replace} scroll={!navigation.replace} className="artwork-pager-link artwork-pager-link--prev"
