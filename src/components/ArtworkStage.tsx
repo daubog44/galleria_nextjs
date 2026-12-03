@@ -50,7 +50,8 @@ if (typeof document !== 'undefined') {
 
 // Where the visitor has flicked to: steps from the work of this page, and the work shown there (none when back home).
 // `resumed`: a flick carried over from the previous page, already on screen, so it does not slide in again.
-type Flick = { step: number; from: 'prev' | 'next'; work: { title: string; image: NonNullable<NonNullable<Neighbour>['image']> } | null; resumed?: boolean };
+// `handoff`: the flick ended on this page's own work; its preloaded photo stays until the page's photo is ready to paint.
+type Flick = { step: number; from: 'prev' | 'next'; work: { title: string; image: NonNullable<NonNullable<Neighbour>['image']> } | null; resumed?: boolean; handoff?: boolean };
 
 function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen, flick }: {
     children: ReactNode;
@@ -246,6 +247,8 @@ function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen,
                             style={pending.image.blur ? { '--pending-blur': `url("${pending.image.blur}")` } as React.CSSProperties : undefined}>
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img className="artwork-image artwork-image--pending" alt={pending.title} decoding="async"
+                                // Already downloaded (the previous page showed it): on screen from the first frame, no fade.
+                                ref={image => { if (image?.complete && image.naturalWidth && image.parentElement) image.parentElement.dataset.loaded = ''; }}
                                 src={pending.image.src} srcSet={pending.image.srcSet} sizes={pending.image.sizes}
                                 onLoad={() => setLoaded(pending.image.src)} onError={() => setLoaded(pending.image.src)} />
                         </span>
@@ -387,25 +390,29 @@ function RoomPreview({ textureUrl, dimensions, title, settings, onSettingsChange
     );
 }
 
-type Neighbour = { href: string; title: string; image?: { src: string; srcSet?: string; sizes: string; blur?: string } } | null;
+type Neighbour = { href: string; title: string; image?: { src: string; srcSet?: string; sizes: string; blur?: string }; tint?: Record<string, string> } | null;
 
 
 function windowWork(navigation: StageNavigation | undefined, offset: number): Neighbour | undefined {
     if (!navigation) return undefined;
-    if (offset === 0) return navigation.current ? { ...navigation.current } : undefined;
+    if (offset === 0) return navigation.current ?? undefined;
     const side = offset > 0 ? navigation.ahead ?? [navigation.next] : navigation.behind ?? [navigation.prev];
     return side[Math.abs(offset) - 1] ?? undefined;
 }
 
 type StageNavigation = {
     prev: Neighbour; next: Neighbour; preload?: Neighbour[]; ahead?: Neighbour[]; behind?: Neighbour[];
-    current?: { href: string; title: string }; position: number; total: number; replace: boolean;
+    current?: NonNullable<Neighbour>; position: number; total: number; replace: boolean;
 };
 
 // The flick this page takes over from the previous one, if the visitor had already moved past it.
 function resumedFlick(navigation: StageNavigation | undefined): Flick | null {
     const own = navigation?.current?.href, heading = flickHeading.current;
-    if (!heading || !own || heading.href === own || performance.now() - heading.at > 15000) return null;
+    if (!heading || !own || performance.now() - heading.at > 15000) return null;
+    if (heading.href === own) {
+        const image = navigation.current?.image;
+        return image ? { step: 0, from: heading.from, work: { title: navigation.current!.title, image }, resumed: true, handoff: true } : null;
+    }
     for (let offset = -6; offset <= 6; offset++) {
         const work = offset ? windowWork(navigation, offset) : undefined;
         if (work?.href === heading.href) return { step: offset, from: heading.from, work: work.image ? { title: work.title, image: work.image } : null, resumed: true };
@@ -580,6 +587,23 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
         else if (!resumedFlick(navigation)) open(heading.href);
     }, [navigation, open]);
 
+    // Arrived with a flick: once this page's own photo can paint, it takes over from the preloaded one, invisibly.
+    const handoff = !!flick?.handoff;
+    useEffect(() => {
+        if (!handoff) return;
+        let done = false;
+        const finish = () => { if (!done) { done = true; setFlick(current => current?.handoff ? null : current); } };
+        const image = stageRef.current?.querySelector<HTMLImageElement>('.artwork-photo-media > img.artwork-image:not(.artwork-image--preview)');
+        const fallback = setTimeout(finish, 6000);
+        if (!image) finish();
+        else {
+            const ready = () => image.decode().catch(() => undefined).then(finish);
+            if (image.complete) void ready();
+            else { image.addEventListener('load', ready, { once: true }); image.addEventListener('error', finish, { once: true }); }
+        }
+        return () => { done = true; clearTimeout(fallback); };
+    }, [handoff]);
+
     // Back on this page after a dialog opened over it: the flick is over.
     useEffect(() => {
         if (pathname === navigation?.current?.href) flickHeading.current = null;
@@ -613,6 +637,8 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     const neighbours = useMemo(() => ({ prev: hasPrev, next: hasNext }), [hasPrev, hasNext]);
     const prevWork = workAt(step - 1), nextWork = workAt(step + 1);
     const shown = step ? workAt(step) : null;
+    // The room takes the colours of the work on screen at once, not when its page arrives.
+    const tint = shown?.tint;
 
     // ← and → move between artworks, unless the visitor is typing or another dialog is on top.
     useEffect(() => {
@@ -634,7 +660,7 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
     return (
         <div className="artwork-stage-shell" data-interior={view !== 'photo'} data-pending={step || navigating ? '' : undefined}
             style={ratio ? { '--artwork-ratio': ratio.toFixed(3) } as React.CSSProperties : undefined}>
-            <div className="artwork-stage" ref={stageRef}
+            <div className="artwork-stage" ref={stageRef} style={tint as React.CSSProperties | undefined}
                 onPointerDown={() => { touching.current = true; }} onPointerUp={() => { touching.current = false; }}
                 onPointerCancel={() => { touching.current = false; }}>
                 <div className="artwork-view-switch" role="group" aria-label="Visualizzazione dell’opera">

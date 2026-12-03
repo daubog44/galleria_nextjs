@@ -12,13 +12,23 @@ import ArtworkInquiry from './ArtworkInquiry';
 import ArtworkStage from './ArtworkStage';
 import { getArtworkNeighbours } from '@/app/actions';
 import { getArtworkImageSizes } from '@/lib/painting-images';
-import { getArtworkPalette } from '@/lib/artwork-palette';
+import { getArtworkPalette, type ArtworkPalette } from '@/lib/artwork-palette';
 import { siteFileKey } from '@/lib/site-files';
 import CopyArtworkLink from './CopyArtworkLink';
 
 interface PaintingDetailProps {
     painting: NonNullable<Awaited<ReturnType<typeof getPainting>>>;
     isModal?: boolean;
+}
+
+// The colours of the room around the photo, as CSS variables.
+function stageTint(palette: ArtworkPalette): Record<string, string> {
+    return {
+        '--art-ground': palette.ground,
+        '--art-1': palette.colors[0],
+        '--art-2': palette.colors[1] ?? palette.colors[0],
+        ...(palette.blur ? { '--art-blur': `url("${palette.blur}")` } : {}),
+    };
 }
 
 export default async function PaintingDetail({ painting, isModal = false }: PaintingDetailProps) {
@@ -46,22 +56,29 @@ export default async function PaintingDetail({ painting, isModal = false }: Pain
     // Each neighbour carries the srcset of its photo, so the stage can load it before the visitor moves on,
     // and a tiny blurred version shown at once while it loads.
     const windowWorks = neighbours ? [...neighbours.ahead, ...neighbours.behind] : [];
-    const blurs = new Map(await Promise.all(windowWorks.map(async work =>
-        [work.id, (await getArtworkPalette(work.imageUrl).catch(() => null))?.blur] as const)));
-    const neighbourLink = (work: { id: number; slug: string | null; title: string | null; seoTitle: string | null; imageUrl: string } | null) => {
+    const palettes = new Map(await Promise.all(windowWorks.map(async work =>
+        [work.id, await getArtworkPalette(work.imageUrl).catch(() => null)] as const)));
+    // Each work in the window also carries its colours, so the room around the photo changes with it.
+    const neighbourLink = (work: { id: number; slug: string | null; title: string | null; seoTitle: string | null; imageUrl: string } | null, own?: ArtworkPalette | null) => {
         if (!work) return null;
         const { props } = getImageProps({ src: work.imageUrl, alt: '', fill: true, sizes: artworkImageSizes });
-        const blur = blurs.get(work.id);
-        return { href: paintingPath(work), title: paintingDisplayTitle(work), image: { src: props.src, srcSet: props.srcSet, sizes: artworkImageSizes, ...(blur ? { blur } : {}) } };
+        const workPalette = own === undefined ? palettes.get(work.id) : own;
+        const blur = workPalette?.blur;
+        return {
+            href: paintingPath(work), title: paintingDisplayTitle(work),
+            image: { src: props.src, srcSet: props.srcSet, sizes: artworkImageSizes, ...(blur ? { blur } : {}) },
+            ...(workPalette ? { tint: stageTint(workPalette) } : {}),
+        };
     };
     const navigation = neighbours ? {
         prev: neighbourLink(neighbours.prev), next: neighbourLink(neighbours.next),
         // Nearest first: next, previous, then further ahead and behind.
         preload: [neighbours.ahead[0], neighbours.behind[0], neighbours.ahead[1], neighbours.ahead[2], neighbours.behind[1]]
-            .filter(work => work !== undefined).map(neighbourLink),
+            .filter(work => work !== undefined).map(work => neighbourLink(work)),
         // The works a quick flick can reach before the next page arrives, nearest first.
-        ahead: neighbours.ahead.map(neighbourLink), behind: neighbours.behind.map(neighbourLink),
-        current: { href: paintingPath(painting), title },
+        ahead: neighbours.ahead.map(work => neighbourLink(work)), behind: neighbours.behind.map(work => neighbourLink(work)),
+        // This work too: a flick that ends here keeps its preloaded photo on screen until the page's own is ready.
+        current: neighbourLink(painting, palette)!,
         position: neighbours.position, total: neighbours.total, replace: isModal,
     } : undefined;
     const photoSize = sizes.get(siteFileKey(painting.imageUrl) || '');

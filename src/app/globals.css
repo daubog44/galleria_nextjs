@@ -4503,3 +4503,16 @@ html.dark .theme-toggle:hover > .theme-toggle-sun {
   transform-origin: left;
   animation: stage-progress 1.4s cubic-bezier(.4, 0, .2, 1) infinite;
 }
+
+/* The room around the photo follows the work on screen, blending from one painting's colours to the next. */
+@property --art-1 { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --art-2 { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --art-ground { syntax: "<color>"; inherits: true; initial-value: transparent; }
+
+.artwork-view[data-palette] .artwork-stage {
+  transition: --art-1 .45s ease-out, --art-2 .45s ease-out, --art-ground .45s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .artwork-view[data-palette] .artwork-stage { transition: none; }
+}
