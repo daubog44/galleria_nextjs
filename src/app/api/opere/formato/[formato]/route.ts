@@ -6,7 +6,9 @@ const headers = { 'X-Robots-Tag': 'noindex' };
 
 // Built with the site, like the colour filter, so the answer is immediate.
 export const dynamic = 'force-static';
-export const revalidate = 3600;
+// Back-office saves refresh it at once (tag "paintings"); the daily pass is only a safety net, so the
+// database is not woken every hour just because a crawler asked.
+export const revalidate = 86400;
 
 export async function generateStaticParams() {
     const index = await getFormatIndex().catch(() => []);
