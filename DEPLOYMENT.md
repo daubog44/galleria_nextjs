@@ -146,11 +146,17 @@ Neon conserva inoltre la cronologia del database per il periodo previsto dal pia
 
 ## Traffico verso Neon e cache delle immagini
 
-Le foto restano nella tabella `sitedata_files`, che è la fonte originale e finisce nei backup. Per non consumare il traffico mensile di Neon, ogni file, l'intestazione delle immagini e la palette dei colori vengono letti dal database una sola volta e poi conservati nello store Netlify Blobs `galleria-cache`, condiviso da produzione e anteprime e mantenuto tra un deploy e l'altro. Quando un file viene sostituito o cancellato dal pannello, le voci collegate nello store vengono rimosse. Le foto delle opere hanno inoltre `Netlify-CDN-Cache-Control: durable`.
+Le foto restano nella tabella `sitedata_files`, che è la fonte originale e finisce nei backup. Per non consumare il traffico di Neon:
+
+- **Palette e anteprima sfocata** stanno nella tabella `artwork_palettes` (migrazione 0007, circa 1,5 KB per opera). Le pagine le leggono tutte con una sola query; una foto viene letta solo quando la sua palette manca, una volta, e il risultato viene salvato. Quando una foto viene sostituita o cancellata dal pannello, la sua palette viene ricalcolata.
+- **Le foto servite ai visitatori** vengono lette una volta e conservate nello store Netlify Blobs `galleria-cache`, che resta tra un deploy e l'altro. Le foto delle opere hanno inoltre `Netlify-CDN-Cache-Control: durable`.
+- Lo store Blobs si apre a ogni richiesta, perché il token di accesso che Netlify dà alla funzione scade. Un errore di Blobs salta solo quella lettura.
+
+Il 2 e 3 dicembre 2026 ogni build consumava 4–6 GB: circa 200 pagine chiedevano in parallelo le palette di tutte le opere, e ognuna rileggeva le foto. Con la tabella delle palette una build legge meno di 1 MB. Il consumo ora per ora si controlla con l'API dei consumi di Neon (`NEON_API_KEY` in `.env.local`, metrica `public_network_transfer_bytes`).
 
 In locale lo store non è disponibile e tutto viene letto dal database di sviluppo.
 
 Per tenere basso il traffico:
 
-- preferisci i deploy dal push su `main` (build su Netlify, con accesso a Blobs) alle bozze costruite in locale con `scripts/deploy-serverless.sh`, che leggono dal database di produzione;
+- preferisci i deploy dal push su `main` alle bozze costruite in locale con `scripts/deploy-serverless.sh`, che leggono dal database di produzione;
 - evita test automatici che scaricano ripetutamente tutte le immagini del sito.

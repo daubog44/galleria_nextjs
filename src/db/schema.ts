@@ -78,6 +78,12 @@ export const pressEntries = pgTable('press_entries', {
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, table => [uniqueIndex('press_entries_single_featured').on(table.featured).where(sql`${table.featured}`)]);
 
+export const artworkPalettes = pgTable('artwork_palettes', {
+    key: text('key').primaryKey(),
+    palette: jsonb('palette').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const adminShareLinks = pgTable('admin_share_links', {
     id: uuid('id').defaultRandom().primaryKey(),
     label: text('label').notNull(),
