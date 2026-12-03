@@ -6,6 +6,8 @@ import CatalogueRow from '@/components/admin/CatalogueRow';
 import { requireAdminSession } from '@/lib/admin-session';
 import { paintingDisplayTitle } from '@/lib/painting-title';
 import FillSeoButton from '@/components/admin/FillSeoButton';
+import AdminPaintingSearch from '@/components/admin/AdminPaintingSearch';
+import { adminSearchText, searchPaintings } from '@/lib/painting-search';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,10 +15,12 @@ function missingCount(painting: typeof paintings.$inferSelect) {
     return [painting.width && painting.height, painting.year, painting.medium, painting.support, painting.acquisitionStatus || painting.sold].filter(value => !value).length;
 }
 
-export default async function CataloguePage() {
+export default async function CataloguePage({ searchParams }: { searchParams: Promise<{ cerca?: string }> }) {
     await requireAdminSession(['paintings', 'catalogo']);
     const rows = await db.select().from(paintings).orderBy(desc(paintings.createdAt));
-    const sorted = [...rows].sort((a, b) => missingCount(b) - missingCount(a));
+    const query = (await searchParams).cerca?.trim().slice(0, 80) ?? '';
+    // Without a search the works missing the most data come first; with one, the best matches do.
+    const sorted = query ? searchPaintings(rows, query, adminSearchText) : [...rows].sort((a, b) => missingCount(b) - missingCount(a));
     const complete = rows.filter(painting => missingCount(painting) === 0).length;
     const withSizes = rows.filter(painting => painting.width && painting.height).length;
     const missingSeo = rows.filter(painting => !painting.seoTitle?.trim() || !painting.seoDescription?.trim() || !painting.seoAltText?.trim()).length;
@@ -35,6 +39,7 @@ export default async function CataloguePage() {
                 <p className="catalogue-note">Compila meta titolo, meta descrizione e testo alternativo dove mancano, senza toccare quelli esistenti. Descrizioni e testi alternativi li scrive Gemini guardando la foto: rileggili quando puoi.</p>
                 <Link href="/admin/paintings" className="catalogue-back">Torna all’elenco dei quadri</Link>
             </header>
+            <AdminPaintingSearch found={query ? sorted.length : undefined} />
             <datalist id="catalogue-media">
                 {['olio', 'acrilico', 'tecnica mista', 'tempera', 'grafite', 'pastello'].map(value => <option key={value} value={value} />)}
             </datalist>

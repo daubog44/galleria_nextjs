@@ -3,7 +3,7 @@
 import { Box, ChevronLeft, ChevronRight, Frame, Image as ImageIcon, Maximize2, Minimize2, Minus, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { defaultInterior, interiorAngle, interiorRooms, type Dimensions, type InteriorSettings } from '@/lib/interior-settings';
 import { formatArtworkMeasurements } from '@/lib/painting-commerce';
 import InteriorControls from './InteriorControls';
@@ -36,16 +36,60 @@ function ZoomControls({ value, onChange, disabled = false }: {
     );
 }
 
-function PhotoPreview({ children, onSwipe, fullscreen, onFullscreen }: {
+const swipeHintKey = 'gallery-swipe-learned';
+
+function PhotoPreview({ children, onSwipe, neighbours, fullscreen, onFullscreen }: {
     children: ReactNode;
     onSwipe?: (direction: 'prev' | 'next') => void;
+    neighbours?: { prev: boolean; next: boolean };
     fullscreen: boolean;
     onFullscreen: () => void;
 }) {
     const [zoom, setZoom] = useState(1);
     const viewport = useRef<HTMLDivElement>(null);
+    const media = useRef<HTMLDivElement>(null);
     const centre = useRef({ x: .5, y: .5 });
-    const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
+    // A touch that moves sideways drags the photo; one that moves up or down scrolls the page.
+    const swipe = useRef<{ id: number; x: number; y: number; axis: 'x' | 'y' | null; dx: number } | null>(null);
+    // On touch screens a hint shows the swipe until the visitor has used it once.
+    const [hint, setHint] = useState(false);
+
+    useEffect(() => {
+        if (!onSwipe || !neighbours || (!neighbours.prev && !neighbours.next) || !matchMedia('(pointer: coarse)').matches) return;
+        try { if (localStorage.getItem(swipeHintKey)) return; } catch { /* storage blocked: still show the hint */ }
+        setHint(true);
+        const timer = setTimeout(() => setHint(false), 4500);
+        return () => clearTimeout(timer);
+    }, [onSwipe, neighbours]);
+
+    function slide(offset: number, animate: boolean) {
+        const element = media.current;
+        if (!element) return;
+        element.style.transition = animate ? 'translate .22s ease-out, opacity .22s ease-out' : 'none';
+        element.style.translate = offset ? `${offset}px 0` : '';
+        element.style.opacity = '';
+    }
+
+    function endSwipe(event: PointerEvent<HTMLDivElement>, cancelled = false) {
+        const start = swipe.current;
+        swipe.current = null;
+        if (!start || start.id !== event.pointerId || start.axis !== 'x') return;
+        const direction = start.dx < 0 ? 'next' : 'prev';
+        // A clear sideways swipe towards an existing work moves there; anything else springs back.
+        if (cancelled || zoom !== 1 || Math.abs(start.dx) < 60 || !neighbours?.[direction]) return slide(0, true);
+        try { localStorage.setItem(swipeHintKey, '1'); } catch { /* the hint simply shows again */ }
+        setHint(false);
+        const element = media.current;
+        if (element) {
+            const width = element.parentElement?.clientWidth || 400;
+            element.style.transition = 'translate .18s ease-in, opacity .18s ease-in';
+            element.style.translate = `${direction === 'next' ? -width : width}px 0`;
+            element.style.opacity = '0';
+            // The next artwork replaces this one; if it does not (a slow network), the photo comes back.
+            setTimeout(() => { if (media.current === element) slide(0, true); }, 1500);
+        }
+        onSwipe?.(direction);
+    }
 
     useLayoutEffect(() => {
         const element = viewport.current;
@@ -68,21 +112,35 @@ function PhotoPreview({ children, onSwipe, fullscreen, onFullscreen }: {
     return (
         <div className="artwork-room-preview">
             <div className="artwork-photo-viewport" ref={viewport} tabIndex={zoom > 1 ? 0 : undefined} data-zoomed={zoom > 1 || undefined}
-                onPointerDown={event => { if (zoom === 1 && event.pointerType !== 'mouse') swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY }; }}
-                onPointerUp={event => {
-                    const start = swipe.current;
-                    swipe.current = null;
-                    if (!start || start.id !== event.pointerId || zoom !== 1) return;
-                    const dx = event.clientX - start.x, dy = event.clientY - start.y;
-                    // A clear horizontal swipe moves to the neighbouring artwork.
-                    if (Math.abs(dx) > 60 && Math.abs(dy) < Math.abs(dx) * .6) onSwipe?.(dx < 0 ? 'next' : 'prev');
+                onPointerDown={event => {
+                    if (zoom === 1 && onSwipe && event.pointerType !== 'mouse' && event.isPrimary) swipe.current = { id: event.pointerId, x: event.clientX, y: event.clientY, axis: null, dx: 0 };
                 }}
-                onPointerCancel={() => { swipe.current = null; }}
+                onPointerMove={event => {
+                    const start = swipe.current;
+                    if (!start || start.id !== event.pointerId) return;
+                    const dx = event.clientX - start.x, dy = event.clientY - start.y;
+                    if (!start.axis) {
+                        if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+                        start.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+                        if (start.axis === 'y') { swipe.current = null; return; }
+                        setHint(false);
+                    }
+                    start.dx = dx;
+                    // The photo follows the finger; at the first or last work it resists.
+                    slide(neighbours?.[dx < 0 ? 'next' : 'prev'] ? dx : dx * .25, false);
+                }}
+                onPointerUp={event => endSwipe(event)}
+                onPointerCancel={event => endSwipe(event, true)}
                 aria-label={zoom > 1 ? 'Foto ingrandita. Scorri per esplorare i dettagli.' : undefined}>
-                <div className="artwork-photo-media" style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
+                <div className="artwork-photo-media" ref={media} data-nudge={hint || undefined} style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
                     {children}
                 </div>
             </div>
+            {hint && (
+                <p className="artwork-swipe-hint" aria-hidden="true">
+                    <ChevronLeft size={16} /> Scorri per cambiare opera <ChevronRight size={16} />
+                </p>
+            )}
             <div className="artwork-room-controls artwork-photo-controls">
                 <ZoomControls value={zoom} onChange={changeZoom} />
                 <button type="button" className="artwork-fullscreen-button" onClick={onFullscreen} aria-pressed={fullscreen}
@@ -346,6 +404,9 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
         else router.push(target.href);
     }, [navigation, router]);
 
+    const hasPrev = !!navigation?.prev, hasNext = !!navigation?.next;
+    const neighbours = useMemo(() => ({ prev: hasPrev, next: hasNext }), [hasPrev, hasNext]);
+
     // ← and → move between artworks, unless the visitor is typing or another dialog is on top.
     useEffect(() => {
         if (!navigation) return;
@@ -384,7 +445,7 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
                 <div className="artwork-visual" id={viewport} ref={visualRef} data-fullscreen={fullscreen || undefined}>
                     {view === '3d' ? <RoomPreview textureUrl={textureUrl} dimensions={dimensions} title={title} settings={settings} onSettingsChange={setSettings} />
                         : view === 'wall' ? <WallTry paintingSrc={textureUrl} title={title} paintingId={paintingId} />
-                        : <PhotoPreview onSwipe={go} fullscreen={fullscreen} onFullscreen={toggleFullscreen}>{children}</PhotoPreview>}
+                        : <PhotoPreview onSwipe={navigation ? go : undefined} neighbours={neighbours} fullscreen={fullscreen} onFullscreen={toggleFullscreen}>{children}</PhotoPreview>}
                     {view === 'photo' && navigation && (
                         <nav className="artwork-pager" aria-label="Opere vicine">
                             {navigation.prev && (
@@ -399,7 +460,11 @@ export default function ArtworkStage({ textureUrl, dimensions, title, paintingId
                                     <ChevronRight aria-hidden="true" size={22} />
                                 </Link>
                             )}
-                            <span className="artwork-pager-count">{navigation.position} di {navigation.total}</span>
+                            <span className="artwork-pager-count">
+                                <ChevronLeft aria-hidden="true" size={14} data-off={!navigation.prev || undefined} />
+                                {navigation.position} di {navigation.total}
+                                <ChevronRight aria-hidden="true" size={14} data-off={!navigation.next || undefined} />
+                            </span>
                         </nav>
                     )}
                 </div>
