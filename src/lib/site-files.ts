@@ -34,12 +34,20 @@ async function readDatabaseFile(key: string, database: StoreDb) {
     return file?.content;
 }
 
+const reading = new Map<string, Promise<Buffer | undefined>>();
+
 export async function readSiteFile(key: string, database: StoreDb = db) {
     const filename = filePath(key);
     if (databaseSiteFiles) {
         // Inside a transaction read the database directly; otherwise read through the Blobs cache.
         if (database !== db) return readDatabaseFile(key, database);
-        return cachedBytes(`file/${key}`, () => readDatabaseFile(key, db));
+        // Concurrent reads of the same file in this process share one database read.
+        let pending = reading.get(key);
+        if (!pending) {
+            pending = cachedBytes(`file/${key}`, () => readDatabaseFile(key, db)).finally(() => reading.delete(key));
+            reading.set(key, pending);
+        }
+        return pending;
     }
     try {
         const actual = await fs.realpath(filename);
@@ -96,6 +104,7 @@ export async function writeSiteFile(key: string, data: Buffer | string, exclusiv
     if (databaseSiteFiles) {
         const insert = database.insert(siteFiles).values({ key, content });
         await forgetCached(...siteFileCacheKeys(key));
+        if (key.startsWith('paintings/')) await (await import('@/lib/artwork-palette')).forgetArtworkPalette(key);
         if (exclusive) return (await insert.onConflictDoNothing().returning({ key: siteFiles.key })).length === 1;
         await insert.onConflictDoUpdate({ target: siteFiles.key, set: { content } });
         return true;
@@ -126,6 +135,7 @@ export async function deleteSiteFile(key: string, database: StoreDb = db) {
     if (databaseSiteFiles) {
         await database.delete(siteFiles).where(eq(siteFiles.key, key));
         await forgetCached(...siteFileCacheKeys(key));
+        if (key.startsWith('paintings/')) await (await import('@/lib/artwork-palette')).forgetArtworkPalette(key);
     }
     else await fs.rm(filename, { force: true });
 }

@@ -76,7 +76,7 @@ export default function FooterClient({ settings, links }: { settings: any, links
                 </div>
             </div>
 
-            <div className="gallery-shell gallery-rule mt-8 flex flex-col gap-2 border-t pt-5 text-center text-xs leading-relaxed md:flex-row md:items-center md:justify-between md:text-left">
+            <div className="site-footer-legal gallery-shell gallery-rule mt-8 flex flex-col gap-2 border-t pt-5 text-center text-xs leading-relaxed md:flex-row md:items-center md:justify-between md:text-left">
                 <p>
                     Statistiche anonime con <a href="https://umami.is" target="_blank" rel="noopener noreferrer" className="underline">Umami Analytics</a>: nessun IP raccolto, nessun dato condiviso con terze parti.
                 </p>

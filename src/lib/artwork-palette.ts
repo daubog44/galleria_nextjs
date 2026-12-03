@@ -1,7 +1,9 @@
 import { unstable_cache } from 'next/cache';
 import sharp from 'sharp';
 import { readSiteFile, siteFileKey } from '@/lib/site-files';
-import { cachedJson } from '@/lib/blob-cache';
+import { eq } from 'drizzle-orm';
+import { db } from '@/db';
+import { artworkPalettes } from '@/db/schema';
 
 export type ArtworkPalette = { colors: string[]; ground: string; blur?: string };
 
@@ -45,28 +47,69 @@ export function paletteFromPixels(data: Buffer, channels: number): ArtworkPalett
     return colors.length ? { colors, ground: hex(total.r / total.n, total.g / total.n, total.b / total.n) } : null;
 }
 
-export const getArtworkPalette = unstable_cache(
-    async (imageUrl: string): Promise<ArtworkPalette | null> => {
-        const key = siteFileKey(imageUrl);
-        if (!key) return null;
-        // Computed once per image and kept in Blobs: builds no longer read every photo from the database.
-        return cachedJson(`palette-v2/${key}`, async () => {
-            try {
-                const file = await readSiteFile(key);
-                if (!file) return null;
-                const image = sharp(file).rotate();
-                const [{ data, info }, tiny] = await Promise.all([
-                    image.clone().resize(48, 48, { fit: 'inside' }).removeAlpha().raw().toBuffer({ resolveWithObject: true }),
-                    // A tiny version of the painting, shown blurred while the real photo loads.
-                    image.clone().resize(16, 16, { fit: 'inside' }).webp({ quality: 45 }).toBuffer(),
-                ]);
-                const palette = paletteFromPixels(data, info.channels);
-                return palette ? { ...palette, blur: `data:image/webp;base64,${tiny.toString('base64')}` } : null;
-            } catch {
-                return null;
-            }
-        });
-    },
-    ['artwork-palette-v2'],
-    { tags: ['paintings'] },
+// Palettes live in the artwork_palettes table (about 1.5 KB each). Pages read them all in one small
+// query; a photo is read only when its palette is missing, once, and the result is stored. Before this,
+// every build rendered ~200 artwork pages that each asked for all 101 palettes in parallel, and the
+// cold cache re-read the photos from Neon thousands of times (4-6 GB per build, Dec 2-3 2026).
+
+const ALL_TTL_MS = 60_000;
+let allPalettes: { at: number; value: Promise<Map<string, ArtworkPalette>> } | null = null;
+const computing = new Map<string, Promise<ArtworkPalette | null>>();
+
+const loadAllPalettes = unstable_cache(
+    async () => (await db.select({ key: artworkPalettes.key, palette: artworkPalettes.palette }).from(artworkPalettes))
+        .map(row => [row.key, row.palette as ArtworkPalette] as const),
+    ['artwork-palettes-all'],
+    { tags: ['paintings', 'palettes'] },
 );
+
+// Every stored palette, shared by all concurrent renders of this process for a minute.
+export function getAllArtworkPalettes() {
+    if (!allPalettes || Date.now() - allPalettes.at > ALL_TTL_MS) {
+        const value = loadAllPalettes().then(rows => new Map(rows)).catch(() => new Map<string, ArtworkPalette>());
+        allPalettes = { at: Date.now(), value };
+    }
+    return allPalettes.value;
+}
+
+async function computePalette(key: string): Promise<ArtworkPalette | null> {
+    try {
+        const file = await readSiteFile(key);
+        if (!file) return null;
+        const image = sharp(file).rotate();
+        const [{ data, info }, tiny] = await Promise.all([
+            image.clone().resize(48, 48, { fit: 'inside' }).removeAlpha().raw().toBuffer({ resolveWithObject: true }),
+            // A tiny version of the painting, shown blurred while the real photo loads.
+            image.clone().resize(16, 16, { fit: 'inside' }).webp({ quality: 45 }).toBuffer(),
+        ]);
+        const found = paletteFromPixels(data, info.channels);
+        // A work without vivid colours (a graphite drawing) is stored too, with no colours, so it is not
+        // recomputed at every render; callers receive null for it, as before.
+        const palette: ArtworkPalette = { colors: found?.colors ?? [], ground: found?.ground ?? '#808080', blur: `data:image/webp;base64,${tiny.toString('base64')}` };
+        await db.insert(artworkPalettes).values({ key, palette }).onConflictDoNothing().catch(() => undefined);
+        (await getAllArtworkPalettes()).set(key, palette);
+        return found ? palette : null;
+    } catch {
+        return null;
+    }
+}
+
+export async function getArtworkPalette(imageUrl: string): Promise<ArtworkPalette | null> {
+    const key = siteFileKey(imageUrl);
+    if (!key) return null;
+    const stored = (await getAllArtworkPalettes()).get(key);
+    if (stored) return stored.colors.length ? stored : null;
+    // Concurrent requests for the same missing palette share one read of the photo.
+    let pending = computing.get(key);
+    if (!pending) {
+        pending = computePalette(key).finally(() => computing.delete(key));
+        computing.set(key, pending);
+    }
+    return pending;
+}
+
+// A replaced or deleted photo loses its stored palette, so the next page computes the new one.
+export async function forgetArtworkPalette(key: string) {
+    await db.delete(artworkPalettes).where(eq(artworkPalettes.key, key)).catch(() => undefined);
+    (await getAllArtworkPalettes()).delete(key);
+}

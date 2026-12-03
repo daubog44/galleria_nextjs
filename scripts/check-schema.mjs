@@ -6,6 +6,7 @@ const required = [
     ['paintings', 'price_mode', 'drizzle/0004_price_mode.sql'],
     ['settings', 'appearance', 'drizzle/0004_price_mode.sql'],
     ['admin_share_links', 'token_hash', 'drizzle/0005_admin_share_links.sql'],
+    ['artwork_palettes', 'palette', 'drizzle/0007_artwork_palettes.sql'],
 ];
 
 if (process.env.GALLERY_STORAGE !== 'postgres' || !process.env.DATABASE_URL) {

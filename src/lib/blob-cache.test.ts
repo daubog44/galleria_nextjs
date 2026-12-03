@@ -49,3 +49,25 @@ it('hands the Blobs client error responses whose body is already read', async ()
     await expect(Promise.race([response.body?.cancel(), new Promise((_, reject) => setTimeout(() => reject(new Error('hung')), 500))])).resolves.toBeUndefined();
     vi.unstubAllGlobals();
 });
+
+it('keeps using the cache after a failed call, such as an expired token', async () => {
+    const memory = new Map<string, unknown>();
+    let failures = 1;
+    vi.doMock('@netlify/blobs', () => ({
+        getStore: () => ({
+            get: async (key: string) => {
+                if (failures-- > 0) throw new Error('Failed to decode token: Token expired');
+                return memory.get(key) ?? null;
+            },
+            set: async (key: string, value: ArrayBuffer) => { memory.set(key, value); },
+            setJSON: async () => undefined,
+            delete: async () => undefined,
+        }),
+    }));
+    const { cachedBytes } = await import('./blob-cache');
+    const load = vi.fn(async () => Buffer.from('foto'));
+    await cachedBytes('file/b.jpg', load);
+    await cachedBytes('file/b.jpg', load);
+    await cachedBytes('file/b.jpg', load);
+    expect(load).toHaveBeenCalledTimes(1);
+});
