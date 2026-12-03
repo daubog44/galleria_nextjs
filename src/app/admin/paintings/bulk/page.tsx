@@ -79,7 +79,7 @@ export default function BulkUploadPage() {
                 </Link>
             </div>
 
-            <div className="bg-white dark:bg-neutral-900 shadow-xl rounded-2xl overflow-hidden border border-gray-100 dark:border-neutral-800 p-6 md:p-8">
+            <div className="bg-white dark:bg-neutral-900 shadow-xl rounded-2xl overflow-hidden border border-gray-100 dark:border-neutral-800 p-4 md:p-8">
 
                 {/* File Drop / Input */}
                 <div className="mb-8">

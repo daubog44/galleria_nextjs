@@ -4,7 +4,7 @@ import { useActionState, useState } from 'react';
 import { createShareLink, type CreateShareState } from './actions';
 import { shareScopes } from '@/lib/admin-share';
 
-const field = 'block w-full rounded-lg border-gray-300 dark:border-neutral-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:bg-neutral-800 dark:text-white py-2.5 px-3';
+const field = 'block w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-base shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm dark:border-neutral-600 dark:bg-neutral-900 dark:text-white';
 
 export default function ShareForm() {
     const [state, action, pending] = useActionState<CreateShareState, FormData>(createShareLink, {});

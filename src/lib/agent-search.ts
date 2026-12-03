@@ -8,17 +8,7 @@ import { absoluteUrl } from '@/lib/seo';
 
 // Site search for agents: plain keyword scoring over cached data, so it never costs a database read.
 
-const fold = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const stop = new Set(['il', 'lo', 'la', 'i', 'gli', 'le', 'un', 'una', 'di', 'da', 'del', 'della', 'dei', 'delle', 'con', 'per', 'e', 'a', 'in', 'su', 'che', 'quadro', 'quadri', 'opera', 'opere', 'dipinto', 'dipinti', 'gianmi']);
-
-export function terms(query: string) {
-    return fold(query).split(/[^\p{L}\p{N}]+/u).filter(term => term.length > 1 && !stop.has(term));
-}
-
-export function score(text: string, words: string[], title = '') {
-    const body = fold(text), heading = fold(title);
-    return words.reduce((total, word) => total + (heading.includes(word) ? 3 : 0) + (body.includes(word) ? 1 : 0), 0);
-}
+import { score, terms } from '@/lib/search-terms';
 
 export async function searchMarkdown(query: string) {
     const words = terms(query);
