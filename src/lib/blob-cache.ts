@@ -18,11 +18,20 @@ export const bufferedFetch: typeof fetch = async (input, init) => {
     const body = await response.arrayBuffer();
     return new Response(body.byteLength ? body : null, { status: response.status, statusText: response.statusText, headers: response.headers });
 };
-let store: Store | null | undefined;
-
-// The cache must never hold a request hostage: a slow or failing store is skipped, and after a failure
-// this instance stops using it, so visitors get the file from the database instead of a timeout.
+// The store is created for every call: Netlify hands each invocation a short-lived token, and a store
+// kept across invocations starts failing with "Token expired" (seen live on 2026-12-03). A failed call
+// skips the cache for that read only; the next call tries again with a fresh token.
 const LIMIT_MS = 2500;
+
+function cacheStore(): Store | null {
+    if (process.env.GALLERY_BLOB_CACHE === '0') return null;
+    try {
+        return getStore({ name: 'galleria-cache', consistency: 'eventual', fetch: bufferedFetch });
+    } catch {
+        return null;
+    }
+}
+
 async function guarded<T>(operation: () => Promise<T>): Promise<T | null> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -31,23 +40,11 @@ async function guarded<T>(operation: () => Promise<T>): Promise<T | null> {
             new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Blobs timeout')), LIMIT_MS); }),
         ]);
     } catch (error) {
-        console.warn('Blob cache skipped:', error instanceof Error ? error.message : error);
-        store = null;
+        console.warn('Blob cache skipped:', error instanceof Error ? error.message.slice(0, 120) : error);
         return null;
     } finally {
         clearTimeout(timer);
     }
-}
-
-function cacheStore() {
-    if (store !== undefined) return store;
-    if (process.env.GALLERY_BLOB_CACHE === '0') return (store = null);
-    try {
-        store = getStore({ name: 'galleria-cache', consistency: 'eventual', fetch: bufferedFetch });
-    } catch {
-        store = null;
-    }
-    return store;
 }
 
 export async function cachedBytes(key: string, load: () => Promise<Buffer | undefined>) {
@@ -57,7 +54,7 @@ export async function cachedBytes(key: string, load: () => Promise<Buffer | unde
         if (hit) return Buffer.from(hit);
     }
     const value = await load();
-    if (blobs && store && value?.length) await guarded(() => blobs.set(key, new Uint8Array(value).buffer as ArrayBuffer));
+    if (blobs && value?.length) await guarded(() => blobs.set(key, new Uint8Array(value).buffer as ArrayBuffer));
     return value;
 }
 
@@ -68,7 +65,7 @@ export async function cachedJson<T>(key: string, load: () => Promise<T | null>) 
         if (hit !== null && hit !== undefined) return hit;
     }
     const value = await load();
-    if (blobs && store && value !== null && value !== undefined) await guarded(() => blobs.setJSON(key, value));
+    if (blobs && value !== null && value !== undefined) await guarded(() => blobs.setJSON(key, value));
     return value;
 }
 
