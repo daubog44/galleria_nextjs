@@ -1,4 +1,3 @@
-import { unstable_cache } from 'next/cache';
 import sharp from 'sharp';
 import { readSiteFile, siteFileKey } from '@/lib/site-files';
 import { eq } from 'drizzle-orm';
@@ -51,17 +50,23 @@ export function paletteFromPixels(data: Buffer, channels: number): ArtworkPalett
 // query; a photo is read only when its palette is missing, once, and the result is stored. Before this,
 // every build rendered ~200 artwork pages that each asked for all 101 palettes in parallel, and the
 // cold cache re-read the photos from Neon thousands of times (4-6 GB per build, Dec 2-3 2026).
+// The list is read from the database itself, kept a minute per process: a data cache would not see a palette
+// stored after it was filled, and every restarted process would then read that photo again.
 
 const ALL_TTL_MS = 60_000;
 let allPalettes: { at: number; value: Promise<Map<string, ArtworkPalette>> } | null = null;
 const computing = new Map<string, Promise<ArtworkPalette | null>>();
 
-const loadAllPalettes = unstable_cache(
-    async () => (await db.select({ key: artworkPalettes.key, palette: artworkPalettes.palette }).from(artworkPalettes))
-        .map(row => [row.key, row.palette as ArtworkPalette] as const),
-    ['artwork-palettes-all'],
-    { tags: ['paintings', 'palettes'] },
-);
+async function loadAllPalettes() {
+    const rows = await db.select({ key: artworkPalettes.key, palette: artworkPalettes.palette }).from(artworkPalettes);
+    return rows.map(row => [row.key, row.palette as ArtworkPalette] as const);
+}
+
+// One palette straight from the table: another process may have stored it after this one read the list.
+async function loadStoredPalette(key: string) {
+    const [row] = await db.select({ palette: artworkPalettes.palette }).from(artworkPalettes).where(eq(artworkPalettes.key, key));
+    return row?.palette as ArtworkPalette | undefined;
+}
 
 // Every stored palette, shared by all concurrent renders of this process for a minute.
 export function getAllArtworkPalettes() {
@@ -74,6 +79,11 @@ export function getAllArtworkPalettes() {
 
 async function computePalette(key: string): Promise<ArtworkPalette | null> {
     try {
+        const stored = await loadStoredPalette(key).catch(() => undefined);
+        if (stored) {
+            (await getAllArtworkPalettes()).set(key, stored);
+            return stored.colors.length ? stored : null;
+        }
         const file = await readSiteFile(key);
         if (!file) return null;
         const image = sharp(file).rotate();

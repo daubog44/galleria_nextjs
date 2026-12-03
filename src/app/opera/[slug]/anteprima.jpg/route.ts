@@ -32,7 +32,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
     return new Response(new Uint8Array(Buffer.from(image, 'base64')), {
         headers: {
             'Content-Type': 'image/jpeg',
-            'Cache-Control': 'public, max-age=3600',
+            // Kept at the CDN until an artwork is saved (its photo may have changed).
+            'Cache-Control': 'public, max-age=0, must-revalidate',
+            'Netlify-CDN-Cache-Control': 'public, durable, max-age=86400',
+            'Netlify-Cache-Tag': 'paintings',
         },
     });
 }

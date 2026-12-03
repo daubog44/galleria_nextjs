@@ -51,7 +51,9 @@ next-env.d.ts
 .gitignore
 /letsencrypt
 
-# site data
+# site data: served from the database (sitedata_files), so a back office save is never shadowed by a deployed copy
+/public/sitedata/*
+!/public/sitedata/paintings/
 /public/sitedata/paintings/*
 !/public/sitedata/paintings/.keep
 

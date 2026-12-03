@@ -19,6 +19,7 @@ export async function GET(request: Request) {
             'x-markdown-tokens': markdownTokens(body),
             'Cache-Control': 'public, max-age=300',
             'Netlify-CDN-Cache-Control': 'public, max-age=300, stale-while-revalidate=86400',
+            'Netlify-Cache-Tag': 'paintings, biography, press',
             'Netlify-Vary': 'query=q',
             'X-Robots-Tag': 'noindex',
         },

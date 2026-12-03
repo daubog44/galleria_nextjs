@@ -114,7 +114,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ slu
             // The CDN keeps the sheet until the back office saves an artwork or the contacts:
             // those saves purge the "paintings" and "settings" tags, and the next download is rebuilt with the new data.
             'Cache-Control': 'public, max-age=0, must-revalidate',
-            'Netlify-CDN-Cache-Control': 'public, durable, max-age=604800',
+            'Netlify-CDN-Cache-Control': 'public, durable, max-age=86400',
             'Netlify-Cache-Tag': 'paintings, settings, artwork-pdf',
         },
     });

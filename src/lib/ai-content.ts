@@ -1,12 +1,12 @@
 import { unstable_cache } from 'next/cache';
 
-// Headers for the Markdown read by AI crawlers. Their data comes from caches tagged like the pages
-// (paintings, settings, biography, press), so a save in the back office reaches them within minutes,
-// while repeated crawls are answered by the CDN and never reach the database.
+// Headers for the Markdown read by AI crawlers. Repeated crawls are answered by the CDN and never reach
+// the database; a save in the back office purges the same tags as the pages, so the next read is current.
 export const aiContentHeaders = {
     'Content-Type': 'text/markdown; charset=utf-8',
     'Cache-Control': 'public, max-age=300',
-    'Netlify-CDN-Cache-Control': 'public, max-age=300, stale-while-revalidate=86400',
+    'Netlify-CDN-Cache-Control': 'public, durable, max-age=300, stale-while-revalidate=86400',
+    'Netlify-Cache-Tag': 'paintings, settings, biography, press, style, seo, external-links',
 };
 
 export const getBiographyMarkdown = unstable_cache(

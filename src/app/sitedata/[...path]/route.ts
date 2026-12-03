@@ -39,11 +39,17 @@ export async function GET(
             headers: {
                 'Content-Type': contentType,
                 ...(ext === '.md' ? { 'X-Robots-Tag': 'noindex' } : {}),
-                'Cache-Control': key.startsWith('paintings/')
-                    ? 'public, max-age=31536000, immutable'
-                    : 'public, max-age=3600',
-                // Keep artwork photos in Netlify's durable CDN cache, so repeated requests never reach the function.
-                ...(key.startsWith('paintings/') ? { 'Netlify-CDN-Cache-Control': 'public, durable, max-age=31536000, immutable' } : {}),
+                // Artwork photos never change under the same name: kept for a year everywhere.
+                // Other files (profile photo, icons, review texts) are replaced in place by the back office:
+                // the CDN keeps them until a save purges the "site-files" tag, browsers always ask again.
+                ...(key.startsWith('paintings/') ? {
+                    'Cache-Control': 'public, max-age=31536000, immutable',
+                    'Netlify-CDN-Cache-Control': 'public, durable, max-age=31536000, immutable',
+                } : {
+                    'Cache-Control': 'public, max-age=0, must-revalidate',
+                    'Netlify-CDN-Cache-Control': 'public, durable, max-age=86400',
+                    'Netlify-Cache-Tag': 'site-files',
+                }),
             },
         });
     } catch (error) {

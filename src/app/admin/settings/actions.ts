@@ -5,7 +5,7 @@ import { db } from '@/db';
 import { users, settings } from '@/db/schema';
 import { eq } from 'drizzle-orm';
 import { compare, hash } from 'bcryptjs';
-import { revalidatePath, revalidateTag, updateTag } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { requireAdminSession } from '@/lib/admin-session';
 import { publicContactEmail } from '@/lib/seo';
 
@@ -143,7 +143,6 @@ export async function uploadSiteIcon(formData: FormData) {
             return { error: 'Errore durante l\'elaborazione dell\'immagine.' };
         }
 
-        revalidateTag('site-icon', "max"); // Invalidate the cached icon data
         revalidatePath('/', 'layout');
         return { success: 'Icona aggiornata con successo' };
 
